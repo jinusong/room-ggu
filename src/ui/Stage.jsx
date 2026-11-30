@@ -87,6 +87,17 @@ function MoreMenu({ mobile }) {
         <div class="popover more-pop" role="menu">
           {mobile && (
             <>
+              <button
+                role="menuitemcheckbox"
+                aria-checked={app.view.three}
+                data-view-menu
+                class="pop-row"
+                onClick={run(() => store.setThree(!app.view.three))}
+              >
+                <Icon name="box" size={16} />
+                <span>3D로 둘러보기</span>
+                {app.view.three && <Icon name="check" size={16} />}
+              </button>
               {[
                 ['grid', '격자 표시', 'grid-2x2'],
                 ['snap', '5cm 단위로 움직이기', 'magnet'],
@@ -967,7 +978,7 @@ export function Stage({ mobile, sheetRef }) {
       </button>
     </div>
   );
-  // 휴대폰에서는 위쪽 방 선택 칸이 좁아지지 않게 아래쪽 도구 줄에 둔다.
+  // 휴대폰은 위아래 도구 줄에 자리가 없어서 2D와 3D 전환을 더보기 메뉴에 둔다.
   const viewToggle = (
     <div class="segmented on-stage" role="group" aria-label="보기 방식">
       {[
@@ -1039,10 +1050,7 @@ export function Stage({ mobile, sheetRef }) {
       {!three && <ObjectBar barRef={barRef} />}
       <div class="stage-bottom">
         {mobile ? (
-          <>
-            {history}
-            {viewToggle}
-          </>
+          history
         ) : (
           <span class="stage-hint">
             {three
