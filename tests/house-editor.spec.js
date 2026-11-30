@@ -100,7 +100,13 @@ test('이전 3D 저장본을 읽어도 집 전체 평면도에서만 편집하�
   await page.reload();
   await expect(plan(page)).toBeVisible();
   expect(await plan(page).count()).toBe(1);
-  await expect(editor(page).getByRole('group', { name: '보기 방식', exact: true })).toHaveCount(0);
+  // 3D는 둘러보기 단추로만 남고, 저장본이 3D였어도 평면도로 연다.
+  const views = editor(page).getByRole('group', { name: '보기 방식', exact: true });
+  await expect(views.getByRole('button', { name: '2D', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('#viewport-3d')).toBeHidden();
 });
 
 test('방 이름만 고치면 기존 종류를 유지하고 직접 고른 종류는 저장한다', async ({ page }) => {

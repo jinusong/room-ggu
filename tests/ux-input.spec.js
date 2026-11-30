@@ -547,12 +547,19 @@ for (const width of [1440, 390])
     const before = await page.evaluate(() => window.__roomggu.app.thread.length);
     const trigger = page.getByRole('button', { name: '새 대화', exact: true });
     await trigger.click();
-    await expect(page.getByRole('button', { name: '취소', exact: true })).toBeFocused();
+    await expect(
+      page
+        .getByRole('group', { name: '대화 기록 삭제 확인' })
+        .getByRole('button', { name: '취소', exact: true }),
+    ).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
     await expect(page.getByRole('button', { name: '대화 지우기', exact: true })).toHaveCount(0);
     await trigger.click();
-    await page.getByRole('button', { name: '취소', exact: true }).click();
+    await page
+      .getByRole('group', { name: '대화 기록 삭제 확인' })
+      .getByRole('button', { name: '취소', exact: true })
+      .click();
     await trigger.click();
     await page.locator('#chat-input').click();
     expect(await page.evaluate(() => window.__roomggu.app.thread.length)).toBe(before);

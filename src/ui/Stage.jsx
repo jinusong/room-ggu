@@ -967,6 +967,26 @@ export function Stage({ mobile, sheetRef }) {
       </button>
     </div>
   );
+  // 휴대폰에서는 위쪽 방 선택 칸이 좁아지지 않게 아래쪽 도구 줄에 둔다.
+  const viewToggle = (
+    <div class="segmented on-stage" role="group" aria-label="보기 방식">
+      {[
+        [false, '2D', '위에서 본 평면도, 여기서 편집해요'],
+        [true, '3D', '돌려 보는 입체 모형'],
+      ].map(([on, label, title]) => (
+        <button
+          key={label}
+          data-view={label.toLowerCase()}
+          class={three === on ? 'is-active' : ''}
+          aria-pressed={three === on}
+          title={title}
+          onClick={() => store.setThree(on)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <main class="stage" ref={stageRef} aria-label="집 전체 평면도 편집기">
       <div id="viewport-house" class="viewport" ref={hostHouse} hidden={three} />
@@ -982,23 +1002,7 @@ export function Stage({ mobile, sheetRef }) {
         {three ? <span /> : <FloorplanControls addTrigger={addTrigger} />}
         <div class="stage-tools">
           {!mobile && history}
-          <div class="segmented on-stage" role="group" aria-label="보기 방식">
-            {[
-              [false, '2D', '위에서 본 평면도, 여기서 편집해요'],
-              [true, '3D', '돌려 보는 입체 모형'],
-            ].map(([on, label, title]) => (
-              <button
-                key={label}
-                data-view={label.toLowerCase()}
-                class={three === on ? 'is-active' : ''}
-                aria-pressed={three === on}
-                title={title}
-                onClick={() => store.setThree(on)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {!mobile && viewToggle}
           <MoreMenu mobile={mobile} />
         </div>
       </div>
@@ -1035,7 +1039,10 @@ export function Stage({ mobile, sheetRef }) {
       {!three && <ObjectBar barRef={barRef} />}
       <div class="stage-bottom">
         {mobile ? (
-          history
+          <>
+            {history}
+            {viewToggle}
+          </>
         ) : (
           <span class="stage-hint">
             {three
