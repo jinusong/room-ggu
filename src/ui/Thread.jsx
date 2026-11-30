@@ -182,6 +182,9 @@ function Turn({ turn, live, latest, canUndo, showMeta }) {
         {turn.text && <p>{turn.text}</p>}
       </div>
     );
+  const suggestions = latest
+    ? (turn.suggestions || []).filter((s) => store.suggestionApplies(s, turn))
+    : [];
   return (
     <article class={`msg assistant ${turn.tone === 'error' ? 'is-error' : ''}`} data-turn={turn.id}>
       <span class="msg-who">
@@ -219,14 +222,14 @@ function Turn({ turn, live, latest, canUndo, showMeta }) {
           />
         ))}
         <Receipt turn={turn} canUndo={canUndo} />
-        {latest && turn.suggestions?.length > 0 && (
+        {suggestions.length > 0 && (
           <div class="suggestions" aria-label="이어서 할 일">
-            {turn.suggestions.map((s) => (
+            {suggestions.map((s) => (
               <button
                 key={s.label}
                 class={`chip ${s.primary ? 'is-primary' : ''}`}
                 disabled={!!turn.photoId && store.photoCaptionBusy()}
-                onClick={() => store.runSuggestion(s)}
+                onClick={() => store.runSuggestion(s, turn)}
               >
                 {s.primary && <Icon name="corner-down-right" size={14} />}
                 {s.label}
@@ -255,16 +258,19 @@ function Turn({ turn, live, latest, canUndo, showMeta }) {
 export function Thread({ mobile }) {
   const ref = useRef(null);
   const thread = app.thread;
-  const latestId = thread.at(-1)?.id || null;
+  const latest = thread.at(-1);
+  const latestId = latest?.id || null;
+  const retryId = latest?.tone === 'error' && latest.suggestions?.length ? latestId : null;
   const lastSeen = useRef(null);
   const restoring = useRef(true);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (latestId !== lastSeen.current) {
+    const key = retryId ? `${retryId}:retry` : latestId;
+    if (key !== lastSeen.current) {
       // 저장해 둔 대화를 처음 펼칠 때만 맨 아래로 바로 간다. 그 뒤로는 새 질문을 위쪽에 둔다.
       const first = restoring.current;
-      lastSeen.current = latestId;
+      lastSeen.current = key;
       const keepPosition = !first && app.view.keepThreadPositionFor === latestId && latestId;
       app.view.keepThreadPositionFor = null;
       if (keepPosition) return;
@@ -281,12 +287,17 @@ export function Thread({ mobile }) {
       const last = users[users.length - 1];
       const lastTurn = el.lastElementChild;
       // 새 질문을 화면 위쪽에 두고 답과 도구가 그 아래로 펼쳐지게 한다.
-      const top =
+      let top =
         last && last.nextElementSibling === lastTurn ? last.offsetTop - 12 : el.scrollHeight;
+      const retry = retryId && lastTurn?.querySelector('.suggestions');
+      if (retry) {
+        const bottom = retry.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;
+        top = Math.max(top, el.scrollTop + bottom + 12);
+      }
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       el.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
     }
-  }, [latestId]);
+  }, [latestId, retryId]);
   useEffect(() => {
     restoring.current = false;
   }, []);

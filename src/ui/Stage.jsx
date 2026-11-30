@@ -19,15 +19,19 @@ export function ghostItem() {
   const s = app.state,
     p = app.view.preview;
   if (p?.target?.type === 'item') {
-    const a = s.items.find((x) => x.id === p.target.id);
+    const a = store.subject(p.target);
     if (a) {
-      const g = { ...a, id: 'ghost', dims: p.dims };
-      return { ...g, fit: fitStatus(s, g) };
+      const candidate = { ...a, dims: p.dims };
+      return { ...candidate, id: 'ghost', fit: fitStatus(s, candidate) };
     }
   }
   const d = app.draft;
   if (!d) return null;
-  const cand = { ...d, id: 'ghost', dims: p?.target?.type === 'draft' ? p.dims : d.dims };
+  const cand = {
+    ...d,
+    id: 'ghost',
+    dims: p?.target?.type === 'draft' && store.subject(p.target) === d ? p.dims : d.dims,
+  };
   const spot = findFreeSpot(s, cand);
   const g = { ...cand, x: spot.x, z: spot.z, angle: spot.angle };
   return { ...g, fit: spot.free ? 'fits' : fitStatus(s, g) };
