@@ -71,8 +71,16 @@ let lastInsets = null;
 
 function MoreMenu({ mobile }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const [asking, setAsking] = useState(false);
+  const ref = useRef(null),
+    cancel = useRef(null);
   const menuKeys = useMenu(ref, open, setOpen);
+  useEffect(() => {
+    if (!open) setAsking(false);
+  }, [open]);
+  useLayoutEffect(() => {
+    if (asking) cancel.current?.focus();
+  }, [asking]);
   const run = (fn) => (event) => {
     menuKeys.close(event.detail === 0);
     fn();
@@ -85,6 +93,31 @@ function MoreMenu({ mobile }) {
       </button>
       {open && (
         <div class="popover more-pop" role="menu">
+          {/* 지우기 전에 메뉴 안에서 한 번 더 묻는다. 되돌리기 기록도 지우므로 실행 취소로 돌아갈 수 없다. */}
+          {asking ? (
+            <div class="pop-confirm" role="group" aria-label="새로 시작 확인">
+              <p>방, 가구, 대화를 모두 지우고 빈 방 하나로 시작할까요?</p>
+              <small>되돌릴 수 없어요. 필요하면 먼저 배치 파일로 저장하세요.</small>
+              <div class="pop-confirm-actions">
+                <button ref={cancel} class="btn small" onClick={() => setAsking(false)}>
+                  취소
+                </button>
+                <button
+                  class="btn small danger"
+                  data-start-over-confirm
+                  onClick={run(store.startOver)}
+                >
+                  모두 지우기
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button role="menuitem" id="start-over" class="pop-row" onClick={() => setAsking(true)}>
+              <Icon name="rotate-ccw" size={16} />
+              <span>새로 시작</span>
+            </button>
+          )}
+          <hr />
           {mobile && (
             <>
               <button

@@ -887,3 +887,51 @@ for (const { names, answer } of [
     );
   });
 }
+
+for (const [width, height] of [
+  [1440, 900],
+  [320, 640],
+]) {
+  test(`${width}px에서 새로 시작은 한 번 더 묻고 방, 가구, 대화, 되돌리기 기록을 모두 비운다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/?model=off');
+    await page.waitForFunction(() => window.__roomggu?.ready());
+    await page.locator('#chat-input').fill('침대 하나');
+    await page.locator('#chat-input').press('Enter');
+    await expect(page.locator('.msg.assistant').last()).toContainText('침대');
+    const before = await read(page);
+    const more = page.getByRole('button', { name: '파일과 설정', exact: true });
+    // 취소하면 아무것도 지우지 않는다.
+    await more.click();
+    await page.locator('#start-over').click();
+    const ask = page.getByRole('group', { name: '새로 시작 확인' });
+    await expect(ask.getByRole('button', { name: '취소', exact: true })).toBeFocused();
+    await ask.getByRole('button', { name: '취소', exact: true }).click();
+    await expect(page.locator('#start-over')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(await read(page)).toEqual(before);
+    // 확인하면 빈 방 하나로 시작한다.
+    await more.click();
+    await page.locator('#start-over').click();
+    await page.locator('[data-start-over-confirm]').click();
+    const after = await read(page);
+    expect(after.items).toEqual([]);
+    expect(after.otherRooms).toEqual([]);
+    expect(after.roomId).not.toBe(before.roomId);
+    const app = await page.evaluate(() => {
+      const a = window.__roomggu.app;
+      return { thread: a.thread.length, history: a.history.length, draft: a.draft };
+    });
+    expect(app).toEqual({ thread: 0, history: 0, draft: null });
+    await expect(page.locator('#undo')).toBeDisabled();
+    // 새로고침해도 빈 방이 남는다.
+    await page.reload();
+    await page.waitForFunction(() => window.__roomggu?.ready());
+    expect((await read(page)).roomId).toBe(after.roomId);
+    expect(errors).toEqual([]);
+  });
+}

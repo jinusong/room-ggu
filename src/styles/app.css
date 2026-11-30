@@ -2334,6 +2334,28 @@ button.row:hover,
 .more {
   position: relative;
 }
+.pop-confirm {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  max-width: 260px;
+}
+.pop-confirm p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.pop-confirm small {
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.pop-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
 .more-pop {
   top: 44px;
   right: 0;

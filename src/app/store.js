@@ -3,6 +3,7 @@
 import { TYPES, ROOM_TYPES, makeRoom } from '../catalog.js';
 import {
   exampleState,
+  freshState,
   validateState,
   makeItem,
   layoutWarnings,
@@ -2660,6 +2661,32 @@ export async function importJSON(file) {
       emit();
     }
   }
+}
+// 이 브라우저에 저장한 배치, 대화, 되돌리기 기록을 지우고 가구 없는 빈 방 하나로 시작한다. 모델 설정은 남긴다.
+export function startOver() {
+  finishSceneGesture(true);
+  finishWindowGesture(true);
+  if (liveEdit) liveEdit.before = null;
+  const next = floorplanView(validateState(freshState()));
+  for (const k of Object.keys(app.state)) if (!(k in next)) delete app.state[k];
+  Object.assign(app.state, next);
+  app.history = [];
+  app.future = [];
+  app.selected = null;
+  Object.assign(app.view, {
+    preview: null,
+    door: null,
+    doorList: false,
+    roomEditor: false,
+    addSide: null,
+    ghostRoom: null,
+    avatarBar: false,
+    menu: null,
+    three: false,
+  });
+  // 대화, 초안, 사진, 진행 중인 상담을 비우고 저장까지 한다.
+  clearThread();
+  toast('빈 방으로 새로 시작했어요.');
 }
 export function exportPNG() {
   try {
