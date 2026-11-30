@@ -34,7 +34,7 @@ function normalizeDoors(value, list) {
     if (d.offset !== undefined) {
       if (typeof d.offset !== 'number' || !Number.isFinite(d.offset) || Math.abs(d.offset) > 30)
         throw Error('문 위치는 벽 가운데에서 30m 안으로 입력해주세요.');
-      if (d.offset) door.offset = d.offset;
+      door.offset = d.offset || 0;
     }
     if (d.width !== undefined) {
       if (typeof d.width !== 'number' || !(d.width >= DOOR.min && d.width <= DOOR.max))
@@ -116,9 +116,10 @@ export function sharedWall(a, ap, b, bp) {
 // 직접 정한 위치가 구간을 벗어나면 구간 안으로 당겨 그리되 저장한 값은 바꾸지 않는다.
 export function doorPlacement(wall, door = {}) {
   const length = wall.end - wall.start,
+    usable = length - 2 * DOOR.margin,
     want = door.width ?? DOOR.width;
-  if (length + 1e-9 < Math.min(want, DOOR.width) + 0.1) return null;
-  const width = Math.min(want, Math.round((length - 0.1) * 100) / 100),
+  if (usable + 1e-9 < Math.min(want, DOOR.width)) return null;
+  const width = Math.min(want, Math.floor(usable * 100 + 1e-6) / 100),
     half = width / 2 + DOOR.margin,
     mid = (wall.start + wall.end) / 2,
     reach = Math.max(0, length / 2 - half);

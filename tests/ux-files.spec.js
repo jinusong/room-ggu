@@ -55,6 +55,19 @@ const get = (page) =>
     error: window.__roomggu.app.fileError,
   }));
 
+test('확장자가 대문자이고 MIME이 없는 배치 파일을 끌어 놓아도 불러온다', async ({ page }) => {
+  await start(page);
+  await page.locator('.app').evaluate((el) => {
+    const state = { ...window.__saved(), name: '끌어 놓은 배치' };
+    const data = new DataTransfer();
+    data.items.add(new File([JSON.stringify(state)], 'layout.JSON'));
+    el.dispatchEvent(
+      new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect.poll(async () => (await get(page)).name).toBe('끌어 놓은 배치');
+});
+
 test('마지막으로 고른 배치 파일을 유지한다', async ({ page }) => {
   await start(page);
   await page.evaluate(async () => {

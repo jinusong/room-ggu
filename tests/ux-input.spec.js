@@ -112,6 +112,66 @@ test('메뉴에서 도구를 실행해도 키보드 초점이 사라지지 않�
   await expect(b).toBeFocused();
 });
 
+for (const [height, offsetTop, snap] of [
+  [844, 0, 'peek'],
+  [220, 24, 'full'],
+]) {
+  test(`모바일 대화 도구 메뉴를 화면 안에서 처음부터 끝까지 고를 수 있다 (${height}px)`, async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      ({ height, offsetTop }) => {
+        const vv = Object.assign(new EventTarget(), { height, offsetTop, width: 390, scale: 1 });
+        Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+      },
+      { height, offsetTop },
+    );
+    await start(page, { width: 390, height: 844 });
+    await page.evaluate((snap) => window.__roomggu.store.setSheet(snap), snap);
+    const trigger = page.getByRole('button', { name: '도구 열기', exact: true });
+    await trigger.focus();
+    await trigger.press('ArrowDown');
+    const menu = page.getByRole('menu');
+    const items = menu.getByRole('menuitem');
+    const hittable = (item) =>
+      item.evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      });
+    await expect.poll(() => hittable(items.first())).toBe(true);
+    await expect(items.first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await trigger.press('ArrowUp');
+    await expect.poll(() => hittable(items.last())).toBe(true);
+    await expect(items.last()).toBeFocused();
+    const bounds = await menu.boundingBox();
+    expect(bounds.y).toBeGreaterThanOrEqual(offsetTop);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(offsetTop + height);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await items.first().click();
+    await expect(page.locator('[data-surface=catalog]')).toBeVisible();
+    for (const control of [page.locator('#chat-input'), page.locator('.send')]) {
+      await expect
+        .poll(async () => {
+          const box = await control.boundingBox();
+          return box.y >= offsetTop && box.y + box.height <= offsetTop + height;
+        })
+        .toBe(true);
+    }
+  });
+}
+
+test('접힌 데스크톱 대화에서 도구를 고르면 카드가 열린다', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => window.__roomggu.store.setCollapsed(true));
+  await page.getByRole('button', { name: '도구 열기', exact: true }).click();
+  await page.getByRole('menuitem', { name: '가구 고르기', exact: true }).click();
+  await expect(page.locator('[data-surface=catalog]')).toBeVisible();
+});
+
 test('메뉴를 연 직후 Esc와 삭제 확인의 Tab 이동도 바로 반응한다', async ({ page }) => {
   await start(page);
   const menu = page.getByRole('button', { name: '도구 열기', exact: true });

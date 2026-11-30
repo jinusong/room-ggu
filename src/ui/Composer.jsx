@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { TYPES, ROOM_TYPES } from '../catalog.js';
 import * as store from '../app/store.js';
 import { app } from '../app/store.js';
@@ -85,16 +85,24 @@ function placeholder() {
 export function Composer({ onFocusChange, mobile }) {
   const [text, setText] = useState(draftText);
   const [menu, setMenu] = useState(false);
-  const [menuMax, setMenuMax] = useState(420);
   const menuRef = useRef(null);
-  // 메뉴는 입력창 위로 열린다. 시트가 낮아도 잘리지 않게 위쪽 여유만큼만 키운다.
-  const setMenuOpen = (open) => {
-    const box = menuRef.current?.getBoundingClientRect(),
-      sheet = menuRef.current?.closest('.sheet')?.getBoundingClientRect();
-    if (box && sheet) setMenuMax(Math.max(160, Math.min(440, box.top - sheet.top - 12)));
-    setMenu(open);
-  };
-  const menuKeys = useMenu(menuRef, menu, setMenuOpen);
+  // 시트 위로 열린 메뉴는 키보드가 올라와도 앱의 보이는 영역 안에 둔다.
+  useLayoutEffect(() => {
+    if (!menu) return;
+    const anchor = menuRef.current;
+    const viewport = anchor.closest('.app');
+    const composer = anchor.closest('.composer');
+    const update = () => {
+      const space = anchor.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+      anchor.style.setProperty('--tool-menu-space', `${Math.max(0, space - 12)}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(viewport);
+    observer.observe(composer);
+    return () => observer.disconnect();
+  }, [menu]);
+  const menuKeys = useMenu(menuRef, menu, setMenu);
   const ref = useAutosize(text);
   const busy = !!app.busy || app.photoLoading || app.fileLoading;
   const pending = app.photo && !app.photo.sent ? app.photo : null;
@@ -110,7 +118,16 @@ export function Composer({ onFocusChange, mobile }) {
     menuKeys.close(event.detail === 0);
     if (kind === 'photo') store.pickPhoto();
     else if (kind === 'avatar' && !store.avatarHere()) store.toggleAvatar();
-    else store.openTool(kind);
+    else {
+      if (mobile) {
+        const shortViewport = (window.visualViewport?.height || innerHeight) < 500;
+        if (shortViewport && app.view.sheet !== 'full') store.setSheet('full');
+        else if (app.view.sheet === 'peek') store.setSheet('half');
+      } else if (app.view.collapsed) {
+        store.setCollapsed(false);
+      }
+      store.openTool(kind);
+    }
   };
   const hasSubject = !!store.subject();
   return (
@@ -174,7 +191,7 @@ export function Composer({ onFocusChange, mobile }) {
             <Icon name="plus" />
           </button>
           {menu && (
-            <div class="tool-menu" role="menu" style={{ maxHeight: `${menuMax}px` }}>
+            <div class="tool-menu" role="menu">
               {(hasSubject ? [ITEM_TOOLS, ...TOOL_GROUPS] : TOOL_GROUPS).map((group, n) => (
                 <div class="tool-group-grid" role="group" key={n}>
                   {group.map(([k, l, i]) => (

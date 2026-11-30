@@ -2568,8 +2568,8 @@ export async function analyzePhoto() {
   const photo = app.photo;
   if (!photo || !photo.sent || app.busy || app.photoLoading) return;
   photo.roomId ||= app.state.roomId;
-  const editStamp = () => JSON.stringify([app.state, app.draft, app.queue, app.target]);
-  const before = editStamp();
+  const base = consultationBase(),
+    target = JSON.stringify(app.target);
   const job = { kind: 'vision', photo };
   app.busy = job;
   setLaneDownload(
@@ -2613,7 +2613,8 @@ export async function analyzePhoto() {
     const conflict = !!top && described.length === 1 && described[0] !== top.type;
     const sure = !!top && top.p >= PHOTO_CONFIDENT && !conflict;
     const sameRoom = photo.roomId === app.state.roomId;
-    const unchanged = sameRoom && before === editStamp();
+    const unchanged =
+      sameRoom && base === consultationBase() && target === JSON.stringify(app.target);
     const chosen = photo.chosenType && TYPES[photo.chosenType].name;
     const keepDraft = unchanged && chosen && app.draft?.id === photo.draftId;
     const usePrediction = sure && unchanged && !chosen;

@@ -227,7 +227,7 @@ export function App() {
         const f = files.find(isPhotoFile);
         if (f) store.attachPhoto(f);
         else {
-          const layout = files.find((x) => x.name.endsWith('.json'));
+          const layout = files.find((x) => /\.json$/i.test(x.name));
           if (layout) store.importJSON(layout);
           else if (files.length) store.toast('사진이나 배치 JSON 파일을 놓아 주세요.');
         }

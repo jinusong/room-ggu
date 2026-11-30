@@ -346,6 +346,9 @@ button[aria-disabled='true'] {
 .app.is-desktop {
   --notice-top: 76px;
 }
+.sheet:has(.tool-menu) {
+  overflow: visible;
+}
 .sheet.is-desktop {
   top: 0;
   left: 0;
@@ -1738,9 +1741,6 @@ button.row:hover,
 .composer-extras:empty {
   display: none;
 }
-[data-compact-viewport] .sheet.is-mobile:focus-within .sheet-head {
-  display: none;
-}
 .composer-foot {
   flex-wrap: wrap;
 }
@@ -1892,9 +1892,10 @@ button.row:hover,
   animation: rise 0.18s var(--ease) both;
 }
 .tool-menu {
-  bottom: 48px;
+  bottom: calc(100% + 4px);
   left: 0;
   width: min(340px, calc(100vw - 40px));
+  max-height: min(440px, var(--tool-menu-space, 440px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -2912,6 +2913,17 @@ button.avatar-tag {
 }
 .sheet.is-mobile .composer {
   padding: 8px 12px 10px;
+}
+/* 가상 키보드 위의 좁은 영역에서도 입력·전송 줄과 대화가 같은 시트에 남는다. */
+[data-compact-viewport] .sheet.is-mobile .sheet-head,
+[data-compact-viewport] .sheet.is-mobile .composer-foot {
+  display: none;
+}
+[data-compact-viewport] .sheet.is-mobile .thread {
+  padding-block: 0;
+}
+[data-compact-viewport] .sheet.is-mobile[data-snap='half'] {
+  --sheet-h: max(54%, min(188px, calc(100% - 52px)));
 }
 /* 좁은 화면에서는 왼쪽 여백을 아끼려고 얼굴과 이름을 말풍선 위 한 줄로 올린다. */
 .sheet.is-mobile .greet,
