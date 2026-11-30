@@ -705,7 +705,7 @@ function MissingSubject({ target }) {
     <p class="surface-gone">
       <Icon name="circle-alert" size={16} />
       {target.type === 'draft'
-        ? '이 초안은 방에 놓였거나 새 초안으로 바뀌었어요.'
+        ? '이 초안은 방에 놓았거나 취소했거나 새 초안으로 바뀌었어요.'
         : '이 가구는 지금 방에 없어요.'}
     </p>
   );
@@ -725,6 +725,14 @@ function PlaceFoot({ target, item }) {
   return (
     <footer class="surface-foot">
       <span class="foot-note">방 안의 점선이 놓일 자리예요</span>
+      <button
+        class="btn"
+        data-draft-cancel
+        disabled={store.photoCaptionBusy()}
+        onClick={() => store.discardDraft()}
+      >
+        취소
+      </button>
       <button
         class="btn primary"
         disabled={store.photoCaptionBusy()}

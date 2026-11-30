@@ -963,6 +963,10 @@ button[aria-disabled='true'] {
 .surface-chip:hover {
   background: var(--card);
 }
+/* 설명은 왼쪽, 단추들은 오른쪽에 모은다. */
+.surface-foot .foot-note {
+  margin-right: auto;
+}
 .surface-foot {
   display: flex;
   flex-wrap: wrap;

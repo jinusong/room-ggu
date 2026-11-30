@@ -99,6 +99,7 @@ const COMMAND_NAMES = {
   'rotate-space': '방 돌리기',
   'place-all': '모두 놓기',
   'furnish-room': '방에 기본 가구 놓기',
+  'discard-draft': '초안 취소',
   catalog: '가구 고르기',
   spaces: '공간 목록',
   items: '가구 목록',

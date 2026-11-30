@@ -182,10 +182,15 @@ function furnishRoomPlan(t, { state, draft }) {
   return metaPlan('furnish-room', '', { arg: { roomId: room.roomId, types: typesToAdd } });
 }
 
+const DISCARD_DRAFT =
+  /초안\s*(?:을|를|은|는)?\s*(?:취소|지워|지우|빼|없애|버려)|^\s*(?:이거|그거|이건|그건)?\s*(?:취소|안\s*놓을래|필요\s*없어)|(?:안\s*놓|놓지\s*(?:않|말))/;
 function planMeta(t, ctx, item) {
   const { state, draft } = ctx;
   const numbers = Object.keys(extractDimensions(t)).length > 0;
   const type = detectType(t);
+  // 놓지 않은 초안이 있을 때 "초안 취소", "취소", "책상 안 놓을래"는 되돌리기가 아니라 초안 버리기다.
+  if (draft && DISCARD_DRAFT.test(t) && (!type || type === draft.type))
+    return metaPlan('discard-draft', '');
   if (/^(?:방금\s*(?:거|것|건)?\s*)?(?:되돌려|되돌리기|실행\s*취소|취소해)/.test(t))
     return metaPlan('undo', '방금 바꾼 내용을 되돌렸어요.');
   if (/^다시\s*실행/.test(t)) return metaPlan('redo', '되돌린 내용을 다시 적용했어요.');

@@ -640,6 +640,9 @@ function runAction(action, arg, turn) {
   // 문장에 적은 가구(arg.id)가 있으면 그 가구, 아니면 고른 가구에 한다.
   const item = (arg?.id && s.items.find((a) => a.id === arg.id)) || subject();
   switch (action) {
+    case 'discard-draft':
+      discardDraftInto(turn);
+      break;
     case 'undo': {
       const said = undo({ quiet: true });
       turn.text = !said
@@ -1877,6 +1880,40 @@ export function chooseRecommendation(surfaceId, type) {
   });
 }
 
+// 놓지 않은 초안을 버린다. 배치는 바뀌지 않으므로 실행 취소 기록에 남기지 않는다. 기다리던 초안이 있으면 이어서 띄운다.
+function discardDraftInto(turn) {
+  const d = app.draft;
+  if (!d) {
+    turn.text = '지울 초안이 없어요.';
+    return;
+  }
+  app.draft = null;
+  const next = app.queue.shift();
+  if (next) {
+    app.draft = next;
+    app.selected = null;
+    app.target = { type: 'draft' };
+    turn.text = `${nameOf(d)} 초안을 지웠어요. 이어서 ${nameOf(next)} 초안을 띄웠어요.`;
+    turn.surfaces.push({ kind: 'furniture-size', target: { type: 'draft', id: next.id } });
+    turn.suggestions = [
+      { label: '방에 놓기', action: 'place', primary: true },
+      { label: '다른 가구', action: 'catalog' },
+    ];
+  } else {
+    if (app.target.type === 'draft') app.target = { type: 'room' };
+    turn.text = `${nameOf(d)} 초안을 지웠어요. 방은 그대로예요.`;
+    turn.suggestions = [{ label: '다른 가구', action: 'catalog' }];
+  }
+}
+export function discardDraft() {
+  if (!app.draft || (photoCaptionBusy() && app.draft.id === app.busy.photoDraftId)) return;
+  push({ role: 'user', text: '초안 취소', action: true });
+  const turn = push({ role: 'assistant', text: '' });
+  discardDraftInto(turn);
+  fixRoomTargets(turn);
+  persist();
+  emit();
+}
 export function placeDraft(label = '방에 놓기', action = 'place') {
   if (photoCaptionBusy() && app.draft?.id === app.busy.photoDraftId) return;
   push({ role: 'user', text: label, action: true });

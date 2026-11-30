@@ -953,6 +953,9 @@ export function Stage({ mobile, sheetRef }) {
           >
             놓기
           </button>
+          <button class="link" onClick={() => store.discardDraft()}>
+            취소
+          </button>
         </div>
       )}
       <ObjectBar barRef={barRef} mobile={mobile} />
