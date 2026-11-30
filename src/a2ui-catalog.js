@@ -28,7 +28,7 @@ const target = {
     },
     {
       type: 'object',
-      properties: { type: { const: 'item' }, id },
+      properties: { type: { const: 'item' }, id, roomId: id },
       required: ['type', 'id'],
       additionalProperties: false,
     },

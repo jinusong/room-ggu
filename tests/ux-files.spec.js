@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { freshState, makeItem, makeRoom, switchRoom } from '../src/data.js';
 
 async function start(page, { worker = false } = {}) {
   await page.addInitScript(
@@ -66,6 +67,32 @@ test('확장자가 대문자이고 MIME이 없는 배치 파일을 끌어 놓아
     );
   });
   await expect.poll(async () => (await get(page)).name).toBe('끌어 놓은 배치');
+});
+
+test('배치 파일의 가구 좌표는 파일에서 어느 방을 선택했든 같게 복원된다', async ({ page }) => {
+  await start(page);
+  const state = freshState();
+  state.items = [{ ...makeItem('desk'), x: 2.3, z: -2.4, angle: 17.35 }];
+  state.otherRooms = [
+    { roomId: 'other', name: '옆방', room: makeRoom(), items: [{ ...makeItem('bed'), x: -2.5 }] },
+  ];
+  state.roomOrder = [state.roomId, 'other'];
+  state.floorplan = { positions: { [state.roomId]: { x: 0, z: 0 }, other: { x: 6, z: 0 } } };
+  const file = page.locator('#layout-file');
+  const activeId = state.roomId;
+  for (const id of [activeId, 'other']) {
+    const raw = structuredClone(state);
+    switchRoom(raw, id);
+    await file.setInputFiles({
+      name: 'saved-layout.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(raw)),
+    });
+    await expect(page.getByRole('combobox', { name: '선택한 방' })).toHaveValue(id);
+    const loaded = await page.evaluate(() => window.__roomggu.app.state);
+    expect(loaded.items).toEqual(raw.items);
+    expect(loaded.otherRooms[0].items).toEqual(raw.otherRooms[0].items);
+  }
 });
 
 test('마지막으로 고른 배치 파일을 유지한다', async ({ page }) => {

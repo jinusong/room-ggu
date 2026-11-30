@@ -267,14 +267,14 @@ export class HouseScene extends PlanScene {
       }
       this.ox = ox + p.x * scale;
       this.oy = oy + p.z * scale;
+      const activeRoom = r.roomId === this.state.roomId;
       for (const a of itemPaintOrder(r.items))
         this.item(c, a, {
           named: names,
-          selected: a.id === this.selected,
-          warn: this.warnings.has(a.id),
+          selected: activeRoom && a.id === this.selected,
+          warn: activeRoom && this.warnings.has(a.id),
         });
-      if (r.roomId === this.state.roomId && this.ghostItem)
-        this.item(c, this.ghostItem, { ghost: true, named: names });
+      if (activeRoom && this.ghostItem) this.item(c, this.ghostItem, { ghost: true, named: names });
       this.ox = ox;
       this.oy = oy;
     }

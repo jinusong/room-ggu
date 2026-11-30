@@ -1,3 +1,4 @@
+import { normalizeAngle } from '../angles.js';
 import {
   validateWindows,
   windowOpenings,
@@ -560,7 +561,7 @@ export function sanitizeItem(a) {
     color: a.color.toLowerCase(),
     x: Number.isFinite(a.x) ? a.x : 0,
     z: Number.isFinite(a.z) ? a.z : 0,
-    angle: Number.isFinite(a.angle) ? ((a.angle % 360) + 360) % 360 : 0,
+    angle: Number.isFinite(a.angle) ? normalizeAngle(a.angle) : 0,
   };
 }
 
@@ -614,7 +615,7 @@ export function rotateItem(state, id, deg = 90) {
   const a = state.items.find((x) => x.id === id);
   if (!a) throw Error('가구를 찾지 못했어요.');
   const before = a.angle;
-  a.angle = (((a.angle + deg) % 360) + 360) % 360;
+  a.angle = normalizeAngle(a.angle + deg);
   clampItem(a, state.room);
   return [{ label: '회전', from: `${Math.round(before)}°`, to: `${Math.round(a.angle)}°` }];
 }
@@ -981,7 +982,7 @@ export function rotateSpace(state, id = state.roomId) {
   [room.sources.w, room.sources.d] = [room.sources.d, room.sources.w];
   const turn = (a) => {
     [a.x, a.z] = [-a.z, a.x];
-    a.angle = (((a.angle - 90) % 360) + 360) % 360;
+    a.angle = normalizeAngle(a.angle - 90);
   };
   for (const a of space.items) {
     turn(a);
@@ -1067,7 +1068,7 @@ export function setAvatar(state, patch = {}, selectedId = null) {
   if (next.pose !== 'standing' && !state.items.some((a) => a.id === next.itemId))
     next.pose = 'standing';
   if (next.pose === 'standing') next.itemId = null;
-  next.angle = ((next.angle % 360) + 360) % 360;
+  next.angle = normalizeAngle(next.angle);
   state.avatar = next;
   return next;
 }

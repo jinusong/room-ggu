@@ -8,6 +8,7 @@ import {
   addRoom,
   spaces,
   doorZones,
+  validateState,
 } from '../data.js';
 import * as ops from './ops.js';
 
@@ -26,6 +27,20 @@ test('방 치수·유형·크기 초안을 검증하고 사용자 치수를 보�
   );
   assert.throws(() => ops.roomWithFinish(s.room, 'wallColor', 'red'));
 });
+test('가구와 아바타의 소수 각도는 저장 복원과 이름 편집을 지나도 같다', () => {
+  const s = freshState();
+  const desk = { ...makeItem('desk'), angle: 17.35 };
+  s.items = [desk];
+  s.avatar.angle = 28.75 + 0.01;
+  const loaded = validateState(JSON.parse(JSON.stringify(s)));
+  assert.equal(loaded.items[0].angle, 17.35);
+  assert.equal(loaded.avatar.angle, s.avatar.angle);
+  ops.updateItem(loaded, desk.id, { ...loaded.items[0], name: '창가 책상' });
+  assert.equal(loaded.items[0].angle, 17.35);
+  assert.equal(ops.sanitizeItem({ ...desk, angle: -360 }).angle, 0);
+  assert.equal(ops.sanitizeItem({ ...desk, angle: -42.5 }).angle, 317.5);
+});
+
 test('가구를 빈자리에 놓고 회전·복제·삭제를 기록한다', () => {
   const s = exampleState();
   const { item, free } = ops.placeItem(s, makeItem('desk'));

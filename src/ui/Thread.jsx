@@ -265,6 +265,9 @@ export function Thread({ mobile }) {
       // 저장해 둔 대화를 처음 펼칠 때만 맨 아래로 바로 간다. 그 뒤로는 새 질문을 위쪽에 둔다.
       const first = restoring.current;
       lastSeen.current = latestId;
+      const keepPosition = !first && app.view.keepThreadPositionFor === latestId && latestId;
+      app.view.keepThreadPositionFor = null;
+      if (keepPosition) return;
       const users = el.querySelectorAll('.msg.user');
       const last = users[users.length - 1];
       const lastTurn = el.lastElementChild;

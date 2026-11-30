@@ -1,5 +1,6 @@
 // 키는 cm, 장면 좌표는 m. 신체 비율과 가구의 착석 높이는 비교용 단순 모형이다.
 // 몸 좌표는 가구와 같다: x 좌우, y 위, z 앞. 앉거나 누우면 가구의 위치·회전을 그대로 따른다.
+import { normalizeAngle } from './angles.js';
 import { SEATS, seatSurface, lyingSurface } from './seating.js';
 export { SEATS };
 export const POSES = { standing: '서 있기', sitting: '앉기', lying: '눕기' };
@@ -130,7 +131,7 @@ export function validateAvatar(value, rooms) {
     itemId: pose === 'standing' ? null : item.id,
     x: value.x,
     z: value.z,
-    angle: ((value.angle % 360) + 360) % 360,
+    angle: normalizeAngle(value.angle),
   };
 }
 

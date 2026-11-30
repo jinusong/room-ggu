@@ -7,7 +7,6 @@ import {
   makeItem,
   layoutWarnings,
   spaces,
-  clampItem,
   DEFAULT_SOURCE,
 } from '../data.js';
 import { validateSurfaceSpec, SURFACE_KINDS } from '../ui-schema.js';
@@ -69,6 +68,7 @@ const FALLBACKS = [
   'model-chat',
 ];
 const MAX_TURNS = 80;
+let seq = 0;
 
 // 저장본을 읽는다. v4 이하에서 온 것이면 화장실 설비·기본 이름·겹친 공간을 한 번 손본다.
 const floorplanView = (state) => Object.assign(state, { scope: 'house', view: '2d' });
@@ -124,6 +124,7 @@ export const app = {
     sheet: 'half',
     collapsed: false,
     preview: null,
+    keepThreadPositionFor: null,
     avatarBar: false,
     door: null,
     doorList: false,
@@ -204,6 +205,19 @@ export function persist() {
 function cleanText(v, n) {
   return typeof v === 'string' ? v.slice(0, n) : '';
 }
+function restoreToolTarget(target, roomId) {
+  if (target.roomId || target.type === 'draft') return target;
+  if (target.type === 'item') {
+    const rooms = spaces(app.state);
+    // 이전 기록에서 초안을 다른 방에 놓았으면 실제 가구가 있는 방을 찾는다.
+    if (!roomId || rooms.some((r) => r.roomId === roomId)) {
+      const owners = rooms.filter((r) => r.items.some((item) => item.id === target.id));
+      if (owners.length === 1) roomId = owners[0].roomId;
+    }
+    if (!roomId) return { type: 'room' };
+  }
+  return roomId ? { ...target, roomId } : target;
+}
 function sanitizeTurn(t) {
   if (!t || !['user', 'assistant', 'event'].includes(t.role)) return null;
   const turn = {
@@ -255,7 +269,11 @@ function sanitizeTurn(t) {
       .slice(0, 4)
       .map(validateSurfaceSpec)
       .filter(Boolean)
-      .map((s) => ({ ...s, id: s.id || turnId() }));
+      .map((s) => ({
+        ...s,
+        id: s.id || turnId(),
+        target: restoreToolTarget(s.target, turn.roomId),
+      }));
     turn.receipt = (Array.isArray(t.receipt) ? t.receipt : []).slice(0, 12).map((r) => ({
       label: cleanText(r?.label, 30),
       from: cleanText(r?.from, 40) || undefined,
@@ -344,7 +362,6 @@ try {
 }
 
 // ---------- 기록 ----------
-let seq = 0;
 export function turnId() {
   return `t${Date.now().toString(36)}${(seq++).toString(36)}`;
 }
@@ -393,11 +410,17 @@ function restore(json) {
     if (designBase() === app.design.base) app.design.applied = false;
     else if (designBase() === designBase(app.design.state)) app.design.applied = true;
   }
-  if (!app.state.items.some((a) => a.id === app.selected)) {
+  const changedRoom = roomBefore !== app.state.roomId;
+  if (changedRoom || !app.state.items.some((a) => a.id === app.selected)) {
     app.selected = null;
     if (app.target.type === 'item') app.target = app.draft ? { type: 'draft' } : { type: 'room' };
   }
-  if (roomBefore !== app.state.roomId) spaceEvent();
+  if (changedRoom) {
+    app.view.preview = null;
+    app.view.door = null;
+    app.view.avatarBar = false;
+    spaceEvent();
+  }
 }
 // 되돌리기 전후를 비교해 무엇이 바뀌었는지 한두 마디로 말한다. "방금 바꾼 내용"만으로는 무엇이 사라졌는지 알기 어렵다.
 export function describeRestore(before, after) {
@@ -487,7 +510,7 @@ function push(turn) {
     t.surfaces = (t.surfaces || []).map((s) => ({
       id: turnId(),
       ...s,
-      target: s.target?.type === 'room' ? { type: 'room', roomId: app.state.roomId } : s.target,
+      target: bindToolRoom(s.target, app.state.roomId),
     }));
     t.receipt ||= [];
     t.suggestions ||= [];
@@ -505,7 +528,7 @@ let roomEpoch = 0;
 function spaceEvent() {
   roomEpoch++;
   const r = app.state.room;
-  event(`${app.state.name}: ${ROOM_TYPES[r.type].name} ${r.w} × ${r.d}m`);
+  return event(`${app.state.name}: ${ROOM_TYPES[r.type].name} ${r.w} × ${r.d}m`);
 }
 export function clearThread() {
   if (pending) {
@@ -531,7 +554,10 @@ export function clearThread() {
 }
 export const roomTarget = () => ({ type: 'room', roomId: app.state.roomId });
 export function subject(target = app.target) {
-  if (target?.type === 'item') return app.state.items.find((a) => a.id === target.id) || null;
+  if (target?.type === 'item') {
+    if (target.roomId && target.roomId !== app.state.roomId) return null;
+    return app.state.items.find((a) => a.id === target.id) || null;
+  }
   if (target?.type === 'draft')
     return app.draft && (!target.id || target.id === app.draft.id) ? app.draft : null;
   return null;
@@ -614,7 +640,7 @@ function linkPlacedDraft(d, item) {
   for (const t of app.thread)
     for (const s of t.surfaces || [])
       if (s.target?.type === 'draft' && (!s.target.id || s.target.id === d.id))
-        s.target = { type: 'item', id: item.id };
+        s.target = { type: 'item', id: item.id, roomId: app.state.roomId };
   app.selected = item.id;
   app.target = { type: 'item', id: item.id };
 }
@@ -1561,11 +1587,16 @@ async function respondToDesign(request, turn) {
   }
 }
 
+function bindToolRoom(target, roomId) {
+  if (target?.type !== 'room' && target?.type !== 'item') return target;
+  return target.roomId ? target : { ...target, roomId };
+}
 function fixRoomTargets(turn) {
   for (const s of turn.surfaces || []) {
     // 상태 연산이 나중에 덧붙인 도구에도 재열기·A2UI 수명 관리용 ID를 준다.
     s.id ||= turnId();
     if (s.target?.type === 'room') s.target = { type: 'room', roomId: app.state.roomId };
+    else s.target = bindToolRoom(s.target, app.state.roomId);
     if (s.target?.type === 'draft' && !s.target.id && app.draft)
       s.target = { type: 'draft', id: app.draft.id };
   }
@@ -2212,7 +2243,7 @@ export function removeById(id) {
 }
 
 // ---------- 공간 ----------
-export function switchSpace(id) {
+export function switchSpace(id, { keepThreadPosition = false } = {}) {
   finishSceneGesture(true);
   finishWindowGesture(true);
   if (id === app.state.roomId) return;
@@ -2220,10 +2251,12 @@ export function switchSpace(id) {
   app.view.addSide = null;
   app.view.ghostRoom = null;
   app.view.door = null;
+  app.view.preview = null;
   ops.switchSpace(app.state, id);
   app.selected = null;
   app.target = app.draft ? { type: 'draft' } : { type: 'room' };
-  spaceEvent();
+  const moved = spaceEvent();
+  if (keepThreadPosition) app.view.keepThreadPositionFor = moved.id;
   persist();
   emit();
 }
@@ -2434,7 +2467,6 @@ export async function importJSON(file) {
     finishWindowGesture(true);
     snapshot();
     Object.assign(app.state, next);
-    for (const a of app.state.items) clampItem(a, app.state.room);
     app.selected = null;
     app.draft = null;
     app.queue = [];
