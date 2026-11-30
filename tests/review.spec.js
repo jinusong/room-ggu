@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pickSpace } from './space-picker.js';
 
 // 집 전체 평면도에서 아바타, 방과 가구를 직접 조작한다.
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('room-ggu-v2')));
@@ -134,7 +135,7 @@ test('다른 방을 골라도 아바타는 원래 가구의 평면도 위치에 
   expect(added.avatar).toEqual(home.avatar);
   await expect(page.locator('[data-avatar-tag]')).toBeVisible();
   const before = await anchor();
-  await page.getByLabel('선택한 방').selectOption(home.roomId);
+  await pickSpace(page.getByRole('button', { name: '선택한 방', exact: true }), home.roomId);
   expect(await anchor()).toEqual(before);
   expect((await stored(page)).avatar).toEqual(home.avatar);
   await expect(page.locator('#avatar-toggle')).toHaveAttribute('aria-pressed', 'true');

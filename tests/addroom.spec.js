@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pickSpace } from './space-picker.js';
 
 // 집 전체에서 고른 공간의 벽에 + 손잡이로 새 공간을 붙이는 흐름.
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('room-ggu-v2')));
@@ -70,7 +71,7 @@ test('고른 공간의 벽에서 +를 눌러 종류를 고르면 미리 본 자�
   await frames(page);
   expect((await shown(page)).sort()).toEqual(['back', 'front', 'right']);
   // 원룸을 다시 고르면 막힌 오른쪽 벽에는 손잡이가 없다.
-  await page.getByLabel('선택한 방').selectOption(studio);
+  await pickSpace(page.getByRole('button', { name: '선택한 방', exact: true }), studio);
   await frames(page);
   expect((await shown(page)).sort()).toEqual(['back', 'front', 'left']);
   // 위쪽의 공간 추가 버튼은 비어 있는 첫 벽의 고르기 창을 연다. Esc로 닫으면 초점이 손잡이로 돌아간다.
@@ -137,7 +138,7 @@ test('방 삭제를 Esc로 취소하거나 확인한 뒤 되돌릴 수 있다', 
   await page.locator('#undo').click();
   await expect(page.locator(`[data-room-tag="${bed}"]`)).toHaveCount(1);
   // 마지막 공간이면 휴지통을 끈다.
-  await page.getByLabel('선택한 방').selectOption({ index: 0 });
+  await pickSpace(page.getByRole('button', { name: '선택한 방', exact: true }), { index: 0 });
   await page.evaluate(() => window.__roomggu.store.deleteSpace(window.__roomggu.app.state.roomId));
   await frames(page);
   await expect(page.locator('[data-room-delete]')).toBeDisabled();

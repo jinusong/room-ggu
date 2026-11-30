@@ -98,6 +98,60 @@ const threeState = new Proxy(app.state, {
 const activeScene = () => (app.view.three ? app.scenes.three : app.scenes.house);
 let lastInsets = null;
 
+const spaceOptions = (list) =>
+  list.map((r) => ({
+    value: r.roomId,
+    label: r.name,
+    icon: ROOM_TYPES[r.room.type].icon,
+    meta: `${r.room.w} × ${r.room.d}m`,
+  }));
+
+// 공간 고르기. 브라우저 기본 목록 대신 더보기 메뉴와 같은 팝업을 쓰고, 방마다 종류 아이콘과 크기를 함께 보여 준다.
+function SpacePicker({ label, value, options, onPick }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const menuKeys = useMenu(ref, open, setOpen);
+  const current = options.find((o) => o.value === value) || options[0];
+  return (
+    <div class="floorplan-room-picker space-picker" ref={ref} onKeyDown={menuKeys.onKeyDown}>
+      <button
+        type="button"
+        class="space-picker-trigger"
+        aria-label={label}
+        data-value={value}
+        {...menuKeys.trigger}
+      >
+        <Icon name={current.icon} size={16} />
+        <span>{current.label}</span>
+        <Icon name="chevron-down" size={14} />
+      </button>
+      {open && (
+        <div class="popover space-pop" role="menu" aria-label={label}>
+          {options.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={o.value === value}
+              class="pop-row"
+              data-room-option={o.value}
+              onClick={(event) => {
+                menuKeys.close(event.detail === 0);
+                if (o.value !== value) onPick(o.value);
+              }}
+            >
+              <Icon name={o.icon} size={16} />
+              <span>{o.label}</span>
+              <small>{o.meta}</small>
+              {o.value === value && <Icon name="check" size={16} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MoreMenu({ mobile }) {
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -605,20 +659,12 @@ function FloorplanControls({ addTrigger }) {
   }, [deleting]);
   return (
     <div class="floorplan-controls" ref={ref} role="group" aria-label="방 편집 도구">
-      <label class="floorplan-room-picker">
-        <Icon name={ROOM_TYPES[state.room.type].icon} size={16} />
-        <select
-          aria-label="선택한 방"
-          value={state.roomId}
-          onChange={(event) => store.switchSpace(event.currentTarget.value)}
-        >
-          {list.map((room) => (
-            <option key={room.roomId} value={room.roomId}>
-              {room.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SpacePicker
+        label="선택한 방"
+        value={state.roomId}
+        options={spaceOptions(list)}
+        onPick={(id) => store.switchSpace(id)}
+      />
       <AddSpaceButton trigger={addTrigger} />
       <button
         id="edit-space"
@@ -1094,27 +1140,21 @@ export function Stage({ mobile, sheetRef }) {
         {three ? (
           // 2D의 방 선택 칸과 같은 모양이다. 집 전체는 둘러보기, 방을 고르면 그 방만 띄워 편집한다.
           <div class="floorplan-controls" role="group" aria-label="3D로 볼 공간">
-            <label class="floorplan-room-picker">
-              <Icon name={threeRoom ? ROOM_TYPES[app.state.room.type].icon : 'house'} size={16} />
-              <select
-                aria-label="3D로 볼 공간"
-                data-three-pick
-                value={threeRoom ? app.state.roomId : 'house'}
-                onChange={(event) => {
-                  const id = event.currentTarget.value;
-                  if (id === 'house') return store.setThreeRoom(false);
-                  store.switchSpace(id);
-                  store.setThreeRoom(true);
-                }}
-              >
-                {spaces(app.state).length > 1 && <option value="house">집 전체</option>}
-                {spaces(app.state).map((room) => (
-                  <option key={room.roomId} value={room.roomId}>
-                    {room.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SpacePicker
+              label="3D로 볼 공간"
+              value={threeRoom ? app.state.roomId : 'house'}
+              options={[
+                ...(spaces(app.state).length > 1
+                  ? [{ value: 'house', label: '집 전체', icon: 'house', meta: '둘러보기' }]
+                  : []),
+                ...spaceOptions(spaces(app.state)),
+              ]}
+              onPick={(id) => {
+                if (id === 'house') return store.setThreeRoom(false);
+                store.switchSpace(id);
+                store.setThreeRoom(true);
+              }}
+            />
           </div>
         ) : (
           <FloorplanControls addTrigger={addTrigger} />

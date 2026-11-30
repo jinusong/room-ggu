@@ -88,7 +88,10 @@ test('배치 파일의 가구 좌표는 파일에서 어느 방을 선택했든 
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(raw)),
     });
-    await expect(page.getByRole('combobox', { name: '선택한 방' })).toHaveValue(id);
+    await expect(page.getByRole('button', { name: '선택한 방', exact: true })).toHaveAttribute(
+      'data-value',
+      id,
+    );
     const loaded = await page.evaluate(() => window.__roomggu.app.state);
     expect(loaded.items).toEqual(raw.items);
     expect(loaded.otherRooms[0].items).toEqual(raw.otherRooms[0].items);

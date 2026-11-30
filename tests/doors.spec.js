@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pickSpace } from './space-picker.js';
 import { readFile } from 'node:fs/promises';
 import { makeItem, freshState, spaces } from '../src/data.js';
 import { roomOpenings } from '../src/floorplan.js';
@@ -362,7 +363,7 @@ test('다른 방을 보고 있어도 이름을 말한 방의 문만 바꾼다', 
   await expect(page.locator('.msg.assistant').last()).toContainText('막았어요');
   expect(await doorAnchor(page, [studio, bedroom])).not.toBeNull();
 
-  await page.getByRole('combobox', { name: '선택한 방' }).selectOption(bath);
+  await pickSpace(page.getByRole('button', { name: '선택한 방', exact: true }), bath);
   await say('작업 서재 문 너비를 90cm로');
   const width = (await stored(page)).floorplan.doors.find((d) => !d.closed);
   expect(width.rooms).toEqual(expect.arrayContaining([studio, bedroom]));

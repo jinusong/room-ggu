@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pickSpace } from './space-picker.js';
 import { exampleState, freshState, makeItem, makeRoom, spaces } from '../src/data.js';
 import { connections, DOOR, floorplanWarnings } from '../src/floorplan.js';
 import {
@@ -48,10 +49,10 @@ for (const [width, height] of [
       (initial.room.w + added.room.w) / 2,
     );
     expect(connections([added, ...added.otherRooms], added.floorplan)).toHaveLength(1);
-    const selectedRoom = editor(page).getByLabel('선택한 방');
-    await selectedRoom.selectOption(initial.roomId);
+    const selectedRoom = editor(page).getByRole('button', { name: '선택한 방', exact: true });
+    await pickSpace(selectedRoom, initial.roomId);
     expect((await read(page)).roomId).toBe(initial.roomId);
-    await selectedRoom.selectOption(added.roomId);
+    await pickSpace(selectedRoom, added.roomId);
     await edit.click();
     const form = editor(page).getByRole('form', { name: '방 편집', exact: true });
     await form.getByLabel('방 이름').fill('조용한 작업실');
@@ -486,7 +487,10 @@ test('현재 방 옆과 다른 화장실 옆에 말로 새 공간을 붙인다',
   expect(bath.roomOrder).toHaveLength(2);
   expect(bath.room.type).toBe('bathroom');
   expect(bath.otherRooms[0].room).toEqual(first.room);
-  await editor(page).getByLabel('선택한 방').selectOption(first.roomId);
+  await pickSpace(
+    editor(page).getByRole('button', { name: '선택한 방', exact: true }),
+    first.roomId,
+  );
   await say('화장실 오른쪽에 방 추가해달라');
   await expect(page.locator('.msg.assistant').last()).toContainText(
     '나의 화장실 오른쪽에 어떤 공간',
@@ -551,7 +555,7 @@ test('기준 화장실 사방이 막혀 있으면 배치와 다시 실행을 지
   await expect(reply).toContainText('기준 화장실 둘레에 침실을 붙일 자리가 없어요');
   await expect(reply.locator('[data-surface]')).toHaveCount(0);
   expect(await read(page)).toEqual(before);
-  await area.getByLabel('선택한 방').selectOption(bath);
+  await pickSpace(area.getByRole('button', { name: '선택한 방', exact: true }), bath);
   const selected = await read(page);
   await chat.fill('침실을 추가해줘');
   await chat.press('Enter');
@@ -565,7 +569,7 @@ test('기준 화장실 사방이 막혀 있으면 배치와 다시 실행을 지
   expect(await read(page)).toEqual(selected);
   await redo.click();
   expect((await read(page)).name).toBe('새 원룸 이름');
-  await area.getByLabel('선택한 방').selectOption(right);
+  await pickSpace(area.getByRole('button', { name: '선택한 방', exact: true }), right);
   await area.getByRole('button', { name: '방 삭제', exact: true }).click();
   await area
     .getByRole('group', { name: '방 삭제 확인' })
@@ -957,7 +961,9 @@ test('3D에서 이 방을 고르면 가구를 끌어 옮기고 되돌리며 창�
   await page.evaluate(() => window.__roomggu.store.addWindow('back'));
   // 공간이 하나면 3D를 켜자마자 그 방을 편집하고, 선택 칸에 집 전체가 없다.
   await page.locator('[data-view="3d"]').click();
-  await expect(page.locator('[data-three-pick] option[value="house"]')).toHaveCount(0);
+  await page.getByRole('button', { name: '3D로 볼 공간', exact: true }).click();
+  await expect(page.locator('[data-room-option="house"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.locator('[data-view="2d"]').click();
   const before0 = await read(page);
   await page.evaluate(() => window.__roomggu.store.addSpace('bathroom', { side: 'right' }));
@@ -966,8 +972,14 @@ test('3D에서 이 방을 고르면 가구를 끌어 옮기고 되돌리며 창�
     (await read(page)).roomOrder[0],
   );
   await page.locator('[data-view="3d"]').click();
-  await expect(page.locator('[data-three-pick]')).toHaveValue('house');
-  await page.locator('[data-three-pick]').selectOption(before0.roomOrder[0]);
+  await expect(page.getByRole('button', { name: '3D로 볼 공간', exact: true })).toHaveAttribute(
+    'data-value',
+    'house',
+  );
+  await pickSpace(
+    page.getByRole('button', { name: '3D로 볼 공간', exact: true }),
+    before0.roomOrder[0],
+  );
   await page.waitForTimeout(800);
   const before = await read(page);
   const bed = before.items.find((item) => item.type === 'bed');
@@ -995,7 +1007,7 @@ test('3D에서 이 방을 고르면 가구를 끌어 옮기고 되돌리며 창�
   await page.locator('#undo').click();
   expect((await read(page)).room.windows).toHaveLength(1);
   // 집 전체로 돌아가면 둘러보기만 하고 가구 막대와 창문 손잡이를 숨긴다.
-  await page.locator('[data-three-pick]').selectOption('house');
+  await pickSpace(page.getByRole('button', { name: '3D로 볼 공간', exact: true }), 'house');
   await expect(page.locator('[data-window-pane]')).toHaveCount(0);
   await expect(page.locator('.object-bar')).toHaveCount(0);
   expect(errors).toEqual([]);

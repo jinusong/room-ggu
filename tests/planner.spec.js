@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pickSpace } from './space-picker.js';
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('room-ggu-v2')));
 const thread = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('room-ggu-thread-v1')));
@@ -214,14 +215,15 @@ test('대화로 방을 바꾸고 새 공간을 만들어도 대화는 이어지�
   await say(page, '가로 120cm인 책상이야');
   await page.locator('.chip.is-primary').click();
   expect((await stored(page)).items).toHaveLength(1);
-  await page.getByLabel('선택한 방').selectOption(first.roomId);
+  await pickSpace(page.getByRole('button', { name: '선택한 방', exact: true }), first.roomId);
   s = await stored(page);
   expect([s.items.length, s.room.w]).toEqual([4, 5]);
   await expect(page.locator('[data-surface-chip=room-size]', { hasText: '서재' })).toBeVisible();
   await page.reload();
   await ready(page);
   expect((await stored(page)).otherRooms[0].items).toHaveLength(1);
-  await expect(page.getByLabel('선택한 방').locator('option')).toHaveCount(2);
+  await page.getByRole('button', { name: '선택한 방', exact: true }).click();
+  await expect(page.locator('[data-room-option]')).toHaveCount(2);
 });
 
 test('공간을 추가·삭제하고 실행 취소로 공간 전체를 복원한다', async ({ page }) => {

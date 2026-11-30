@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pickSpace } from './space-picker.js';
 
 const reply = { intent: 'furniture', action: 'none', furniture: 'chair' };
 async function start(page) {
@@ -419,7 +420,7 @@ for (const { width, height, direction } of [
     await say('내 방 오른쪽에 화장실 추가해줘');
     await expect(reply).toContainText('나의 화장실을 붙였어요');
     const bath = await read();
-    await page.getByLabel('선택한 방').selectOption(home.roomId);
+    await pickSpace(page.getByRole('button', { name: '선택한 방', exact: true }), home.roomId);
     const before = await read();
     await say('화장실 오른쪽에 가로 3m 세로 2.5m 방 하나 추가해줘');
     await expect(reply).toContainText('어떤 공간을 추가할까요');
@@ -502,12 +503,12 @@ test('기준 방을 고르기 전에 정한 방향과 치수를 함께 보관한
   };
   const reply = page.locator('.msg.assistant').last();
   const home = await read();
-  const selected = page.getByLabel('선택한 방');
+  const selected = page.getByRole('button', { name: '선택한 방', exact: true });
   await say('내 방 오른쪽에 화장실 추가해줘');
-  await selected.selectOption(home.roomId);
+  await pickSpace(selected, home.roomId);
   await say('내 방 왼쪽에 화장실 추가해줘');
   const bath = await read();
-  await selected.selectOption(home.roomId);
+  await pickSpace(selected, home.roomId);
   const before = await read();
   await say('화장실 오른쪽에 가로 3m 세로 2.5m 방 하나 추가해줘');
   await expect(reply).toContainText('어느 화장실');

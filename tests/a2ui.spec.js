@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pickSpace } from './space-picker.js';
 import { freshState, makeItem, makeRoom } from '../src/data.js';
 import { TOOL_COMPONENTS } from '../src/a2ui-catalog.js';
 import { SURFACE_KINDS } from '../src/ui-schema.js';
@@ -89,8 +90,8 @@ async function twoRooms(page, { sameItemId = false, oversizedDesk = false } = {}
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(state)),
   });
-  const picker = page.getByRole('combobox', { name: '선택한 방' });
-  await expect(picker).toHaveValue(state.roomId);
+  const picker = page.getByRole('button', { name: '선택한 방', exact: true });
+  await expect(picker).toHaveAttribute('data-value', state.roomId);
   return { state, desk, picker };
 }
 
@@ -100,11 +101,11 @@ test('이 방의 가구 목록은 다른 방에서 예전 방 이름과 이동�
   await page.getByRole('menuitem', { name: '이 방의 가구', exact: true }).click();
   const card = page.locator('[data-surface=items]');
   await expect(card.getByRole('button', { name: '서재 책상 빼기' })).toBeVisible();
-  await picker.selectOption('second-room');
+  await pickSpace(picker, 'second-room');
   await expect(card).toContainText('작업 서재');
   await expect(card.getByRole('button', { name: '게스트룸 의자 빼기' })).toHaveCount(0);
   await card.getByRole('button', { name: '이 공간으로 이동' }).click();
-  await expect(picker).toHaveValue(state.roomId);
+  await expect(picker).toHaveAttribute('data-value', state.roomId);
   await expect(card.getByRole('button', { name: '서재 책상 빼기' })).toBeVisible();
 });
 
@@ -115,14 +116,14 @@ test('저장본에서 두 방의 가구 ID가 같아도 예전 치수 카드가 
   await page.evaluate((id) => window.__roomggu.store.select(id), desk.id);
   await page.getByRole('button', { name: '도구 열기', exact: true }).click();
   await page.getByRole('menuitem', { name: '치수 직접 입력', exact: true }).click();
-  await picker.selectOption('second-room');
+  await pickSpace(picker, 'second-room');
   await page.reload();
   await page.waitForFunction(() => window.__roomggu?.ready());
   const card = page.locator('[data-surface=furniture-dims]');
   await expect(card.getByRole('textbox', { name: '가구 이름' })).toHaveCount(0);
   await expect(card).toContainText('작업 서재');
   await card.getByRole('button', { name: '이 공간으로 이동' }).click();
-  await expect(picker).toHaveValue(state.roomId);
+  await expect(picker).toHaveAttribute('data-value', state.roomId);
   await expect(card.getByRole('textbox', { name: '가구 이름' })).toHaveValue('서재 책상');
   await expect(page.locator('.composer .target')).toContainText('서재 책상');
 });
@@ -159,12 +160,12 @@ test('다른 방에서 실행 취소하면 같은 ID의 가구가 선택된 채 
   await page.getByRole('button', { name: '방 편집', exact: true }).click();
   await page.getByRole('textbox', { name: '방 이름' }).fill('이름을 바꾼 서재');
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await picker.selectOption('second-room');
+  await pickSpace(picker, 'second-room');
   await page.evaluate((id) => window.__roomggu.store.select(id), desk.id);
   const target = page.locator('.composer .target');
   await expect(target).toContainText('게스트룸 의자');
   await page.getByRole('button', { name: '실행 취소', exact: true }).click();
-  await expect(picker).toHaveValue(state.roomId);
+  await expect(picker).toHaveAttribute('data-value', state.roomId);
   await expect(target).toContainText('작업 서재');
   await expect(target).not.toContainText('서재 책상');
 });
@@ -174,7 +175,7 @@ test('오래된 카드에서 방을 이동하면 그 카드에 초점과 스크�
   const { state, picker } = await twoRooms(page);
   await page.evaluate(() => window.__roomggu.store.openTool('room-size'));
   const chip = page.locator('[data-surface-chip=room-size]');
-  await picker.selectOption('second-room');
+  await pickSpace(picker, 'second-room');
   await page.evaluate(() => {
     const { store } = window.__roomggu;
     for (let i = 0; i < 6; i++) store.openTool('help');
@@ -182,7 +183,7 @@ test('오래된 카드에서 방을 이동하면 그 카드에 초점과 스크�
   await chip.click();
   const card = page.locator('[data-surface=room-size]');
   await card.getByRole('button', { name: '이 공간으로 이동' }).press('Enter');
-  await expect(picker).toHaveValue(state.roomId);
+  await expect(picker).toHaveAttribute('data-value', state.roomId);
   await expect(card).toBeFocused();
   await expect(card.getByRole('textbox', { name: '방 가로', exact: true })).toBeInViewport();
 });
@@ -190,14 +191,14 @@ test('오래된 카드에서 방을 이동하면 그 카드에 초점과 스크�
 test('카드에서 방에 돌아간 뒤 대화를 다시 펼치면 최신 위치가 보인다', async ({ page }) => {
   const { state, picker } = await twoRooms(page);
   await page.evaluate(() => window.__roomggu.store.openTool('room-size'));
-  await picker.selectOption('second-room');
+  await pickSpace(picker, 'second-room');
   await page.evaluate(() => {
     const { store } = window.__roomggu;
     for (let i = 0; i < 8; i++) store.openTool('help');
   });
   await page.locator('[data-surface-chip=room-size]').click();
   await page.getByRole('button', { name: '이 공간으로 이동' }).click();
-  await expect(picker).toHaveValue(state.roomId);
+  await expect(picker).toHaveAttribute('data-value', state.roomId);
   await page.getByRole('button', { name: '대화 접기', exact: true }).click();
   await page.getByRole('button', { name: '대화 펼치기', exact: true }).click();
   const thread = page.getByRole('log', { name: '상담 대화' });
@@ -218,15 +219,15 @@ test('900px에서 대화를 여러 번 다시 열어도 마지막 방 이동 기
     for (let i = 0; i < 7; i++) store.openTool('help');
     return { id, room };
   });
-  const picker = page.getByRole('combobox', { name: '선택한 방' });
-  const other = await picker.inputValue();
+  const picker = page.getByRole('button', { name: '선택한 방', exact: true });
+  const other = await picker.getAttribute('data-value');
   const card = page.locator(`[data-a2ui-surface="${id}"]`);
   for (let i = 0; i < 3; i++) {
-    if (i) await picker.selectOption(other);
+    if (i) await pickSpace(picker, other);
     const folded = page.locator(`button[data-a2ui-surface="${id}"]`);
     if (await folded.count()) await folded.click();
     await card.getByRole('button', { name: '이 공간으로 이동' }).press('Enter');
-    await expect(picker).toHaveValue(room);
+    await expect(picker).toHaveAttribute('data-value', room);
     await page.getByRole('button', { name: '대화 접기', exact: true }).click();
     await page.getByRole('button', { name: '대화 펼치기', exact: true }).click();
     const latest = page.getByRole('log', { name: '상담 대화' }).locator(':scope > :last-child');
@@ -237,16 +238,16 @@ test('900px에서 대화를 여러 번 다시 열어도 마지막 방 이동 기
 test('다른 방에 놓은 초안의 이전 카드를 새로고침 뒤에도 배치한 방에서 연다', async ({ page }) => {
   const { state, picker } = await twoRooms(page);
   await page.evaluate(() => window.__roomggu.store.createDraft('chair'));
-  await picker.selectOption('second-room');
+  await pickSpace(picker, 'second-room');
   const card = page.locator('[data-surface=furniture-size]');
   await card.getByRole('button', { name: '방에 놓기', exact: true }).click();
   await expect(card).toContainText('방에 놓임');
   await page.reload();
   await expect(card).toContainText('방에 놓임');
-  await picker.selectOption(state.roomId);
+  await pickSpace(picker, state.roomId);
   await expect(card).toContainText('게스트룸');
   await card.getByRole('button', { name: '이 공간으로 이동' }).press('Enter');
-  await expect(picker).toHaveValue('second-room');
+  await expect(picker).toHaveAttribute('data-value', 'second-room');
   await expect(card).toContainText('방에 놓임');
 });
 
