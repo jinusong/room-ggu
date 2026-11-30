@@ -564,3 +564,20 @@
     margin: 0;
   }
 }
+.hp-check-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-underline-offset: 3px;
+}
+.hp-check-page {
+  max-width: 640px;
+  margin: auto;
+  padding: 20px clamp(16px, 4vw, 36px) 48px;
+}
+.hp-check-page h1 {
+  margin: 12px 0 20px;
+  font-size: clamp(24px, 4vw, 32px);
+}

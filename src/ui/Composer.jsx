@@ -27,6 +27,7 @@ const TOOL_GROUPS = [
     ['floorplan', '집 전체 보기', 'house'],
   ],
   [
+    ['housing', '행복주택 자가진단', 'house'],
     ['files', '저장과 불러오기', 'folder-open'],
     ['ai', '이 기기의 AI', 'cpu'],
     ['help', '사용 방법', 'circle-help'],

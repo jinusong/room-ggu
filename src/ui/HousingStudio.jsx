@@ -369,6 +369,9 @@ export function HousingStudio() {
               ? '주택형마다 이 브라우저에 자동 저장해요.'
               : '브라우저 저장소를 쓸 수 없어 이번 배치는 화면에만 보관해요.'}
           </p>
+          <a class="hp-check-link" href="?tool=housing">
+            SH 행복주택 자가진단 · 지난 공고 예시 ↗
+          </a>
         </section>
       </main>
     </div>

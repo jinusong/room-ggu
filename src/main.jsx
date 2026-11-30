@@ -11,6 +11,10 @@ async function start() {
     const { App } = await import('./ui/App.jsx');
     document.title = '룸꾸 — 자유 편집기';
     render(<App />, target);
+  } else if (params.get('tool') === 'housing') {
+    const { HousingCheckPage } = await import('./ui/HousingCheckPage.jsx');
+    document.title = '룸꾸 — SH 행복주택 자가진단';
+    render(<HousingCheckPage />, target);
   } else {
     const { HousingStudio } = await import('./ui/HousingStudio.jsx');
     render(<HousingStudio />, target);
