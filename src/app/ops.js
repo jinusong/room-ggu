@@ -316,6 +316,10 @@ const validDim = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 1 &&
 const validColor = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 
 // 방 전체를 검증한 뒤 교체한다. 가구는 새 경계 안으로 옮긴다.
+function assertPlanWindowDoors(list, floorplan) {
+  for (const r of list) assertWindowDoors(r.room, roomOpenings(list, floorplan, r.roomId));
+}
+
 export function setRoom(state, room) {
   const original = state;
   state = structuredClone(state);
@@ -325,7 +329,6 @@ export function setRoom(state, room) {
   if (!validColor(room.wallColor) || !validColor(room.floorColor))
     throw Error('마감 색상이 올바르지 않아요.');
   room = { ...room, windows: validateWindows(room.windows ?? state.room.windows, room) };
-  assertWindowDoors(room, roomOpenings(spaces({ ...state, room }), state.floorplan, state.roomId));
   const before = state.room;
   state.room = room;
   const rows = diffRoom(before, room);
@@ -351,8 +354,7 @@ export function setRoom(state, room) {
     const n = fillBathroom(state);
     if (n) rows.push({ label: '설비', to: `변기, 세면대, 샤워부스 ${n}개` });
   }
-  for (const r of spaces(state))
-    assertWindowDoors(r.room, roomOpenings(spaces(state), state.floorplan, r.roomId));
+  assertPlanWindowDoors(spaces(state), state.floorplan);
   Object.assign(original, state);
   return rows;
 }
@@ -945,6 +947,7 @@ export function separateSpaces(state) {
     overlapped = [...floorplanWarnings(list, plan)];
   if (!overlapped.length) return { overlapped: [], moved: [], remaining: 0 };
   const moved = pushApart(list, plan.positions, [state.roomId]);
+  assertPlanWindowDoors(list, plan);
   state.floorplan = plan;
   return {
     overlapped: names(overlapped),
@@ -972,6 +975,7 @@ export function rotateSpace(state, id = state.roomId) {
       doors: next.floorplan.doors.filter((d) => !d.rooms.includes(id)),
     };
   const moved = reseatSpace(next, id, before);
+  assertPlanWindowDoors(spaces(next), next.floorplan);
   room.windows = turned.windows;
   [room.w, room.d] = [before.d, before.w];
   [room.sources.w, room.sources.d] = [room.sources.d, room.sources.w];
@@ -1099,7 +1103,7 @@ export function moveSpace(state, id, x, z, { snap = true } = {}) {
   )
     throw Error('공간이 겹쳐요. 빈 곳으로 옮겨 주세요.');
   plan.positions[id] = p;
-  for (const r of list) assertWindowDoors(r.room, roomOpenings(list, plan, r.roomId));
+  assertPlanWindowDoors(list, plan);
   state.floorplan = plan;
   return p;
 }
@@ -1154,18 +1158,14 @@ export function setDoor(state, a, b, patch = {}) {
       : wall.start +
         Math.round((center - place.width / 2 - wall.start) * 20) / 20 +
         place.width / 2;
-    const offset = round2(Math.max(-place.reach, Math.min(place.reach, snapped - mid)));
-    if (offset) next.offset = offset;
-    else delete next.offset;
+    next.offset = round2(Math.max(-place.reach, Math.min(place.reach, snapped - mid)));
   } else if (next.offset !== undefined) {
     // 폭이 바뀌어 문이 구간을 벗어나면 저장한 위치도 구간 안으로 당긴다.
-    const offset = round2(Math.max(-place.reach, Math.min(place.reach, next.offset)));
-    if (offset) next.offset = offset;
-    else delete next.offset;
+    next.offset = round2(Math.max(-place.reach, Math.min(place.reach, next.offset)));
   }
   const doors = (plan.doors || []).filter((d) => !(d.rooms.includes(a) && d.rooms.includes(b)));
   const nextPlan = normalizeFloorplan({ positions: plan.positions, doors: [...doors, next] }, list);
-  for (const r of list) assertWindowDoors(r.room, roomOpenings(list, nextPlan, r.roomId));
+  assertPlanWindowDoors(list, nextPlan);
   if (
     !next.closed &&
     !sharedOpening(A, plan.positions[a], B, plan.positions[b], findDoor(nextPlan, a, b))

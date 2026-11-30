@@ -174,6 +174,21 @@ test('사진 판별 중 방 치수를 바꾸면 결과가 배치를 덮어쓰지
   expect(await page.evaluate(() => window.__roomggu.app.state.room.w)).toBe(6);
 });
 
+test('사진 판별 중 격자와 치수 표시를 바꿔도 초안과 설명을 반영한다', async ({ page }) => {
+  await start(page);
+  await sendPhoto(page);
+  await page.waitForFunction(() => window.__photoJob);
+  for (const name of ['격자 표시', '치수 표시']) {
+    const button = page.getByRole('button', { name, exact: true });
+    const before = await button.getAttribute('aria-pressed');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', String(before === 'false'));
+  }
+  await page.evaluate(() => window.__finishPhoto());
+  await expect.poll(async () => (await snapshot(page)).vision).toBe('ready');
+  expect((await snapshot(page)).draft).toMatchObject({ type: 'bed', dims: [120, 50, 200] });
+});
+
 test('다른 종류의 전체 목록에서 골라도 사진 설명을 보존한다', async ({ page }) => {
   await start(page, { mobile: true });
   await page.locator('#ask-later').click();

@@ -484,7 +484,9 @@ export function useMenu(ref, active, onChange) {
   useLayoutEffect(() => {
     if (!active || !initial.current) return;
     const list = items();
-    (initial.current === 'last' ? list.at(-1) : list[0])?.focus({ preventScroll: true });
+    const entry = initial.current === 'last' ? list.at(-1) : list[0];
+    entry?.focus({ preventScroll: true });
+    entry?.scrollIntoView({ block: 'nearest' });
     initial.current = null;
   }, [active]);
   const openAt = (last) => {
