@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { dragFloorplan } from './floorplan-gesture.js';
 const ready = (page) => page.waitForFunction(() => window.__roomggu?.ready());
 const state = (page) => page.evaluate(() => structuredClone(window.__roomggu.app.state));
 const proposal = (page) => page.evaluate(() => structuredClone(window.__roomggu.app.design));
@@ -121,9 +122,7 @@ test('상담만으로 집을 적용하고 전체 테마를 바꾸며 치수·위
   expect(after.room.wallColor).toBe('#d5d2cb');
 });
 
-test('100평 집의 방 12개를 하나의 평면도에서 가구를 직접 끌고 한 번에 되돌린다', async ({
-  page,
-}) => {
+test('100평 집의 방 12개에서 가구를 끌고 한 번에 되돌린다', async ({ page, browserName }) => {
   await start(page);
   await say(page, '100평 집 전체를 코지로 꾸며줘');
   await say(page, '초안 적용해줘');
@@ -141,13 +140,14 @@ test('100평 집의 방 12개를 하나의 평면도에서 가구를 직접 끌�
       const p = app.scenes.house.anchor(id, { center: true });
       return { ...p, scale: app.scenes.house.scale };
     }, item.id);
-    await page.mouse.move(point.x, point.y);
-    await page.mouse.down();
-    await page.mouse.move(point.x + point.scale * 0.25, point.y + point.scale * 0.25, { steps: 8 });
-    await page.mouse.up();
+    await dragFloorplan(page, browserName, point, {
+      x: point.x + point.scale * 0.25,
+      y: point.y + point.scale * 0.25,
+    });
     const next = await state(page),
       moved = next.items.find((i) => i.id === item.id);
-    expect(moved.x !== item.x || moved.z !== item.z, room.name).toBe(true);
+    expect(next.roomId, room.name).toBe(room.roomId);
+    expect(moved && (moved.x !== item.x || moved.z !== item.z), room.name).toBe(true);
     expect(moved.dims).toEqual(item.dims);
     await page.evaluate(() => window.__roomggu.store.undo());
     expect((await state(page)).items).toEqual(before.items);

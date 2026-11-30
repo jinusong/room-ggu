@@ -19,18 +19,32 @@ const STARTER_ICONS = {
 // 대화가 시작되면 인사 한 줄만 맨 위에 남긴다.
 function Greeting({ mobile, full }) {
   const example = isExampleLike(app.state);
+  const compact = mobile && full;
   return (
     <div class={`greet ${full ? 'is-full' : ''}`}>
-      <span class="msg-who">
-        <BrandMark />
-        <span class="msg-name">룸꾸</span>
-      </span>
+      {!compact && (
+        <span class="msg-who">
+          <BrandMark />
+          <span class="msg-name">룸꾸</span>
+        </span>
+      )}
       <div class="msg-body">
-        <p class="bubble" id="greeting">
-          안녕하세요, 방 꾸미기를 돕는 룸꾸예요. 방 크기나 놓고 싶은 가구를 편하게 말해 주세요.
-          {!mobile && ' 필요한 도구를 대화 안에 꺼내 드리고, 옆의 방에 바로 반영할게요.'}
-        </p>
-        {full && example && (
+        {compact ? (
+          <div class="greet-start">
+            <p id="greeting">무엇부터 할까요?</p>
+            {example && (
+              <button class="link" onClick={() => store.send('빈 방으로 시작할래')}>
+                빈 방으로 시작
+              </button>
+            )}
+          </div>
+        ) : (
+          <p class="bubble" id="greeting">
+            안녕하세요, 방 꾸미기를 돕는 룸꾸예요. 방 크기나 놓고 싶은 가구를 편하게 말해 주세요.
+            {!mobile && ' 필요한 도구를 대화 안에 꺼내 드리고, 옆의 방에 바로 반영할게요.'}
+          </p>
+        )}
+        {full && example && !compact && (
           <p class="bubble">
             지금 보이는 방은 예시예요.
             <button class="link" onClick={() => store.send('빈 방으로 시작할래')}>
@@ -40,7 +54,7 @@ function Greeting({ mobile, full }) {
         )}
         {full && (
           <>
-            <p class="greet-label">무엇부터 할까요?</p>
+            {!compact && <p class="greet-label">무엇부터 할까요?</p>}
             <div class="starters">
               {STARTERS.map((s) => (
                 <button
@@ -241,15 +255,16 @@ function Turn({ turn, live, latest, canUndo, showMeta }) {
 export function Thread({ mobile }) {
   const ref = useRef(null);
   const thread = app.thread;
-  const lastLen = useRef(0);
+  const latestId = thread.at(-1)?.id || null;
+  const lastSeen = useRef(null);
   const restoring = useRef(true);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (thread.length !== lastLen.current) {
+    if (latestId !== lastSeen.current) {
       // 저장해 둔 대화를 처음 펼칠 때만 맨 아래로 바로 간다. 그 뒤로는 새 질문을 위쪽에 둔다.
       const first = restoring.current;
-      lastLen.current = thread.length;
+      lastSeen.current = latestId;
       const users = el.querySelectorAll('.msg.user');
       const last = users[users.length - 1];
       const lastTurn = el.lastElementChild;
@@ -261,7 +276,7 @@ export function Thread({ mobile }) {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       el.scrollTo({ top, behavior: first || reduced ? 'auto' : 'smooth' });
     }
-  }, [thread.length, app.rev]);
+  }, [latestId]);
   useEffect(() => {
     restoring.current = false;
   }, []);

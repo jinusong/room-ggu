@@ -600,6 +600,22 @@ button[aria-disabled='true'] {
 .greet .bubble .link {
   margin-left: 8px;
 }
+.greet-start {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+.greet-start p {
+  margin: 0;
+  font-weight: 600;
+}
+.greet-start button {
+  min-height: 44px;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
 .greet-label {
   margin: 20px 0 0;
   font-weight: 500;
@@ -2001,6 +2017,9 @@ button.row:hover,
   /* 대화 폭을 넓히면 방 쪽이 좁아진다. 그 폭에 맞춰 도구 줄의 글자를 줄인다. */
   container: stage-top / inline-size;
 }
+.stage-top:has(.more-pop) {
+  z-index: 12;
+}
 .stage-top > * {
   pointer-events: auto;
 }
@@ -2314,6 +2333,9 @@ button.row:hover,
 .more-pop {
   top: 44px;
   right: 0;
+  max-height: min(440px, max(0px, calc(var(--app-h, 100dvh) - 72px)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .stage-warning,
 .draft-note {

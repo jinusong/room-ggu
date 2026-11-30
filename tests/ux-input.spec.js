@@ -172,6 +172,109 @@ test('접힌 데스크톱 대화에서 도구를 고르면 카드가 열린다',
   await expect(page.locator('[data-surface=catalog]')).toBeVisible();
 });
 
+for (const [width, height] of [
+  [320, 640],
+  [390, 844],
+]) {
+  test(`첫 모바일 화면에서 방 크기와 가구 도구가 바로 보인다 (${width}px)`, async ({ page }) => {
+    await start(page, { width, height });
+    const size = page.locator('[data-starter=room-size]');
+    const catalog = page.locator('[data-starter=catalog]');
+    await expect(size).toBeInViewport({ ratio: 0.95 });
+    await expect(catalog).toBeInViewport({ ratio: 0.95 });
+    await expect(
+      page.getByRole('button', { name: '빈 방으로 시작', exact: true }),
+    ).toBeInViewport();
+    await size.click();
+    await expect(page.locator('[data-surface=room-size]')).toBeVisible();
+    await expect(page.locator('#chat-input')).toBeInViewport();
+  });
+}
+
+for (const width of [320, 1440]) {
+  test(`평면도의 도움말을 열면 접힌 대화에서 바로 읽을 수 있다 (${width}px)`, async ({ page }) => {
+    await start(page, { width, height: 640 });
+    await page.evaluate((mobile) => {
+      const { store } = window.__roomggu;
+      if (mobile) store.setSheet('peek');
+      else store.setCollapsed(true);
+    }, width < 900);
+    const trigger = page.getByRole('button', { name: '파일과 설정', exact: true });
+    await trigger.focus();
+    await trigger.press('Enter');
+    const help = page.getByRole('menuitem', { name: '사용 방법', exact: true });
+    await help.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-surface=help]')).toBeVisible();
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('#chat-input')).toBeInViewport();
+  });
+}
+
+for (const [height, snap] of [
+  [640, 'half'],
+  [220, 'full'],
+]) {
+  test(`모바일 평면도 설정 메뉴를 대화 위에서 끝까지 조작한다 (${height}px)`, async ({ page }) => {
+    await page.addInitScript((height) => {
+      const vv = Object.assign(new EventTarget(), { height, width: 320, offsetTop: 0, scale: 1 });
+      Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    }, height);
+    await start(page, { width: 320, height: 640 });
+    await page.evaluate((snap) => window.__roomggu.store.setSheet(snap), snap);
+    const trigger = page.getByRole('button', { name: '파일과 설정', exact: true });
+    await trigger.focus();
+    await trigger.press('ArrowUp');
+    const menu = page.locator('.more-pop');
+    const help = menu.getByRole('menuitem', { name: '사용 방법', exact: true });
+    await expect(help).toBeFocused();
+    await expect
+      .poll(() =>
+        help.evaluate((el) => {
+          const b = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+        }),
+      )
+      .toBe(true);
+    const bounds = await menu.boundingBox();
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(height + 1);
+    await help.click();
+    await expect(page.locator('[data-surface=help]')).toBeVisible();
+  });
+}
+
+test('접힌 데스크톱 대화에서 설명을 보내면 응답과 도구를 볼 수 있다', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: '대화 접기', exact: true }).click();
+  await say(page, '방 가로 5m로 바꿔줘');
+  await expect(page.locator('[data-surface=room-size]')).toBeVisible();
+  expect(await page.evaluate(() => window.__roomggu.app.state.room.w)).toBe(5);
+});
+
+test('대화 기록이 최대 길이여도 새 설명을 보내면 새 응답으로 이동한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'room-ggu-thread-v1',
+      JSON.stringify({
+        turns: Array.from({ length: 80 }, (_, n) => ({
+          id: `old-${n}`,
+          role: n % 2 ? 'assistant' : 'user',
+          text: `이전 대화 ${n + 1}`,
+        })),
+      }),
+    );
+  });
+  await start(page);
+  const thread = page.getByRole('log', { name: '상담 대화' });
+  await expect(thread.getByText('이전 대화 80', { exact: true })).toBeInViewport();
+  await thread.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(thread.getByText('이전 대화 1', { exact: true })).toBeInViewport();
+  await say(page, '방 가로 5m로 바꿔줘');
+  await expect(thread.getByText('방 가로 5m로 바꿔줘', { exact: true })).toBeInViewport();
+  await expect(thread.locator('[data-surface=room-size]')).toBeVisible();
+  expect(await page.evaluate(() => window.__roomggu.app.thread.length)).toBe(80);
+});
+
 test('메뉴를 연 직후 Esc와 삭제 확인의 Tab 이동도 바로 반응한다', async ({ page }) => {
   await start(page);
   const menu = page.getByRole('button', { name: '도구 열기', exact: true });
