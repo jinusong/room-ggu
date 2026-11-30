@@ -86,19 +86,24 @@ export function Composer({ onFocusChange, mobile }) {
   const [text, setText] = useState(draftText);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef(null);
-  // 시트 위로 열린 메뉴는 키보드가 올라와도 앱의 보이는 영역 안에 둔다.
+  // 시트에 메뉴를 펼칠 자리가 부족하면 화면 위쪽의 여유를 쓴다.
   useLayoutEffect(() => {
     if (!menu) return;
     const anchor = menuRef.current;
     const viewport = anchor.closest('.app');
     const composer = anchor.closest('.composer');
+    const sheet = composer.closest('.sheet');
     const update = () => {
-      const space = anchor.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
-      anchor.style.setProperty('--tool-menu-space', `${Math.max(0, space - 12)}px`);
+      const top = anchor.getBoundingClientRect().top;
+      const sheetSpace = top - sheet.getBoundingClientRect().top - 12;
+      const viewportSpace = top - viewport.getBoundingClientRect().top - 12;
+      const space = sheetSpace >= 160 ? sheetSpace : viewportSpace;
+      anchor.style.setProperty('--tool-menu-space', `${Math.max(0, space)}px`);
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(viewport);
+    observer.observe(sheet);
     observer.observe(composer);
     return () => observer.disconnect();
   }, [menu]);
