@@ -321,3 +321,56 @@ for (const size of [
     });
   });
 }
+
+test('지우지 말라는 연결 문은 그대로 두고 실제 닫기 요청은 실행한다', async ({ page }) => {
+  const { studio, bath } = await openHouse(page);
+  const ids = [studio, bath];
+  const before = await stored(page);
+  const say = async (text) => {
+    const input = page.locator('#chat-input');
+    await input.fill(text);
+    await input.press('Enter');
+  };
+  for (const text of ['연결 문 없애지 말아줘', '화장실 문을 막지 말아줘']) {
+    await say(text);
+    await expect(page.locator('.msg.assistant').last()).toContainText('그대로 뒀어요');
+    expect(await stored(page)).toEqual(before);
+    expect(await doorAnchor(page, ids)).not.toBeNull();
+  }
+  await say('화장실 문을 막아줘');
+  await expect(page.locator('.msg.assistant').last()).toContainText('막았어요');
+  expect((await stored(page)).floorplan.doors[0].closed).toBe(true);
+});
+
+test('다른 방을 보고 있어도 이름을 말한 방의 문만 바꾼다', async ({ page }) => {
+  const { studio, bath } = await openHouse(page);
+  const bedroom = await page.evaluate(() => {
+    const { app, store } = window.__roomggu;
+    store.addSpace('bedroom', { side: 'left' });
+    store.renameRoom('작업 서재');
+    return app.state.roomId;
+  });
+  const say = async (text) => {
+    await page.locator('#chat-input').fill(text);
+    await page.locator('#chat-input').press('Enter');
+  };
+  await say('화장실 문을 막아줘');
+  const closed = (await stored(page)).floorplan.doors;
+  expect(closed).toHaveLength(1);
+  expect(closed[0].rooms).toEqual(expect.arrayContaining([studio, bath]));
+  expect(closed[0].closed).toBe(true);
+  await expect(page.locator('.msg.assistant').last()).toContainText('막았어요');
+  expect(await doorAnchor(page, [studio, bedroom])).not.toBeNull();
+
+  await page.getByRole('combobox', { name: '선택한 방' }).selectOption(bath);
+  await say('작업 서재 문 너비를 90cm로');
+  const width = (await stored(page)).floorplan.doors.find((d) => !d.closed);
+  expect(width.rooms).toEqual(expect.arrayContaining([studio, bedroom]));
+  expect(width.width).toBe(0.9);
+  await expect(page.locator('.msg.assistant').last()).toContainText('90cm로 바꿨어요');
+
+  const before = await stored(page);
+  await say('없는 게스트룸 문을 막아줘');
+  await expect(page.locator('.msg.assistant').last()).toContainText('방 이름');
+  expect(await stored(page)).toEqual(before);
+});

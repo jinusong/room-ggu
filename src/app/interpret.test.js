@@ -709,3 +709,24 @@ test('준비한 가구를 넣어 달라는 요청은 초안 하나에 적용한�
     );
   }
 });
+
+test('하지 말라는 삭제·회전·실행 취소를 모델도 규칙도 실행하지 않는다', () => {
+  const state = freshState();
+  const sofa = makeItem('sofa');
+  state.items.push(sofa);
+  const ctx = { state, target: { type: 'item', id: sofa.id } };
+  for (const [text, action] of [
+    ['소파를 삭제하지 마', 'delete'],
+    ['소파 회전은 하지 말아줘', 'rotate'],
+    ['방금 바꾼 건 되돌리지 마', 'undo'],
+  ]) {
+    const local = planTurn(text, ctx);
+    assert.equal(local.action, undefined);
+    assert.equal(local.changes, undefined);
+    const corrected = planFromModel(model({ action, furniture: 'sofa' }), text, ctx);
+    assert.equal(corrected.action, undefined);
+    assert.equal(corrected.changes, undefined);
+    assert.match(corrected.reply, /그대로/);
+    assert.ok(corrected.fixes.length > 0);
+  }
+});

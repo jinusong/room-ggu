@@ -151,6 +151,28 @@ test('창문 드래그는 다른 포인터가 먼저 떨어져도 첫 포인터�
   expect(after.history).toBe(before.history + 1);
 });
 
+test('창문 드래그 중 별도 방 편집이 들어와도 서로의 변경을 되돌리지 않는다', async ({ page }) => {
+  await setup(page);
+  const before = await read(page);
+  const p = await center(page);
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.mouse.move(p.x + 24, p.y, { steps: 5 });
+  const moved = await read(page);
+  expect(moved.room.windows).not.toEqual(before.room.windows);
+  await page.evaluate(() => window.__roomggu.store.setRoomDim('h', 3));
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  const edited = await read(page);
+  expect(edited.room.h).toBe(3);
+  expect(edited.room.windows).toEqual(moved.room.windows);
+  expect(edited.history).toBe(before.history + 2);
+  await page.evaluate(() => window.__roomggu.store.undo());
+  expect((await read(page)).room).toEqual(moved.room);
+  await page.evaluate(() => window.__roomggu.store.undo());
+  expect(await read(page)).toEqual(before);
+});
+
 test('네 벽의 창문을 평면도에서 잡아 이동하고 옆벽은 위아래 키로 조절한다', async ({ page }) => {
   await setup(page);
   for (const wall of ['back', 'left', 'right', 'front']) {

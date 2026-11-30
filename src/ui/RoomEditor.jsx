@@ -108,7 +108,6 @@ export function RoomEditor({ room, name }) {
           type="button"
           onClick={() => {
             store.setRoomEditor(false);
-            if (store.app.view.sheet === 'peek') store.setSheet('half');
             store.openTool('windows');
           }}
         >

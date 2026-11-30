@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { freshState, spaces, validateState } from './data.js';
 import {
   connections,
+  doorPlacement,
   findDoor,
   normalizeFloorplan,
   roomOpenings,
@@ -94,6 +95,18 @@ test('문 폭은 60~120cm이고 맞닿은 벽보다 넓게 낼 수 없으며 직
       () => setDoor(s, studio, bath, { width: 1.2 }),
       new RegExp(`${Math.round(link.length * 100)}cm`),
     );
+});
+
+test('맞닿은 벽이 짧아져 문 폭을 줄여도 양 끝 여백 5cm를 지킨다', () => {
+  for (const length of [0.9, 0.995, 1.006, 1.175, 1.2, 1.299]) {
+    const start = -2.378,
+      end = start + length;
+    for (const offset of [-5, 0, 5]) {
+      const { center, width } = doorPlacement({ start, end }, { width: 1.2, offset });
+      assert.ok(center - width / 2 >= start + DOOR.margin - 1e-9, `벽 길이 ${length}m`);
+      assert.ok(center + width / 2 <= end - DOOR.margin + 1e-9, `벽 길이 ${length}m`);
+    }
+  }
 });
 
 test('문을 막으면 벽이 이어지고 다시 내면 정해 둔 위치와 폭이 돌아온다', () => {

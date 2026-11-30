@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { freshState, makeItem, makeRoom, switchRoom } from '../src/data.js';
 
 async function start(page, { worker = false } = {}) {
   await page.addInitScript(
@@ -54,6 +55,45 @@ const get = (page) =>
     loading: window.__roomggu.app.fileLoading,
     error: window.__roomggu.app.fileError,
   }));
+
+test('확장자가 대문자이고 MIME이 없는 배치 파일을 끌어 놓아도 불러온다', async ({ page }) => {
+  await start(page);
+  await page.locator('.app').evaluate((el) => {
+    const state = { ...window.__saved(), name: '끌어 놓은 배치' };
+    const data = new DataTransfer();
+    data.items.add(new File([JSON.stringify(state)], 'layout.JSON'));
+    el.dispatchEvent(
+      new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect.poll(async () => (await get(page)).name).toBe('끌어 놓은 배치');
+});
+
+test('배치 파일의 가구 좌표는 파일에서 어느 방을 선택했든 같게 복원된다', async ({ page }) => {
+  await start(page);
+  const state = freshState();
+  state.items = [{ ...makeItem('desk'), x: 2.3, z: -2.4, angle: 17.35 }];
+  state.otherRooms = [
+    { roomId: 'other', name: '옆방', room: makeRoom(), items: [{ ...makeItem('bed'), x: -2.5 }] },
+  ];
+  state.roomOrder = [state.roomId, 'other'];
+  state.floorplan = { positions: { [state.roomId]: { x: 0, z: 0 }, other: { x: 6, z: 0 } } };
+  const file = page.locator('#layout-file');
+  const activeId = state.roomId;
+  for (const id of [activeId, 'other']) {
+    const raw = structuredClone(state);
+    switchRoom(raw, id);
+    await file.setInputFiles({
+      name: 'saved-layout.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(raw)),
+    });
+    await expect(page.getByRole('combobox', { name: '선택한 방' })).toHaveValue(id);
+    const loaded = await page.evaluate(() => window.__roomggu.app.state);
+    expect(loaded.items).toEqual(raw.items);
+    expect(loaded.otherRooms[0].items).toEqual(raw.otherRooms[0].items);
+  }
+});
 
 test('마지막으로 고른 배치 파일을 유지한다', async ({ page }) => {
   await start(page);
@@ -252,6 +292,47 @@ test('방 이름이 바뀐 뒤 도착한 상담은 초안을 덮어쓰지 않는
   });
   await expect(page.locator('.msg.assistant').last()).toContainText('상담 중에 배치가 바뀌었어요');
   expect(await get(page)).toMatchObject({ name: '새 이름', draft: null, busy: null });
+});
+
+for (const [task, request] of [
+  ['interpret', '새 침대 가로 180cm로 만들어줘'],
+  ['design', '100평 집 전체를 재팬디로 꾸며줘'],
+])
+  test(`${task} 응답 전에 새로고침하면 보낸 요청과 중단 안내가 남는다`, async ({ page }) => {
+    await start(page, { worker: true });
+    const before = await page.evaluate(() => window.__saved());
+    await page.evaluate(() => {
+      const { app } = window.__roomggu;
+      app.ai.text = 'ready';
+      app.ai.model = 'gemma3-1b-it-q4f16_1-MLC';
+    });
+    const chat = page.locator('#chat-input');
+    await chat.fill(request);
+    await chat.press('Enter');
+    await page.waitForFunction((wanted) => window.__jobs.some((job) => job.task === wanted), task);
+    await page.reload();
+    await page.waitForFunction(() => window.__roomggu?.ready());
+    await expect(page.locator('.msg.user').last()).toContainText(request);
+    await expect(page.locator('.msg.assistant').last()).toContainText('상담이 중간에 멈췄어요');
+    expect(await get(page)).toMatchObject({ draft: null, busy: null });
+    expect(await page.evaluate(() => window.__roomggu.app.state)).toEqual(before);
+  });
+
+test('이전 저장본의 빈 상담 답변도 중단 안내로 읽는다', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'room-ggu-thread-v1',
+      JSON.stringify({
+        turns: [
+          { id: 'before', role: 'user', text: '침대 하나 만들어줘' },
+          { id: 'empty', role: 'assistant', text: '', surfaces: [] },
+        ],
+      }),
+    );
+  });
+  await start(page);
+  await expect(page.locator('.msg.user').last()).toContainText('침대 하나 만들어줘');
+  await expect(page.locator('.msg.assistant').last()).toContainText('상담이 중간에 멈췄어요');
 });
 
 for (const [label, size, text, error] of [

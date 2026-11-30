@@ -278,6 +278,7 @@ test('문 명령은 폭·막기·다시 내기·방향을 읽고 문을 기준�
     kind: 'door',
     action: 'width',
     width: 90,
+    roomHint: '화장실',
   });
   assert.deepEqual(parseComparisonCommand('문 너비를 0.7m로'), {
     kind: 'door',

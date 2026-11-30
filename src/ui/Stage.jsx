@@ -19,15 +19,19 @@ export function ghostItem() {
   const s = app.state,
     p = app.view.preview;
   if (p?.target?.type === 'item') {
-    const a = s.items.find((x) => x.id === p.target.id);
+    const a = store.subject(p.target);
     if (a) {
-      const g = { ...a, id: 'ghost', dims: p.dims };
-      return { ...g, fit: fitStatus(s, g) };
+      const candidate = { ...a, dims: p.dims };
+      return { ...candidate, id: 'ghost', fit: fitStatus(s, candidate) };
     }
   }
   const d = app.draft;
   if (!d) return null;
-  const cand = { ...d, id: 'ghost', dims: p?.target?.type === 'draft' ? p.dims : d.dims };
+  const cand = {
+    ...d,
+    id: 'ghost',
+    dims: p?.target?.type === 'draft' && store.subject(p.target) === d ? p.dims : d.dims,
+  };
   const spot = findFreeSpot(s, cand);
   const g = { ...cand, x: spot.x, z: spot.z, angle: spot.angle };
   return { ...g, fit: spot.free ? 'fits' : fitStatus(s, g) };
@@ -115,13 +119,10 @@ function MoreMenu({ mobile }) {
   );
 }
 
-function ObjectBar({ barRef, mobile }) {
+function ObjectBar({ barRef }) {
   const a = app.state.items.find((x) => x.id === app.selected);
   if (!a) return <div class="object-bar" ref={barRef} hidden />;
-  const open = (kind) => {
-    if (mobile && app.view.sheet === 'peek') store.setSheet('half');
-    store.openTool(kind, { target: { type: 'item', id: a.id } });
-  };
+  const open = (kind) => store.openTool(kind, { target: { type: 'item', id: a.id } });
   // 앉거나 누울 수 있는 가구는 여기서 바로 아바타를 올려 본다.
   const pose = poseAccepts('lying', a) ? 'lying' : poseAccepts('sitting', a) ? 'sitting' : null,
     layout = avatarLayout(app.state),
@@ -211,7 +212,7 @@ function ObjectBar({ barRef, mobile }) {
 }
 
 // 아바타 이름표. 누르면 자세를 바꾸는 막대로 펼쳐진다. 직접 정한 키는 노란 줄자, 기본 키는 점선이다.
-function AvatarTag({ mobile }) {
+function AvatarTag() {
   const s = app.state,
     a = s.avatar,
     home = avatarSpace(s, spaces(s)),
@@ -244,10 +245,7 @@ function AvatarTag({ mobile }) {
         class={`tape ${set ? 'is-set' : 'is-draft'}`}
         aria-label={`${text}, 키 바꾸기`}
         title="키 바꾸기"
-        onClick={() => {
-          if (mobile && app.view.sheet === 'peek') store.setSheet('half');
-          store.openTool('avatar');
-        }}
+        onClick={() => store.openTool('avatar')}
         {...data}
       >
         {text}
@@ -918,7 +916,7 @@ export function Stage({ mobile, sheetRef }) {
         <RoomTags />
         <AddHandles trigger={addTrigger} />
         <DoorBar />
-        <AvatarTag mobile={mobile} />
+        <AvatarTag />
       </div>
       <WindowControls />
       <div class="stage-top">
@@ -958,7 +956,7 @@ export function Stage({ mobile, sheetRef }) {
           </button>
         </div>
       )}
-      <ObjectBar barRef={barRef} mobile={mobile} />
+      <ObjectBar barRef={barRef} />
       <div class="stage-bottom">
         {mobile ? history : <span class="stage-hint">방 바닥이나 가구를 끌어 옮기세요.</span>}
         <div class="tool-group">

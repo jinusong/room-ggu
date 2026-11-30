@@ -6,10 +6,7 @@ import { Sheet } from './Sheet.jsx';
 import { ModelIsland } from './ModelIsland.jsx';
 import { Icon } from './icons.js';
 import { isPhotoFile } from '../photo-input.js';
-import { isComposingKey } from '../ui-input.js';
-
-// 대화 열과 방이 나란히 설 폭이 안 되면 대화를 아래 시트로 내린다.
-export const MOBILE = 900;
+import { DESKTOP_WIDTH, isComposingKey } from '../ui-input.js';
 
 function useStore() {
   const [, force] = useReducer((x) => x + 1, 0);
@@ -24,7 +21,7 @@ function useStore() {
 
 // 모바일 키보드가 올라오면 보이는 영역 높이에 맞춰 입력창을 그 위에 둔다.
 function useViewport() {
-  const [mobile, setMobile] = useState(() => innerWidth < MOBILE);
+  const [mobile, setMobile] = useState(() => innerWidth < DESKTOP_WIDTH);
   useEffect(() => {
     const vv = window.visualViewport;
     const update = () => {
@@ -32,9 +29,9 @@ function useViewport() {
       document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
       document.documentElement.style.setProperty('--vv-top', `${Math.round(vv?.offsetTop || 0)}px`);
       document.documentElement.toggleAttribute('data-compact-viewport', h < 320);
-      setMobile(innerWidth < MOBILE);
+      setMobile(innerWidth < DESKTOP_WIDTH);
       if (
-        innerWidth < MOBILE &&
+        innerWidth < DESKTOP_WIDTH &&
         h < 500 &&
         document.activeElement?.id === 'chat-input' &&
         app.view.sheet !== 'full'
@@ -59,6 +56,10 @@ function useShortcuts() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.defaultPrevented || isComposingKey(e)) return;
+      if (e.key === 'Escape' && app.scenes.house?.cancelDrag()) {
+        e.preventDefault();
+        return;
+      }
       const typing = e.target.closest?.('input,textarea,select,[contenteditable]');
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) {
         e.preventDefault();
@@ -94,8 +95,9 @@ function useShortcuts() {
         e.key
       ];
       if (v) {
-        e.preventDefault();
         const a = app.state.items.find((x) => x.id === app.selected);
+        if (!a) return;
+        e.preventDefault();
         const step = e.shiftKey ? 0.25 : 0.05;
         store.sceneCallbacks.start();
         store.sceneCallbacks.move(a.id, a.x + v[0] * step, a.z + v[1] * step);
@@ -222,7 +224,7 @@ export function App() {
         const f = files.find(isPhotoFile);
         if (f) store.attachPhoto(f);
         else {
-          const layout = files.find((x) => x.name.endsWith('.json'));
+          const layout = files.find((x) => /\.json$/i.test(x.name));
           if (layout) store.importJSON(layout);
           else if (files.length) store.toast('사진이나 배치 JSON 파일을 놓아 주세요.');
         }

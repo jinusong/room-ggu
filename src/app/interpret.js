@@ -212,6 +212,10 @@ export function planFromModel(raw, text, ctx) {
   // "되돌려줘", "공간 목록", "파일로 저장"처럼 문장에 명령이 분명한데 모델이 다른 일을 고르면 명령을 따른다.
   const request = splitRequest(t);
   const rule = planTurn(t, ctx, request);
+  if (rule.ask === 'keep-action') {
+    if (v.intent !== 'chat' || v.action !== 'none') fixes.push('하지 말라는 동작을 실행하지 않음');
+    return done(rule);
+  }
   if (
     rule.batchLimit ||
     ['constraint', 'item', 'mood', 'no-add', 'delete-space', 'space-anchor'].includes(rule.ask)

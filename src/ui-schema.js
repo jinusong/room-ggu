@@ -68,9 +68,9 @@ export const SURFACE_KINDS = {
   'furniture-color': { scope: 'furniture', model: 'colors', title: '가구 색상', icon: 'palette' },
   recommendations: { scope: 'app', title: '용도에 맞는 가구', icon: 'armchair' },
   catalog: { scope: 'app', title: '가구 고르기', icon: 'armchair' },
-  impact: { scope: 'app', title: '배치 확인', icon: 'triangle-alert' },
+  impact: { scope: 'room', title: '배치 확인', icon: 'triangle-alert' },
   spaces: { scope: 'app', title: '내 공간', icon: 'layers' },
-  items: { scope: 'app', title: '이 방의 가구', icon: 'list' },
+  items: { scope: 'room', title: '이 방의 가구', icon: 'list' },
   photo: { scope: 'app', title: '가구 사진', icon: 'image' },
   ai: { scope: 'app', title: '이 기기의 AI', icon: 'cpu' },
   files: { scope: 'app', title: '저장과 불러오기', icon: 'folder-open' },
@@ -99,7 +99,13 @@ export function validateSurfaceSpec(spec) {
         ? { type: 'draft', id: t.id }
         : { type: 'draft' };
   else if (t && t.type === 'item' && typeof t.id === 'string' && t.id.length <= 100)
-    target = { type: 'item', id: t.id };
+    target = {
+      type: 'item',
+      id: t.id,
+      ...(typeof t.roomId === 'string' && t.roomId && t.roomId.length <= 100
+        ? { roomId: t.roomId }
+        : {}),
+    };
   const id = typeof spec.id === 'string' && spec.id.length <= 100 ? spec.id : undefined;
   return { ...(id ? { id } : {}), kind: spec.kind, target };
 }

@@ -9,7 +9,7 @@ export const UNIT = '밀리미터|센티미터|센티|센치|미터|mm|cm|m(?![�
 export const NOT_THIS = '(?:말고|말구|대신|아니(?:라|고))';
 const valuePattern = `(${NUMBER})\\s*(${UNIT})?`;
 const axisPattern = `(${Object.values(AXES).join('|')})`;
-const particles = '[는은가이을를:\\s]*';
+const particles = '[는은가이을를만:\\s]*';
 const absoluteField = `${axisPattern}${particles}${valuePattern}`;
 const relativeTail = '\\s*(?:정도|가량|만)?\\s*(줄여|줄이|좁혀|낮춰|늘려|늘리|넓혀|높여)';
 const relativeSuffix = new RegExp(`^${relativeTail}`, 'i');
@@ -27,7 +27,18 @@ const lengthCm = (n, unit) => {
 export const axisKey = (label) =>
   Object.keys(AXES).find((axis) => new RegExp(`^(?:${AXES[axis]})$`, 'i').test(label));
 
+const keptSize = new RegExp(
+  `${axisPattern}${particles}(?:${valuePattern})?${particles}` +
+    String.raw`(?:그대로(?:[ 	]*(?:두고|두면서|놔\s*두고|유지하고))?|유지하고|유지한\s*채)`,
+  'gi',
+);
+// 현재 값을 유지하라는 절은 새로 입력한 치수에서 제외한다.
+export function withoutKeptSizes(text) {
+  return text.replace(keptSize, ' ');
+}
+
 export function sizeFields(text, room = false) {
+  text = withoutKeptSizes(text);
   const values = {},
     keys = room ? { width: 'w', depth: 'd', height: 'h' } : { width: 0, height: 1, depth: 2 };
   let issue = null;
@@ -104,5 +115,13 @@ export function numericCorrection(text) {
     ),
   );
   return m && { from: +m[1], fromUnit: m[2], to: +m[3], unit: m[4] };
+}
+const REVISED_SIZE = new RegExp(
+  `^(?:아니(?:요)?|아냐|앗|잠깐)[,.!\\s]+${valuePattern}\\s*(?:으?로\\s*(?:바꿔|해|맞춰)(?:\\s*(?:줘요?|주세요))?|이야|야|요)[.!?]?$`,
+  'iu',
+);
+export function revisedSize(text) {
+  const m = REVISED_SIZE.exec(text);
+  return m && { to: +m[1], unit: m[2] };
 }
 export { lengthCm };

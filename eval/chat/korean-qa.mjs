@@ -1,16 +1,13 @@
 // 같은 Chrome 프로필의 모델 캐시를 재사용한다. 앱 동작은 UI로 실행하고 Worker 메시지는 관찰한다.
-// MODEL=large|light|qwen|balanced|off SET=all|tuning|holdout|placement|furniture|new-furniture|transfer-furniture|implicit-furniture|grid REPEAT=1 PROFILE=... FORWARD_ORIGIN=...
+// MODEL=large|light|qwen|balanced|off SET=all|tuning|holdout|placement|furniture|new-furniture|transfer-furniture|implicit-furniture|grid|revision-final REPEAT=1 PROFILE=... FORWARD_ORIGIN=...
 // BASELINE/AFTER 각각: node eval/chat/korean-qa.mjs http://127.0.0.1:4187/ /tmp/result.json
 import { chromium } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { equal, deepEqual, ok } from 'node:assert/strict';
 import { spaces } from '../../src/data.js';
 import { cases, seed, furnitureHoldout } from './korean-cases.mjs';
-import {
-  namedFurniture,
-  transferFurniture,
-  purposeCases,
-} from './furniture-generalization.mjs';
+import { revision, revisionHoldout, revisionExplore } from './revision-cases.mjs';
+import { namedFurniture, transferFurniture, purposeCases } from './furniture-generalization.mjs';
 
 const [base = 'http://127.0.0.1:4187/', out = '/tmp/room-ggu-korean-eval.json'] =
   process.argv.slice(2);
@@ -20,6 +17,11 @@ const all = [...cases.tuning, ...cases.holdout];
 const sets = {
   ...cases,
   all,
+  revision,
+  'revision-holdout': revisionHoldout,
+  'revision-all': [...revision, ...revisionHoldout],
+  'revision-explore': revisionExplore,
+  'revision-final': [...revision, ...revisionHoldout, ...revisionExplore],
   'new-furniture': namedFurniture,
   'implicit-furniture': purposeCases.slice(0, 4),
   purpose: purposeCases,
@@ -106,6 +108,10 @@ function check(expect, prior, next) {
     deepEqual(draft, prior.draft, '초안 유지');
     deepEqual(queue, prior.queue, '대기열 유지');
   }
+  if (expect.keptDrafts) {
+    deepEqual(draft, prior.draft, '초안 유지');
+    deepEqual(queue, prior.queue, '대기열 유지');
+  }
   if (expect.active) equal(state.roomId, expect.active, '활성 방');
   if (expect.room) deepEqual(roomSize(state.room), expect.room, '방 치수');
   if (expect.floor) equal(state.room.floorColor, expect.floor, '바닥 색');
@@ -115,6 +121,12 @@ function check(expect, prior, next) {
     deepEqual(furniture(state, expect.bed[0])?.dims, expect.bed.slice(1), '지정한 침대 치수');
   for (const id of expect.kept || [])
     deepEqual(furniture(state, id), furniture(prior.state, id), `${id} 유지`);
+  if (expect.keptColor)
+    equal(
+      furniture(state, expect.keptColor)?.color,
+      furniture(prior.state, expect.keptColor)?.color,
+      '기존 가구 색 유지',
+    );
   if (expect.draft) {
     equal(draft?.type, expect.draft[0], '초안 가구 종류');
     expect.draft.slice(1).forEach((n, i) => {
@@ -235,6 +247,7 @@ try {
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );
     for (const t of scenario.turns) {
+      if (t.select) await page.evaluate((id) => window.__roomggu.store.select(id), t.select);
       const prior = await read();
       const chat = page.locator('#chat-input');
       await chat.fill(t.text);
@@ -398,7 +411,7 @@ try {
       console.log(scenario.id, t.text, r.passed, r.ms, r.engine, r.fallback || '', r.failure || '');
     }
   }
-  if (report.pageErrors.length || report.cases.some(r => !r.passed || r.placement === false)) {
+  if (report.pageErrors.length || report.cases.some((r) => !r.passed || r.placement === false)) {
     process.exitCode = 1;
     console.error('검증 실패: 케이스별 결과와 페이지 오류를 확인하세요.');
   }

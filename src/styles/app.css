@@ -346,6 +346,9 @@ button[aria-disabled='true'] {
 .app.is-desktop {
   --notice-top: 76px;
 }
+.sheet:has(.tool-menu) {
+  overflow: visible;
+}
 .sheet.is-desktop {
   top: 0;
   left: 0;
@@ -596,6 +599,22 @@ button[aria-disabled='true'] {
 }
 .greet .bubble .link {
   margin-left: 8px;
+}
+.greet-start {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+.greet-start p {
+  margin: 0;
+  font-weight: 600;
+}
+.greet-start button {
+  min-height: 44px;
+  padding-inline: 8px;
+  white-space: nowrap;
 }
 .greet-label {
   margin: 20px 0 0;
@@ -1742,9 +1761,6 @@ button.row:hover,
 .composer-extras:empty {
   display: none;
 }
-[data-compact-viewport] .sheet.is-mobile:focus-within .sheet-head {
-  display: none;
-}
 .composer-foot {
   flex-wrap: wrap;
 }
@@ -1896,9 +1912,10 @@ button.row:hover,
   animation: rise 0.18s var(--ease) both;
 }
 .tool-menu {
-  bottom: 48px;
+  bottom: calc(100% + 4px);
   left: 0;
   width: min(340px, calc(100vw - 40px));
+  max-height: min(440px, var(--tool-menu-space, 440px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -2003,6 +2020,9 @@ button.row:hover,
   pointer-events: none;
   /* 대화 폭을 넓히면 방 쪽이 좁아진다. 그 폭에 맞춰 도구 줄의 글자를 줄인다. */
   container: stage-top / inline-size;
+}
+.stage-top:has(.more-pop) {
+  z-index: 12;
 }
 .stage-top > * {
   pointer-events: auto;
@@ -2317,6 +2337,9 @@ button.row:hover,
 .more-pop {
   top: 44px;
   right: 0;
+  max-height: min(440px, max(0px, calc(var(--app-h, 100dvh) - 72px)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .stage-warning,
 .draft-note {
@@ -2916,6 +2939,17 @@ button.avatar-tag {
 }
 .sheet.is-mobile .composer {
   padding: 8px 12px 10px;
+}
+/* 가상 키보드 위의 좁은 영역에서도 입력·전송 줄과 대화가 같은 시트에 남는다. */
+[data-compact-viewport] .sheet.is-mobile .sheet-head,
+[data-compact-viewport] .sheet.is-mobile .composer-foot {
+  display: none;
+}
+[data-compact-viewport] .sheet.is-mobile .thread {
+  padding-block: 0;
+}
+[data-compact-viewport] .sheet.is-mobile[data-snap='half'] {
+  --sheet-h: max(54%, min(188px, calc(100% - 52px)));
 }
 /* 좁은 화면에서는 왼쪽 여백을 아끼려고 얼굴과 이름을 말풍선 위 한 줄로 올린다. */
 .sheet.is-mobile .greet,

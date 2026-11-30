@@ -191,7 +191,7 @@ function planMeta(t, ctx, item) {
   // 놓지 않은 초안이 있을 때 "초안 취소", "취소", "책상 안 놓을래"는 되돌리기가 아니라 초안 버리기다.
   if (draft && DISCARD_DRAFT.test(t) && (!type || type === draft.type))
     return metaPlan('discard-draft', '');
-  if (/^(?:방금\s*(?:거|것|건)?\s*)?(?:되돌려|되돌리기|실행\s*취소|취소해)/.test(t))
+  if (/^(?:방금\s*(?:바꾼\s*)?(?:거|것|건)?\s*)?(?:되돌려|되돌리기|실행\s*취소|취소해)/.test(t))
     return metaPlan('undo', '방금 바꾼 내용을 되돌렸어요.');
   if (/^다시\s*실행/.test(t)) return metaPlan('redo', '되돌린 내용을 다시 적용했어요.');
   if (/창문|창호/.test(t))
@@ -980,6 +980,25 @@ function changesSomething(plan, ctx, item) {
   return false;
 }
 
+const NEGATED_ACTION =
+  /(?:삭제(?:하|는\s*건\s*하)?|회전하?|되돌리|돌리|지우|빼|없애|치우|비우|초기화하?|복제하?|배치하?|추가하?|이동하?|놓|막|닫|옮기|숨기|끄|만들|적용하?|반영하?)\s*(?:지\s*말|지\s*마|지\s*않)|(?:삭제|회전|초기화|복제|배치|추가|이동)(?:은|는|을|를)?\s*하지\s*(?:말|마|않)/;
+export function keepAction(text) {
+  const match = NEGATED_ACTION.exec(text);
+  if (!match) return null;
+  const mixed =
+    /^(?:고|고는|고서)/.test(text.slice(match.index + match[0].length)) ||
+    /(?:말고|않고)[\s,]+[^.!?]/.test(text.slice(match.index));
+  return {
+    intent: 'chat',
+    ask: 'keep-action',
+    surfaces: [],
+    suggestions: [],
+    reply: mixed
+      ? '지금 배치는 그대로 뒀어요. 바꿀 내용만 한 번 더 알려 주세요.'
+      : '지금 배치는 그대로 뒀어요.',
+  };
+}
+
 function consultationGuard(text, ctx, request, furniturePurpose) {
   if (ctx.guard) return ctx.guard;
   if (!request?.limit) {
@@ -1059,6 +1078,8 @@ export function offerFurniture(text, types) {
 
 export function planTurn(text, ctx, request = splitRequest(text), ranked = null) {
   const t = String(text).trim().slice(0, 1500);
+  const keep = keepAction(t);
+  if (keep) return keep;
   if (!ctx.guard && (mentionsRoom(t) || /방|공간/.test(t)) && deniesNewSpace(t))
     return {
       intent: 'chat',

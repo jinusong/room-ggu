@@ -2,11 +2,21 @@ import { TYPES } from '../catalog.js';
 import { spaces } from '../data.js';
 import { furnitureMentions } from '../estimator.js';
 import { spaceReferenceTail } from '../room-consult.js';
-import { NOT_THIS, lengthCm, numericCorrection, relativeSize, sizeFields } from '../dimensions.js';
+import {
+  NOT_THIS,
+  lengthCm,
+  numericCorrection,
+  relativeSize,
+  revisedSize,
+  sizeFields,
+  withoutKeptSizes,
+} from '../dimensions.js';
 
 const separator = /[!?\n]|\.(?!\d)|,\s*|\s+그리고\s+/g;
 const protection =
   /^\s*(?:은|는|이|가|을|를)?\s*(?:그대로\s*(?:두|놔\s*두|유지하)고|건[들드]리지\s*말고|건들지\s*말고|손대지\s*말고)/u;
+const keptColor =
+  /(?:색(?:상)?|컬러)\s*(?:은|는|을|를)?\s*(?:[가-힣A-Za-z]+\s+)?(?:그대로\s*(?:두고|두면서|놔\s*두고|유지하고)|유지한\s*채)/gu;
 const exception = new RegExp(`^\\s*(?:은|는|이|가|을|를)?\\s*${NOT_THIS}\\s*`, 'u');
 const reference = /^\s*(?:의?\s*(?:옆|앞|뒤|맞은\s*편|근처|쪽)|처럼)/;
 const editWords = /가로|세로|높이|너비|폭|깊이|치수|줄여|늘려|넓혀|좁혀|낮춰|높여|색|벽|바닥/;
@@ -31,6 +41,7 @@ export function roomNameSpan(text, name) {
 
 // 긍정 목적어가 뒤에 나오거나 앞 가구를 그대로 두라는 문장이면 그 마디를 제외한다.
 export function requestedText(text, state) {
+  text = withoutKeptSizes(text).replace(keptColor, ' ').replace(/\s+,/g, ',').trim() || text;
   const names = spaces(state)
     .map((r) => r.name)
     .filter((n) => n.length >= 2);
@@ -137,7 +148,7 @@ function focusValue(ctx, focus) {
 
 // 이전 턴에서 실제로 반영한 한 축만 후속 정정에 쓴다. 방·가구나 값이 달라졌으면 되묻는다.
 export function followupSize(text, ctx, focus) {
-  const correction = numericCorrection(text);
+  const correction = numericCorrection(text) || revisedSize(text);
   const relative = relativeSize(text);
   if (!correction && !relative) return { text };
   if (relative?.issue === 'amount')
@@ -168,11 +179,18 @@ export function followupSize(text, ctx, focus) {
   if (!axis) return { text, guard: ask('가로, 깊이, 높이 중 어느 치수를 바꿀까요?') };
   const room = !item;
   if (correction) {
-    const oldCm = lengthCm(correction.from, correction.fromUnit || validFocus?.unit);
-    if (!validFocus || Math.abs(oldCm - (room ? validFocus.value * 100 : validFocus.value)) > 0.051)
+    if (!validFocus)
       return { text, guard: ask('어느 치수를 고칠까요? 가구나 방 이름과 바꿀 값을 알려 주세요.') };
+    if (correction.from !== undefined) {
+      const oldCm = lengthCm(correction.from, correction.fromUnit || validFocus.unit);
+      if (Math.abs(oldCm - (room ? validFocus.value * 100 : validFocus.value)) > 0.051)
+        return {
+          text,
+          guard: ask('어느 치수를 고칠까요? 가구나 방 이름과 바꿀 값을 알려 주세요.'),
+        };
+    }
     return {
-      text: `${label[axis]} ${correction.to}${correction.unit || validFocus.unit}로 바꿔줘`,
+      text: `${room ? '방 ' : ''}${label[axis]} ${correction.to}${correction.unit || validFocus.unit}로 바꿔줘`,
     };
   }
   const old = room ? ctx.state.room[keys[axis]] * 100 : item.dims[index[axis]];

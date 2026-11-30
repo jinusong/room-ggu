@@ -722,9 +722,24 @@ function PlaceFoot({ target, item }) {
       </footer>
     );
   }
+  const lastReply = app.thread.findLast((turn) => turn.role === 'assistant');
+  const batchAvailable = lastReply?.suggestions.some((s) => s.action === 'place-all');
   return (
     <footer class="surface-foot">
-      <span class="foot-note">방 안의 점선이 놓일 자리예요</span>
+      <span class="foot-note">
+        {app.queue.length
+          ? `뒤에 초안 ${app.queue.length}개가 기다리고 있어요`
+          : '방 안의 점선이 놓일 자리예요'}
+      </span>
+      {!!app.queue.length && !batchAvailable && (
+        <button
+          class="btn"
+          disabled={store.photoCaptionBusy()}
+          onClick={() => store.placeDraft('남은 가구 한꺼번에 놓기', 'place-all')}
+        >
+          남은 가구 한꺼번에 놓기
+        </button>
+      )}
       <button
         class="btn"
         data-draft-cancel
@@ -745,7 +760,7 @@ function PlaceFoot({ target, item }) {
   );
 }
 
-function FurnitureSize({ target }) {
+function FurnitureSize({ target, spec }) {
   const item = store.subject(target);
   if (!item) return <MissingSubject target={target} />;
   const t = TYPES[item.type],
@@ -768,11 +783,15 @@ function FurnitureSize({ target }) {
           return (
             <button
               key={p.label}
-              class={`size-card ${active ? 'is-active' : ''} ${preview?.index === i ? 'is-preview' : ''}`}
+              class={`size-card ${active ? 'is-active' : ''} ${preview?.surfaceId === spec.id && preview.index === i ? 'is-preview' : ''}`}
               aria-pressed={active}
-              onMouseEnter={() => store.setPreview({ target, dims: p.dims, index: i })}
+              onMouseEnter={() =>
+                store.setPreview({ surfaceId: spec.id, target, dims: p.dims, index: i })
+              }
               onMouseLeave={() => store.setPreview(null)}
-              onFocus={() => store.setPreview({ target, dims: p.dims, index: i })}
+              onFocus={() =>
+                store.setPreview({ surfaceId: spec.id, target, dims: p.dims, index: i })
+              }
               onBlur={() => store.setPreview(null)}
               onClick={() => store.setItemPreset(target, i)}
             >
@@ -1783,14 +1802,13 @@ function Help() {
   );
 }
 
-function OtherSpace({ roomId }) {
-  const r = spaces(app.state).find((x) => x.roomId === roomId);
-  if (!r) return <p class="surface-gone">삭제한 공간의 도구예요.</p>;
+function OtherSpace({ room, onMove }) {
+  if (!room) return <p class="surface-gone">현재 배치에 없는 공간의 도구예요.</p>;
   return (
     <p class="surface-gone">
       <Icon name="layers" size={16} />
-      {r.name}의 도구예요.
-      <button class="link" onClick={() => store.switchSpace(roomId)}>
+      {room.name}의 도구예요.
+      <button class="link" onClick={onMove}>
         이 공간으로 이동
       </button>
     </p>
@@ -1867,23 +1885,54 @@ export function surfaceSummary(spec) {
 
 export function NativeTool({ spec, live, onOpen, summary, protocol }) {
   const meta = SURFACE_KINDS[spec.kind];
+  const card = useRef(null);
+  const returning = useRef(false);
+  const roomId =
+    meta?.scope === 'room' || (meta?.scope === 'furniture' && spec.target?.type === 'item')
+      ? spec.target?.roomId
+      : null;
+  const roomElsewhere = roomId && roomId !== app.state.roomId;
+  const room = roomElsewhere && spaces(app.state).find((r) => r.roomId === roomId);
+  useLayoutEffect(() => {
+    if (!returning.current || roomElsewhere || !card.current) return;
+    returning.current = false;
+    const log = card.current.closest('.thread');
+    if (log) {
+      const offset = card.current.getBoundingClientRect().top - log.getBoundingClientRect().top;
+      log.scrollTo({ top: log.scrollTop + offset - 8, behavior: 'instant' });
+    }
+  }, [roomElsewhere]);
   if (!meta) return null;
-  const roomElsewhere =
-    meta.scope === 'room' && spec.target?.roomId && spec.target.roomId !== app.state.roomId;
   if (!live)
     return (
       <button class="surface-chip" data-surface-chip={spec.kind} onClick={onOpen} {...protocol}>
         <Icon name={meta.icon} size={16} />
         <span>{meta.title}</span>
-        <small>{roomElsewhere ? '다른 공간' : summary}</small>
+        <small>{roomElsewhere ? room?.name || '현재 배치에 없는 공간' : summary}</small>
         <Icon name="chevron-down" size={16} />
       </button>
     );
   const Body = BODIES[spec.kind];
   return (
-    <section class="surface" data-surface={spec.kind} aria-label={meta.title} {...protocol}>
+    <section
+      ref={card}
+      class="surface"
+      data-surface={spec.kind}
+      aria-label={meta.title}
+      tabIndex={-1}
+      {...protocol}
+    >
       {roomElsewhere ? (
-        <OtherSpace roomId={spec.target.roomId} />
+        <OtherSpace
+          room={room}
+          onMove={() => {
+            returning.current = true;
+            card.current?.focus({ preventScroll: true });
+            store.switchSpace(roomId, { keepThreadPosition: true });
+            if (spec.target.type === 'item' && store.subject(spec.target))
+              store.select(spec.target.id);
+          }}
+        />
       ) : (
         <Body spec={spec} target={spec.target} />
       )}

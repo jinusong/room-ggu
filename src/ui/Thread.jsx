@@ -19,18 +19,32 @@ const STARTER_ICONS = {
 // 대화가 시작되면 인사 한 줄만 맨 위에 남긴다.
 function Greeting({ mobile, full }) {
   const example = isExampleLike(app.state);
+  const compact = mobile && full;
   return (
     <div class={`greet ${full ? 'is-full' : ''}`}>
-      <span class="msg-who">
-        <BrandMark />
-        <span class="msg-name">룸꾸</span>
-      </span>
+      {!compact && (
+        <span class="msg-who">
+          <BrandMark />
+          <span class="msg-name">룸꾸</span>
+        </span>
+      )}
       <div class="msg-body">
-        <p class="bubble" id="greeting">
-          안녕하세요, 방 꾸미기를 돕는 룸꾸예요. 방 크기나 놓고 싶은 가구를 편하게 말해 주세요.
-          {!mobile && ' 필요한 도구를 대화 안에 꺼내 드리고, 옆의 방에 바로 반영할게요.'}
-        </p>
-        {full && example && (
+        {compact ? (
+          <div class="greet-start">
+            <p id="greeting">무엇부터 할까요?</p>
+            {example && (
+              <button class="link" onClick={() => store.send('빈 방으로 시작할래')}>
+                빈 방으로 시작
+              </button>
+            )}
+          </div>
+        ) : (
+          <p class="bubble" id="greeting">
+            안녕하세요, 방 꾸미기를 돕는 룸꾸예요. 방 크기나 놓고 싶은 가구를 편하게 말해 주세요.
+            {!mobile && ' 필요한 도구를 대화 안에 꺼내 드리고, 옆의 방에 바로 반영할게요.'}
+          </p>
+        )}
+        {full && example && !compact && (
           <p class="bubble">
             지금 보이는 방은 예시예요.
             <button class="link" onClick={() => store.send('빈 방으로 시작할래')}>
@@ -40,7 +54,7 @@ function Greeting({ mobile, full }) {
         )}
         {full && (
           <>
-            <p class="greet-label">무엇부터 할까요?</p>
+            {!compact && <p class="greet-label">무엇부터 할까요?</p>}
             <div class="starters">
               {STARTERS.map((s) => (
                 <button
@@ -168,6 +182,9 @@ function Turn({ turn, live, latest, canUndo, showMeta }) {
         {turn.text && <p>{turn.text}</p>}
       </div>
     );
+  const suggestions = latest
+    ? (turn.suggestions || []).filter((s) => store.suggestionApplies(s, turn))
+    : [];
   return (
     <article class={`msg assistant ${turn.tone === 'error' ? 'is-error' : ''}`} data-turn={turn.id}>
       <span class="msg-who">
@@ -205,14 +222,14 @@ function Turn({ turn, live, latest, canUndo, showMeta }) {
           />
         ))}
         <Receipt turn={turn} canUndo={canUndo} />
-        {latest && turn.suggestions?.length > 0 && (
+        {suggestions.length > 0 && (
           <div class="suggestions" aria-label="이어서 할 일">
-            {turn.suggestions.map((s) => (
+            {suggestions.map((s) => (
               <button
                 key={s.label}
                 class={`chip ${s.primary ? 'is-primary' : ''}`}
                 disabled={!!turn.photoId && store.photoCaptionBusy()}
-                onClick={() => store.runSuggestion(s)}
+                onClick={() => store.runSuggestion(s, turn)}
               >
                 {s.primary && <Icon name="corner-down-right" size={14} />}
                 {s.label}
@@ -241,27 +258,46 @@ function Turn({ turn, live, latest, canUndo, showMeta }) {
 export function Thread({ mobile }) {
   const ref = useRef(null);
   const thread = app.thread;
-  const lastLen = useRef(0);
+  const latest = thread.at(-1);
+  const latestId = latest?.id || null;
+  const retryId = latest?.tone === 'error' && latest.suggestions?.length ? latestId : null;
+  const lastSeen = useRef(null);
   const restoring = useRef(true);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (thread.length !== lastLen.current) {
+    const key = retryId ? `${retryId}:retry` : latestId;
+    if (key !== lastSeen.current) {
       // 저장해 둔 대화를 처음 펼칠 때만 맨 아래로 바로 간다. 그 뒤로는 새 질문을 위쪽에 둔다.
       const first = restoring.current;
-      lastLen.current = thread.length;
+      lastSeen.current = key;
+      const keepPosition = !first && app.view.keepThreadPositionFor === latestId && latestId;
+      app.view.keepThreadPositionFor = null;
+      if (keepPosition) return;
+      if (first) {
+        const showLatest = () => el.scrollTo({ top: el.scrollHeight, behavior: 'auto' });
+        showLatest();
+        // 대화를 다시 펼치면 줄바꿈과 시트 폭이 이어서 계산된다.
+        let frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(showLatest);
+        });
+        return () => cancelAnimationFrame(frame);
+      }
       const users = el.querySelectorAll('.msg.user');
       const last = users[users.length - 1];
       const lastTurn = el.lastElementChild;
       // 새 질문을 화면 위쪽에 두고 답과 도구가 그 아래로 펼쳐지게 한다.
-      const top =
-        !first && last && last.nextElementSibling === lastTurn
-          ? last.offsetTop - 12
-          : el.scrollHeight;
+      let top =
+        last && last.nextElementSibling === lastTurn ? last.offsetTop - 12 : el.scrollHeight;
+      const retry = retryId && lastTurn?.querySelector('.suggestions');
+      if (retry) {
+        const bottom = retry.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;
+        top = Math.max(top, el.scrollTop + bottom + 12);
+      }
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      el.scrollTo({ top, behavior: first || reduced ? 'auto' : 'smooth' });
+      el.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
     }
-  }, [thread.length, app.rev]);
+  }, [latestId, retryId]);
   useEffect(() => {
     restoring.current = false;
   }, []);
