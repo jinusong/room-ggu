@@ -4,12 +4,15 @@ import * as store from '../app/store.js';
 import { dragWindowPatch } from '../window-drag.js';
 import { isComposingKey } from '../ui-input.js';
 import { Icon } from './icons.js';
+const NAMES = { bl: '왼쪽 아래', br: '오른쪽 아래', tr: '오른쪽 위', tl: '왼쪽 위' };
 export function WindowControls() {
   const root = useRef(null),
     gesture = useRef(null);
   const [selected, select] = useState(null),
     [error, setError] = useState('');
-  const scene = () => app.scenes.house;
+  // 3D 방 하나에서는 벽 위에서 위치와 폭, 높이를 바꾸고 평면도에서는 벽을 따라 위치와 폭만 바꾼다.
+  const solid = app.view.three && app.view.threeRoom;
+  const scene = () => (solid ? app.scenes.three : app.scenes.house);
   const finish = (cancel = false) => {
     if (!gesture.current) return;
     gesture.current = null;
@@ -96,7 +99,7 @@ export function WindowControls() {
       document.removeEventListener('keydown', key);
       finish(true);
     };
-  }, [app.state.roomId]);
+  }, [app.state.roomId, solid]);
   const start = (e, w, mode) => {
     if (e.button !== 0 || gesture.current) return;
     const point = scene()?.windowPoint?.(e, w.wall);
@@ -137,10 +140,10 @@ export function WindowControls() {
     e.preventDefault();
     e.stopPropagation();
     const step = e.shiftKey ? 0.25 : 0.05;
-    const start = { u: 0, v: null },
+    const start = { u: 0, v: solid ? 0 : null },
       point = {
-        u: (['left', 'right'].includes(w.wall) ? delta[0] - delta[1] : delta[0]) * step,
-        v: null,
+        u: (!solid && ['left', 'right'].includes(w.wall) ? delta[0] - delta[1] : delta[0]) * step,
+        v: solid ? delta[1] * step : null,
       };
     setError(
       store.setWindow(w.id, dragWindowPatch(app.state.room, w, start, point, mode, false)) || '',
@@ -177,12 +180,12 @@ export function WindowControls() {
               <svg class="window-outline" aria-hidden="true">
                 <polygon />
               </svg>
-              {['bl', 'br'].map((mode) => (
+              {(solid ? ['bl', 'br', 'tr', 'tl'] : ['bl', 'br']).map((mode) => (
                 <button
                   key={mode}
                   class="window-resize"
                   data-window-handle={mode}
-                  aria-label={`창문 ${i + 1} ${mode === 'bl' ? '시작 쪽 폭' : '끝 쪽 폭'} 조절`}
+                  aria-label={`창문 ${i + 1} ${solid ? NAMES[mode] + ' 크기' : mode === 'bl' ? '시작 쪽 폭' : '끝 쪽 폭'} 조절`}
                   onPointerDown={(e) => start(e, w, mode)}
                   {...dragEvents}
                   onKeyDown={(e) => key(e, w, mode)}
@@ -219,9 +222,7 @@ export function WindowControls() {
                   <Icon name="x" size={16} />
                 </button>
                 <small>
-                  {app.state.view === '2d'
-                    ? '끌어서 이동, 양끝으로 폭 조절'
-                    : '끌어서 이동, 모서리로 크기 조절'}
+                  {solid ? '끌어서 이동, 모서리로 크기 조절' : '끌어서 이동, 양끝으로 폭 조절'}
                 </small>
                 {error && <p role="status">{error}</p>}
               </div>

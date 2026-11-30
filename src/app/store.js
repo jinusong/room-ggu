@@ -143,8 +143,9 @@ export const app = {
     doorList: false,
     roomEditor: false,
     addSide: null,
-    // 집 전체를 3D로 둘러보는 중인지. 편집은 평면도에서 하므로 저장하지 않는다.
+    // 3D로 보는 중인지, 그중 고른 방 하나만 띄워 가구를 편집하는 중인지. 저장하지 않는다.
     three: false,
+    threeRoom: false,
     ghostRoom: null,
     // 위쪽 모델 아일랜드를 펼쳐 둘지. 처음 내려받을 때와 실패했을 때만 저절로 펼친다.
     downloadOpen: false,
@@ -2547,15 +2548,24 @@ export function toggle(key) {
   app.state[key] = !app.state[key];
   commit();
 }
-// 3D는 보기 전용이다. 켜면 평면도 위에 떠 있던 가구 막대, 문 막대, 방 추가 미리보기를 닫는다.
+// 3D를 켜면 집 전체부터 보여 준다. 평면도 위에 떠 있던 가구 막대, 문 막대, 방 추가 미리보기는 닫는다.
 export function setThree(on) {
   app.view.three = on;
+  app.view.threeRoom = false;
   if (on) {
     app.selected = null;
     app.view.door = null;
     app.view.avatarBar = false;
     if (app.view.addSide) pickAddSide(null);
   }
+  emit();
+}
+// 3D에서 고른 방 하나만 띄워 가구와 아바타를 끌어 옮기고 창문을 조절한다.
+export function setThreeRoom(on) {
+  app.view.threeRoom = on;
+  app.selected = null;
+  app.view.avatarBar = false;
+  if (app.target.type === 'item') app.target = app.draft ? { type: 'draft' } : { type: 'room' };
   emit();
 }
 export function setSheet(sheet) {
@@ -3355,6 +3365,7 @@ export const sceneCallbacks = {
     a.z = z;
     ops.updateItem(app.state, id, a);
     app.scenes.house?.draw();
+    app.scenes.three?.moveObject(id, a.x, a.z);
     app.rev++;
     for (const fn of subs) fn('move');
   },

@@ -49,24 +49,53 @@ function syncScene() {
   scene.draw();
 }
 
-// 3D는 켜져 있을 때만 다시 그린다. 공간, 가구, 아바타가 바뀐 부분만 새로 만든다.
+// 3D는 켜져 있을 때만 다시 그린다. 집 전체와 방 하나 사이를 오가거나 공간, 가구, 아바타가 바뀐 부분만 새로 만든다.
 let last3d = {};
 function syncThree(force = false) {
   const sc = app.scenes.three,
     s = app.state;
   if (!sc || !app.view.three) return;
-  const list = spaces(s),
-    room = JSON.stringify([list.map((r) => [r.roomId, r.name, r.room]), s.floorplan, s.dimensions]),
+  const scope = app.view.threeRoom ? 'room' : 'house',
+    list = spaces(s),
+    room = JSON.stringify([
+      scope,
+      s.roomId,
+      list.map((r) => [r.roomId, r.name, r.room]),
+      s.floorplan,
+      s.dimensions,
+    ]),
     items = JSON.stringify(list.map((r) => r.items)),
+    warn = layoutWarnings(s),
+    warnSig = [...warn.all].join(),
+    ghost = scope === 'room' ? ghostItem() : null,
+    ghostSig = JSON.stringify(ghost),
     avatar = JSON.stringify(s.avatar);
-  if (force || room !== last3d.room) sc.renderRoom();
-  if (force || room !== last3d.room || items !== last3d.items) sc.sync();
-  if (force || room !== last3d.room || items !== last3d.items || avatar !== last3d.avatar)
+  const fresh = force || scope !== last3d.scope;
+  if (fresh || room !== last3d.room) sc.renderRoom();
+  if (fresh || room !== last3d.room || items !== last3d.items) sc.sync();
+  if (fresh || items !== last3d.items || app.selected !== last3d.sel || warnSig !== last3d.warn)
+    sc.decorate(app.selected, warn.all);
+  if (fresh || ghostSig !== last3d.ghost || room !== last3d.room) sc.setGhost(ghost);
+  if (fresh || room !== last3d.room || items !== last3d.items || avatar !== last3d.avatar)
     sc.setAvatar();
-  if (force || s.grid !== last3d.grid) sc.setGridVisibility();
-  if (force || (room !== last3d.room && !sc.userMoved)) sc.home();
-  last3d = { room, items, avatar, grid: s.grid };
+  if (fresh || s.grid !== last3d.grid) sc.setGridVisibility();
+  if (fresh || (room !== last3d.room && !sc.userMoved)) sc.home();
+  last3d = {
+    scope,
+    room,
+    items,
+    warn: warnSig,
+    sel: app.selected,
+    ghost: ghostSig,
+    avatar,
+    grid: s.grid,
+  };
 }
+// 3D 장면은 지금 범위를 보고 그린다. 집 전체는 둘러보기, 방 하나는 가구 편집이다.
+const threeState = new Proxy(app.state, {
+  get: (t, k) => (k === 'scope' ? (app.view.threeRoom ? 'room' : 'house') : t[k]),
+});
+const activeScene = () => (app.view.three ? app.scenes.three : app.scenes.house);
 let lastInsets = null;
 
 function MoreMenu({ mobile }) {
@@ -702,7 +731,7 @@ export function Stage({ mobile, sheetRef }) {
     const bar = barRef.current,
       stage = stageRef.current;
     if (!bar || !stage || !app.selected) return;
-    const sc = app.scenes.house;
+    const sc = activeScene();
     const p = sc?.anchor(app.selected);
     if (!p || !p.visible) {
       bar.style.opacity = '0';
@@ -723,7 +752,7 @@ export function Stage({ mobile, sheetRef }) {
   // 이름표를 장면의 기준점에 붙인다. 3D에서는 겹치는 이름표를 아래로 밀어 서로 가리지 않게 한다.
   const placeTags = () => {
     const layer = tagsRef.current,
-      sc = app.scenes.house;
+      sc = activeScene();
     if (!layer || !stageRef.current || !sc) return;
     const { r, left, bottom, top } = bounds(),
       placed = [];
@@ -892,6 +921,8 @@ export function Stage({ mobile, sheetRef }) {
     syncScene();
     const unsub = store.subscribe((kind) => {
       if (kind === 'move') return place();
+      // 끄는 동안 바로 옮긴 3D 가구도 취소하면 원래 자리로 다시 그린다.
+      if (kind === 'restore-move') last3d.items = null;
       syncScene();
       syncThree();
       requestAnimationFrame(place);
@@ -937,7 +968,10 @@ export function Stage({ mobile, sheetRef }) {
     };
   }, []);
   // 3D 장면은 처음 켤 때 불러온다. 평면도만 쓰는 사람은 three.js를 받지 않는다.
-  const three = app.view.three;
+  const three = app.view.three,
+    threeRoom = three && app.view.threeRoom,
+    // 평면도와 3D 방 하나에서는 가구 막대, 배치 경고, 창문 손잡이를 쓴다. 집 전체 3D는 둘러보기다.
+    editable = !three || threeRoom;
   useEffect(() => {
     if (!three) return;
     if (app.scenes.three) {
@@ -948,21 +982,31 @@ export function Stage({ mobile, sheetRef }) {
     import('../scene.js')
       .then(({ RoomScene }) => {
         if (gone || app.scenes.three || !app.view.three) return;
-        app.scenes.three = new RoomScene(host3d.current, app.state, {
-          // 3D에서는 방을 눌러 고르기만 한다. 두 번 누르면 평면도로 돌아가 그 방을 편집한다.
-          selectSpace: store.switchSpace,
-          editSpace: (id) => {
-            store.setThree(false);
-            store.editSpace(id);
-          },
-        });
+        try {
+          app.scenes.three = new RoomScene(host3d.current, threeState, {
+            ...store.sceneCallbacks,
+            // 집 전체에서는 방을 눌러 고르고, 두 번 누르면 그 방만 띄워 편집한다.
+            selectSpace: store.switchSpace,
+            editSpace: (id) => {
+              store.switchSpace(id);
+              store.setThreeRoom(true);
+            },
+            frame: place,
+          });
+        } catch (e) {
+          console.warn('3D unavailable:', e?.message);
+          store.setThree(false);
+          store.toast('이 기기에서 3D를 준비하지 못해 평면도로 돌아왔어요.');
+          return;
+        }
         if (lastInsets) app.scenes.three.setInsets(lastInsets);
         syncThree(true);
       })
       .catch((e) => {
-        console.warn('3D unavailable:', e?.message);
+        // 배포 전에 연 화면은 지워진 3D 파일을 찾다 실패한다.
+        console.warn('3D load failed:', e?.message);
         store.setThree(false);
-        store.toast('이 기기에서 3D를 준비하지 못해 평면도로 돌아왔어요.');
+        store.toast('새 버전이 올라와 3D를 불러오지 못했어요. 새로고침해 주세요.');
       });
     return () => {
       gone = true;
@@ -1035,22 +1079,46 @@ export function Stage({ mobile, sheetRef }) {
     <main class="stage" ref={stageRef} aria-label="집 전체 평면도 편집기">
       <div id="viewport-house" class="viewport" ref={hostHouse} hidden={three} />
       <div id="viewport-3d" class="viewport" ref={host3d} hidden={!three} />
-      <div class="stage-tags" ref={tagsRef} hidden={three}>
-        <RoomTags />
-        <AddHandles trigger={addTrigger} />
-        <DoorBar />
+      <div class="stage-tags" ref={tagsRef} hidden={three && !threeRoom}>
+        {!three && (
+          <>
+            <RoomTags />
+            <AddHandles trigger={addTrigger} />
+            <DoorBar />
+          </>
+        )}
         <AvatarTag />
       </div>
-      {!three && <WindowControls />}
+      {editable && <WindowControls />}
       <div class="stage-top">
-        {three ? <span /> : <FloorplanControls addTrigger={addTrigger} />}
+        {three ? (
+          <div class="segmented on-stage" role="group" aria-label="3D 보기 범위">
+            {[
+              [false, '집 전체', '집 전체를 돌려 봐요'],
+              [true, '이 방', `${app.state.name}만 띄워 가구를 끌어 옮겨요`],
+            ].map(([on, label, title]) => (
+              <button
+                key={label}
+                data-three-scope={on ? 'room' : 'house'}
+                class={threeRoom === on ? 'is-active' : ''}
+                aria-pressed={threeRoom === on}
+                title={title}
+                onClick={() => store.setThreeRoom(on)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <FloorplanControls addTrigger={addTrigger} />
+        )}
         <div class="stage-tools">
           {!mobile && history}
           {!mobile && viewToggle}
           <MoreMenu mobile={mobile} />
         </div>
       </div>
-      {!three && problemItems && (
+      {editable && problemItems && (
         <div class="stage-warning" id="warning">
           <Icon name="triangle-alert" size={16} />
           <span role="status">
@@ -1080,14 +1148,16 @@ export function Stage({ mobile, sheetRef }) {
           </button>
         </div>
       )}
-      {!three && <ObjectBar barRef={barRef} />}
+      {editable && <ObjectBar barRef={barRef} />}
       <div class="stage-bottom">
         {mobile ? (
           history
         ) : (
           <span class="stage-hint">
             {three
-              ? '끌어서 돌려 보세요. 옮기고 고치는 건 2D에서 해요.'
+              ? threeRoom
+                ? '가구와 아바타를 끌어 옮기고, 빈 곳을 끌어 시점을 돌려요.'
+                : '끌어서 돌려 보세요. 방을 두 번 누르면 그 방을 편집해요.'
               : '방 바닥이나 가구를 끌어 옮기세요.'}
           </span>
         )}

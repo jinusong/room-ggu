@@ -946,3 +946,42 @@ test('3D로 보는 중에 이미지로 저장하면 3D 장면을 저장한다', 
   await page.locator('#png').click();
   expect((await download).suggestedFilename().normalize('NFC')).toBe('집 전체-3D.png');
 });
+
+test('3D에서 이 방을 고르면 가구를 끌어 옮기고 되돌리며 창문은 모서리 넷으로 조절한다', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?model=off');
+  await page.waitForFunction(() => window.__roomggu?.ready());
+  await page.evaluate(() => window.__roomggu.store.addWindow('back'));
+  await page.locator('[data-view="3d"]').click();
+  await page.locator('[data-three-scope="room"]').click();
+  await expect(page.locator('[data-three-scope="room"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(800);
+  const before = await read(page);
+  const bed = before.items.find((item) => item.type === 'bed');
+  const at = await page.evaluate(
+    (id) => window.__roomggu.app.scenes.three.anchor(id, { center: true }),
+    bed.id,
+  );
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x - 40, at.y + 60, { steps: 8 });
+  await page.mouse.up();
+  const moved = (await read(page)).items.find((item) => item.id === bed.id);
+  expect(Math.hypot(moved.x - bed.x, moved.z - bed.z)).toBeGreaterThan(0.2);
+  await expect(page.locator('.object-bar')).toBeVisible();
+  await page.locator('#undo').click();
+  expect((await read(page)).items.find((item) => item.id === bed.id)).toMatchObject({
+    x: bed.x,
+    z: bed.z,
+  });
+  await page.locator('[data-window-pane]').first().focus();
+  await expect(page.locator('[data-window-handle]')).toHaveCount(4);
+  // 집 전체로 돌아가면 둘러보기만 하고 가구 막대와 창문 손잡이를 숨긴다.
+  await page.locator('[data-three-scope="house"]').click();
+  await expect(page.locator('[data-window-pane]')).toHaveCount(0);
+  await expect(page.locator('.object-bar')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
