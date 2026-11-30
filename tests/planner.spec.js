@@ -217,7 +217,7 @@ test('대화로 방을 바꾸고 새 공간을 만들어도 대화는 이어지�
   await page.getByLabel('선택한 방').selectOption(first.roomId);
   s = await stored(page);
   expect([s.items.length, s.room.w]).toEqual([4, 5]);
-  await expect(page.locator('.surface-chip', { hasText: '다른 공간' })).toHaveCount(1);
+  await expect(page.locator('[data-surface-chip=room-size]', { hasText: '서재' })).toBeVisible();
   await page.reload();
   await ready(page);
   expect((await stored(page)).otherRooms[0].items).toHaveLength(1);

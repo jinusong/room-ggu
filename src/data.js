@@ -1,3 +1,4 @@
+import { normalizeAngle } from './angles.js';
 import { validateWindows, windowOpenings } from './windows.js';
 import { TYPES, ROOM_TYPES, FLAT_TYPES, makeRoom } from './catalog.js';
 import { defaultAvatar, validateAvatar } from './avatar.js';
@@ -94,7 +95,7 @@ function validateSpace(v, roomIds) {
       sources,
       x: a.x,
       z: a.z,
-      angle: ((a.angle % 360) + 360) % 360,
+      angle: normalizeAngle(a.angle),
     };
   });
   const room = makeRoom(Object.hasOwn(ROOM_TYPES, v.room.type) ? v.room.type : 'studio');

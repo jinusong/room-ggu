@@ -1775,14 +1775,13 @@ function Help() {
   );
 }
 
-function OtherSpace({ roomId }) {
-  const r = spaces(app.state).find((x) => x.roomId === roomId);
-  if (!r) return <p class="surface-gone">삭제한 공간의 도구예요.</p>;
+function OtherSpace({ room, onMove }) {
+  if (!room) return <p class="surface-gone">현재 배치에 없는 공간의 도구예요.</p>;
   return (
     <p class="surface-gone">
       <Icon name="layers" size={16} />
-      {r.name}의 도구예요.
-      <button class="link" onClick={() => store.switchSpace(roomId)}>
+      {room.name}의 도구예요.
+      <button class="link" onClick={onMove}>
         이 공간으로 이동
       </button>
     </p>
@@ -1859,23 +1858,54 @@ export function surfaceSummary(spec) {
 
 export function NativeTool({ spec, live, onOpen, summary, protocol }) {
   const meta = SURFACE_KINDS[spec.kind];
+  const card = useRef(null);
+  const returning = useRef(false);
+  const roomId =
+    meta?.scope === 'room' || (meta?.scope === 'furniture' && spec.target?.type === 'item')
+      ? spec.target?.roomId
+      : null;
+  const roomElsewhere = roomId && roomId !== app.state.roomId;
+  const room = roomElsewhere && spaces(app.state).find((r) => r.roomId === roomId);
+  useLayoutEffect(() => {
+    if (!returning.current || roomElsewhere || !card.current) return;
+    returning.current = false;
+    const log = card.current.closest('.thread');
+    if (log) {
+      const offset = card.current.getBoundingClientRect().top - log.getBoundingClientRect().top;
+      log.scrollTo({ top: log.scrollTop + offset - 8, behavior: 'instant' });
+    }
+  }, [roomElsewhere]);
   if (!meta) return null;
-  const roomElsewhere =
-    meta.scope === 'room' && spec.target?.roomId && spec.target.roomId !== app.state.roomId;
   if (!live)
     return (
       <button class="surface-chip" data-surface-chip={spec.kind} onClick={onOpen} {...protocol}>
         <Icon name={meta.icon} size={16} />
         <span>{meta.title}</span>
-        <small>{roomElsewhere ? '다른 공간' : summary}</small>
+        <small>{roomElsewhere ? room?.name || '현재 배치에 없는 공간' : summary}</small>
         <Icon name="chevron-down" size={16} />
       </button>
     );
   const Body = BODIES[spec.kind];
   return (
-    <section class="surface" data-surface={spec.kind} aria-label={meta.title} {...protocol}>
+    <section
+      ref={card}
+      class="surface"
+      data-surface={spec.kind}
+      aria-label={meta.title}
+      tabIndex={-1}
+      {...protocol}
+    >
       {roomElsewhere ? (
-        <OtherSpace roomId={spec.target.roomId} />
+        <OtherSpace
+          room={room}
+          onMove={() => {
+            returning.current = true;
+            card.current?.focus({ preventScroll: true });
+            store.switchSpace(roomId, { keepThreadPosition: true });
+            if (spec.target.type === 'item' && store.subject(spec.target))
+              store.select(spec.target.id);
+          }}
+        />
       ) : (
         <Body spec={spec} target={spec.target} />
       )}
