@@ -134,6 +134,23 @@ test('모바일 터치로 창문을 끌고, 포인터 취소는 원래 배치로
   await cdp.detach();
 });
 
+test('창문 드래그는 다른 포인터가 먼저 떨어져도 첫 포인터를 따른다', async ({ page }) => {
+  await setup(page);
+  const before = await read(page);
+  const p = await center(page);
+  const pane = page.locator('[data-window-pane]');
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await pane.dispatchEvent('pointermove', { pointerId: 42, clientX: p.x + 60, clientY: p.y });
+  await pane.dispatchEvent('pointerup', { pointerId: 42 });
+  expect(await read(page)).toEqual(before);
+  await page.mouse.move(p.x + 25, p.y, { steps: 4 });
+  await page.mouse.up();
+  const after = await read(page);
+  expect(after.room.windows[0].offset).not.toBe(before.room.windows[0].offset);
+  expect(after.history).toBe(before.history + 1);
+});
+
 test('네 벽의 창문을 평면도에서 잡아 이동하고 옆벽은 위아래 키로 조절한다', async ({ page }) => {
   await setup(page);
   for (const wall of ['back', 'left', 'right', 'front']) {

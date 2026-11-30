@@ -2869,7 +2869,7 @@ button.avatar-tag {
   transition: height 0.32s var(--ease);
   padding-bottom: env(safe-area-inset-bottom);
 }
-.sheet.is-mobile.is-dragging {
+.app.is-mobile .sheet.is-mobile.is-dragging {
   transition: none;
 }
 .sheet[data-snap='peek'] {

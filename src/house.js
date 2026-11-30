@@ -1,6 +1,5 @@
-import { PlanScene, drawAvatar, drawDoor, drawWindow, doorHit } from './plan.js';
+import { PlanScene, drawAvatar, drawDoor, drawWindow, doorHit, itemPaintOrder } from './plan.js';
 import { spaces } from './data.js';
-import { FLAT_TYPES } from './catalog.js';
 import { floorplanWarnings, normalizeFloorplan, roomBounds } from './floorplan.js';
 import { PAPER } from './tape.js';
 import { houseLayout } from './house-geometry.js';
@@ -42,13 +41,14 @@ export class HouseScene extends PlanScene {
       return at(room);
     };
     this.down = (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || this.drag) return;
       const p = this.point(e),
         r = this.spaceAt(p),
         hit = itemAt(p, r),
         door = !hit && this.doorAt(p, e);
       if (door) {
         this.drag = {
+          pointerId: e.pointerId,
           door,
           grab: (door.vertical ? p.z : p.x) - (door.vertical ? door.z : door.x),
           px: e.clientX,
@@ -66,6 +66,7 @@ export class HouseScene extends PlanScene {
         if (item.id !== 'avatar') cb.select(item.id);
         const pos = state.floorplan.positions[room.roomId];
         this.drag = {
+          pointerId: e.pointerId,
           item: item.id,
           dx: item.x + pos.x - p.x,
           dz: item.z + pos.z - p.z,
@@ -81,6 +82,7 @@ export class HouseScene extends PlanScene {
       if (!r) return;
       const pos = state.floorplan.positions[r.roomId];
       this.drag = {
+        pointerId: e.pointerId,
         id: r.roomId,
         dx: pos.x - p.x,
         dz: pos.z - p.z,
@@ -108,6 +110,7 @@ export class HouseScene extends PlanScene {
               : '';
         return;
       }
+      if (this.drag.pointerId !== e.pointerId) return;
       if (
         this.drag.fixed ||
         (!this.drag.started && Math.hypot(e.clientX - this.drag.px, e.clientY - this.drag.py) < 4)
@@ -134,14 +137,13 @@ export class HouseScene extends PlanScene {
       cb.moveSpace(this.drag.id, p.x + this.drag.dx, p.z + this.drag.dz);
     };
     this.up = (e) => {
-      const moved = this.drag?.started,
-        door = this.drag?.door,
-        item = this.drag?.item;
-      const cancelled = e.type === 'pointercancel';
+      if (!this.drag || this.drag.pointerId !== e.pointerId) return;
+      const { started, door, item } = this.drag;
+      const cancelled = e.type !== 'pointerup';
       this.drag = null;
       this.canvas.style.cursor = '';
       if (door && !cancelled) cb.pickDoor?.(door.roomIds);
-      if (moved) cb.commit(cancelled);
+      if (started) cb.commit(cancelled);
       else if (item === 'avatar' && !cancelled) cb.pickAvatar();
       this.draw();
     };
@@ -155,6 +157,7 @@ export class HouseScene extends PlanScene {
       ['pointermove', this.move],
       ['pointerup', this.up],
       ['pointercancel', this.up],
+      ['lostpointercapture', this.up],
       ['dblclick', this.double],
     ])
       this.canvas.addEventListener(event, fn);
@@ -257,7 +260,7 @@ export class HouseScene extends PlanScene {
       }
       this.ox = ox + p.x * scale;
       this.oy = oy + p.z * scale;
-      for (const a of [...r.items].sort((a, b) => FLAT_TYPES.has(b.type) - FLAT_TYPES.has(a.type)))
+      for (const a of itemPaintOrder(r.items))
         this.item(c, a, {
           named: names,
           selected: a.id === this.selected,

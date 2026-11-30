@@ -69,7 +69,7 @@ function ModelAsk({ ask }) {
       }
       // 팝업이 떠 있는 동안 모델 선택과 두 단추 사이에서만 초점이 돈다.
       if (e.key === 'Tab') {
-        const list = [...ref.current.querySelectorAll('button,select')],
+        const list = [...ref.current.querySelectorAll('button:not(:disabled),select')],
           i = list.indexOf(document.activeElement),
           next = i < 0 ? (e.shiftKey ? list.length - 1 : 0) : i + (e.shiftKey ? -1 : 1);
         e.preventDefault();
@@ -109,7 +109,7 @@ function ModelAsk({ ask }) {
         <div class="island-panel">
           <div class="ask-content">
             <p id="ask-desc" class="island-desc">
-              {ask.partial
+              {ask.partial && !ask.checking
                 ? '받다 만 모델이 있어요. 남은 만큼만 이어서 받으면 돼요. 대화는 서버로 보내지 않고 이 기기에서 해석해요.'
                 : '룸꾸는 대화를 서버로 보내지 않고 이 기기에서 해석해요. 그래서 처음 한 번 모델을 받아 둬야 해요.'}
             </p>
@@ -137,14 +137,14 @@ function ModelAsk({ ask }) {
               {TEXT_MODELS[app.ai.choice]?.f32Note && <p>{TEXT_MODELS[app.ai.choice].f32Note}</p>}
               <small>{MODEL_EVIDENCE_CONTEXT}</small>
             </div>
-            <dl class="ask-facts">
+            <dl class="ask-facts" aria-busy={ask.checking || undefined}>
               <div>
                 <dt>모델</dt>
-                <dd>{ask.name}</dd>
+                <dd>{ask.checking ? TEXT_MODELS[app.ai.choice].name : ask.name}</dd>
               </div>
               <div>
-                <dt>{ask.partial ? '남은 크기' : '크기'}</dt>
-                <dd class="is-size">{size}</dd>
+                <dt>{ask.partial && !ask.checking ? '남은 크기' : '크기'}</dt>
+                <dd class="is-size">{ask.checking ? '확인 중' : size}</dd>
               </div>
               <div>
                 <dt>보관</dt>
@@ -159,8 +159,15 @@ function ModelAsk({ ask }) {
             <button class="island-btn" id="ask-later" onClick={() => store.declineModel()}>
               나중에
             </button>
-            <button class="island-btn is-primary" id="ask-go" onClick={() => store.acceptModel()}>
-              {ask.partial ? '이어서 받기' : '모델 받기'} ({size})
+            <button
+              class="island-btn is-primary"
+              id="ask-go"
+              disabled={ask.checking}
+              onClick={() => store.acceptModel()}
+            >
+              {ask.checking
+                ? '받을 파일 확인 중'
+                : `${ask.partial ? '이어서 받기' : '모델 받기'} (${size})`}
             </button>
           </footer>
         </div>

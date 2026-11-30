@@ -132,6 +132,9 @@ function Resizer({ sheetRef }) {
     if (d.css) document.documentElement.style.setProperty('--chat-w', d.css);
     else applyWidth(0);
   };
+  const cancelPointer = (event) => {
+    if (drag.current?.pointerId === event.pointerId) cancel();
+  };
   useLayoutEffect(() => {
     const update = () => {
       const [min, max] = widthLimits(),
@@ -163,7 +166,9 @@ function Resizer({ sheetRef }) {
       tabIndex={0}
       title="끌어서 대화 폭 조절, 두 번 누르면 기본 폭"
       onPointerDown={(e) => {
+        if (e.button !== 0 || drag.current) return;
         drag.current = {
+          pointerId: e.pointerId,
           x: e.clientX,
           w: width(),
           css: document.documentElement.style.getPropertyValue('--chat-w'),
@@ -171,15 +176,18 @@ function Resizer({ sheetRef }) {
         e.currentTarget.setPointerCapture(e.pointerId);
         document.documentElement.classList.add('is-resizing');
       }}
-      onPointerMove={(e) => drag.current && set(drag.current.w + e.clientX - drag.current.x, false)}
-      onPointerUp={() => {
-        if (!drag.current) return;
+      onPointerMove={(e) => {
+        const current = drag.current;
+        if (current?.pointerId === e.pointerId) set(current.w + e.clientX - current.x, false);
+      }}
+      onPointerUp={(e) => {
+        if (drag.current?.pointerId !== e.pointerId) return;
         drag.current = null;
         document.documentElement.classList.remove('is-resizing');
         set(width());
       }}
-      onPointerCancel={cancel}
-      onLostPointerCapture={cancel}
+      onPointerCancel={cancelPointer}
+      onLostPointerCapture={cancelPointer}
       onDblClick={() => {
         applyWidth(0);
         try {
@@ -224,14 +232,19 @@ export function Sheet({ mobile, sheetRef }) {
   const collapsed = !mobile && app.view.collapsed;
   const snap = app.view.sheet;
   const onHandleDown = (e) => {
-    if (!mobile) return;
+    if (e.button !== 0 || drag.current) return;
     const el = sheetRef.current;
-    drag.current = { y: e.clientY, h: el.getBoundingClientRect().height, moved: false };
+    drag.current = {
+      pointerId: e.pointerId,
+      y: e.clientY,
+      h: el.getBoundingClientRect().height,
+      moved: false,
+    };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onHandleMove = (e) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || d.pointerId !== e.pointerId) return;
     const dy = d.y - e.clientY;
     if (Math.abs(dy) > 4) d.moved = true;
     if (!d.moved) return;
@@ -240,11 +253,12 @@ export function Sheet({ mobile, sheetRef }) {
     el.style.height = `${Math.max(Math.min(150, limit), Math.min(limit, d.h + dy))}px`;
     el.classList.add('is-dragging');
   };
-  const onHandleUp = () => {
+  const onHandleUp = (e) => {
     const d = drag.current;
+    if (!d || d.pointerId !== e.pointerId) return;
     drag.current = null;
     const el = sheetRef.current;
-    if (!d || !el) return;
+    if (!el) return;
     el.classList.remove('is-dragging');
     if (!d.moved) {
       store.setSheet(SNAPS[(SNAPS.indexOf(snap) + 1) % SNAPS.length]);
@@ -254,11 +268,17 @@ export function Sheet({ mobile, sheetRef }) {
     el.style.height = '';
     store.setSheet(h < 0.36 ? 'peek' : h < 0.75 ? 'half' : 'full');
   };
-  const cancelHandle = () => {
+  const clearHandle = () => {
     drag.current = null;
     sheetRef.current?.classList.remove('is-dragging');
     if (sheetRef.current) sheetRef.current.style.height = '';
   };
+  const cancelHandle = (event) => {
+    if (drag.current?.pointerId === event.pointerId) clearHandle();
+  };
+  useLayoutEffect(() => {
+    if (mobile) return clearHandle;
+  }, [mobile]);
   const lastAssistant = [...app.thread].reverse().find((t) => t.role === 'assistant');
   return (
     <aside

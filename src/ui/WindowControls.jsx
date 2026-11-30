@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { app } from '../app/store.js';
 import * as store from '../app/store.js';
 import { dragWindowPatch } from '../window-drag.js';
+import { isComposingKey } from '../ui-input.js';
 import { Icon } from './icons.js';
 export function WindowControls() {
   const root = useRef(null),
@@ -73,6 +74,7 @@ export function WindowControls() {
     };
     frame = requestAnimationFrame(place);
     const outside = (e) => {
+      if (gesture.current && gesture.current.pointerId !== e.pointerId) return;
       if (!root.current?.contains(e.target)) {
         finish(true);
         select(null);
@@ -80,7 +82,7 @@ export function WindowControls() {
       }
     };
     const key = (e) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !isComposingKey(e)) {
         finish(true);
         select(null);
         setError('');
@@ -106,6 +108,7 @@ export function WindowControls() {
     store.select(null);
     store.beginWindowGesture(w.id);
     gesture.current = {
+      pointerId: e.pointerId,
       id: w.id,
       room: structuredClone(app.state.room),
       base: { ...w },
@@ -116,7 +119,7 @@ export function WindowControls() {
   };
   const move = (e) => {
     const g = gesture.current;
-    if (!g) return;
+    if (!g || g.pointerId !== e.pointerId) return;
     const point = scene()?.windowPoint?.(e, g.base.wall);
     if (!point) return;
     e.preventDefault();
@@ -126,6 +129,7 @@ export function WindowControls() {
     );
   };
   const key = (e, w, mode) => {
+    if (isComposingKey(e)) return;
     const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[
       e.key
     ];
@@ -142,6 +146,15 @@ export function WindowControls() {
       store.setWindow(w.id, dragWindowPatch(app.state.room, w, start, point, mode, false)) || '',
     );
   };
+  const finishPointer = (event) => {
+    if (gesture.current?.pointerId === event.pointerId) finish(event.type !== 'pointerup');
+  };
+  const dragEvents = {
+    onPointerMove: move,
+    onPointerUp: finishPointer,
+    onPointerCancel: finishPointer,
+    onLostPointerCapture: finishPointer,
+  };
   return (
     <div class="window-controls" ref={root}>
       {(app.state.room.windows || []).map((w, i) => (
@@ -152,10 +165,7 @@ export function WindowControls() {
             aria-label={`창문 ${i + 1} 선택 및 이동`}
             aria-pressed={selected === w.id}
             onPointerDown={(e) => start(e, w, 'move')}
-            onPointerMove={move}
-            onPointerUp={() => finish()}
-            onPointerCancel={() => finish(true)}
-            onLostPointerCapture={() => finish()}
+            {...dragEvents}
             onFocus={() => {
               select(w.id);
               store.select(null);
@@ -174,10 +184,7 @@ export function WindowControls() {
                   data-window-handle={mode}
                   aria-label={`창문 ${i + 1} ${mode === 'bl' ? '시작 쪽 폭' : '끝 쪽 폭'} 조절`}
                   onPointerDown={(e) => start(e, w, mode)}
-                  onPointerMove={move}
-                  onPointerUp={() => finish()}
-                  onPointerCancel={() => finish(true)}
-                  onLostPointerCapture={() => finish()}
+                  {...dragEvents}
                   onKeyDown={(e) => key(e, w, mode)}
                 >
                   <span />
@@ -193,10 +200,7 @@ export function WindowControls() {
                   class="icon-btn"
                   aria-label="창문 이동 손잡이"
                   onPointerDown={(e) => start(e, w, 'move')}
-                  onPointerMove={move}
-                  onPointerUp={() => finish()}
-                  onPointerCancel={() => finish(true)}
-                  onLostPointerCapture={() => finish()}
+                  {...dragEvents}
                   onKeyDown={(e) => key(e, w, 'move')}
                 >
                   <Icon name="move" size={16} />

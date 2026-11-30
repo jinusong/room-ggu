@@ -619,6 +619,119 @@ test('화장실이 여럿이면 기준을 고르고 새로고침 뒤 방 종류�
   );
 });
 
+test('기준 방을 고르기 전에 말한 종류, 방향과 치수를 기억한다', async ({ page }) => {
+  const seed = freshState();
+  const home = seed.roomId;
+  addSpace(seed, 'bathroom', 'right');
+  switchSpace(seed, home);
+  addSpace(seed, 'bathroom', 'left');
+  const anchor = seed.roomId;
+  switchSpace(seed, home);
+  await page.addInitScript((state) => {
+    if (!localStorage.getItem('room-ggu-v2'))
+      localStorage.setItem('room-ggu-v2', JSON.stringify(state));
+  }, seed);
+  await page.goto('/?model=off');
+  await expect(plan(page)).toBeVisible();
+  const before = await read(page);
+  const chat = page.locator('#chat-input');
+  const reply = page.locator('.msg.assistant').last();
+  const send = async (text) => {
+    await chat.fill(text);
+    await chat.press('Enter');
+  };
+  await send('화장실 왼쪽에 가로 3m 세로 2.5m인 방 하나 추가해줘');
+  await expect(reply).toContainText('어느 화장실');
+  await send('침실로 하고 가로 3.2m로 해줘');
+  await expect(reply).toContainText('기준으로 삼을 방을 골라 주세요');
+  await send('위쪽으로 해줘');
+  await send('세 번째로 해줘');
+  await expect(reply).toContainText('그 번호의 방이 없어요');
+  expect(await read(page)).toEqual(before);
+  await page.reload();
+  await expect(plan(page)).toBeVisible();
+  await send('두 번째로 해줘');
+  await expect(reply).toContainText('나의 화장실 2 위쪽에');
+  const after = await read(page);
+  expect(after.roomOrder).toHaveLength(4);
+  expect(after.room).toMatchObject({ type: 'bedroom', w: 3.2, d: 2.5 });
+  expect(after.floorplan.positions[after.roomId].z).toBeCloseTo(
+    after.floorplan.positions[anchor].z - (2.2 + after.room.d) / 2,
+  );
+  await editor(page).getByRole('button', { name: '실행 취소', exact: true }).click();
+  await send('화장실 왼쪽에 침실 추가해줘');
+  await expect(reply).toContainText('어느 화장실');
+  await send('침실 말고 베란다로 해줘');
+  await expect(reply).toContainText('베란다는 아직 만들 수 있는 공간 종류에 없어요');
+  await page.reload();
+  await expect(plan(page)).toBeVisible();
+  await send('두 번째로 해줘');
+  await expect(reply).toContainText('추가할 다른 공간을 골라 주세요');
+  expect(await read(page)).toEqual(before);
+  await send('서재로 해줘');
+  expect((await read(page)).room.type).toBe('office');
+});
+
+test('겹친 가구를 누르면 위에 보이는 가구를 고른다', async ({ page }) => {
+  const seed = freshState();
+  const bottom = makeItem('desk');
+  const top = { ...makeItem('chair'), x: bottom.x, z: bottom.z };
+  seed.items = [bottom, top];
+  await page.addInitScript(
+    (state) => localStorage.setItem('room-ggu-v2', JSON.stringify(state)),
+    seed,
+  );
+  await page.goto('/?model=off');
+  await expect(plan(page)).toBeVisible();
+  const at = await page.evaluate((id) => window.__roomggu.anchor(id, { center: true }), top.id);
+  await page.mouse.click(at.x, at.y);
+  await expect(editor(page).getByRole('group', { name: `${top.name} 도구` })).toBeVisible();
+});
+
+test('평면도가 포인터 캡처를 잃으면 이동 중 상태를 취소한다', async ({ page }) => {
+  await page.goto('/?model=off');
+  await expect(plan(page)).toBeVisible();
+  const before = await read(page);
+  const item = before.items.find((item) => item.type === 'bed');
+  const at = await page.evaluate((id) => {
+    const { app, anchor } = window.__roomggu;
+    const canvas = app.scenes.house.canvas;
+    canvas.addEventListener(
+      'pointerdown',
+      ({ pointerId }) => {
+        canvas.dataset.pointerId = pointerId;
+      },
+      { once: true },
+    );
+    return anchor(id, { center: true });
+  }, item.id);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 50, at.y, { steps: 3 });
+  expect((await read(page)).items.find((i) => i.id === item.id).x).not.toBe(item.x);
+  await plan(page).evaluate((canvas) =>
+    canvas.releasePointerCapture(Number(canvas.dataset.pointerId)),
+  );
+  await page.mouse.move(at.x + 55, at.y);
+  expect(await read(page)).toEqual(before);
+  await page.mouse.up();
+  await expect(editor(page).getByRole('button', { name: '실행 취소', exact: true })).toBeDisabled();
+});
+
+test('방 이름의 실행 취소와 다시 실행에서 현재 이름을 안내한다', async ({ page }) => {
+  await page.goto('/?model=off');
+  await expect(plan(page)).toBeVisible();
+  const before = await read(page);
+  await editor(page).getByRole('button', { name: '방 편집', exact: true }).click();
+  const form = editor(page).getByRole('form', { name: '방 편집', exact: true });
+  await form.getByLabel('방 이름').fill('새로운 이름');
+  await form.getByRole('button', { name: '저장', exact: true }).click();
+  await editor(page).getByRole('button', { name: '실행 취소', exact: true }).click();
+  await expect(page.locator('#toast')).toContainText(`방 이름을 ‘${before.name}’으로 바꿨어요`);
+  await editor(page).getByRole('button', { name: '다시 실행', exact: true }).click();
+  await expect(page.locator('#toast')).toContainText('방 이름을 ‘새로운 이름’으로 바꿨어요');
+});
+
 test('삭제 확인에서 추가를 열고 취소하면 팝업과 배치가 남지 않는다', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?model=off');

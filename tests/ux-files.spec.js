@@ -229,6 +229,31 @@ test('이전 상담의 늦은 결과가 불러온 배치를 바꾸지 않는다'
   ).toBe(false);
 });
 
+test('방 이름이 바뀐 뒤 도착한 상담은 초안을 덮어쓰지 않는다', async ({ page }) => {
+  await start(page, { worker: true });
+  const chat = page.locator('#chat-input');
+  await page.evaluate(() => {
+    const { app } = window.__roomggu;
+    app.ai.text = 'ready';
+    app.ai.model = 'gemma3-1b-it-q4f16_1-MLC';
+  });
+  await chat.fill('새 침대 가로 180cm로 만들어줘');
+  await chat.press('Enter');
+  await page.waitForFunction(() => window.__jobs.some((j) => j.task === 'interpret'));
+  await page.getByRole('button', { name: '방 편집', exact: true }).click();
+  const form = page.getByRole('form', { name: '방 편집', exact: true });
+  await form.getByLabel('방 이름').fill('새 이름');
+  await form.getByRole('button', { name: '저장', exact: true }).click();
+  await page.evaluate(() => {
+    const job = window.__jobs.find((j) => j.task === 'interpret');
+    job.worker.onmessage({
+      data: { id: job.id, result: '{"intent":"furniture","furniture":"bed","action":"new"}' },
+    });
+  });
+  await expect(page.locator('.msg.assistant').last()).toContainText('상담 중에 배치가 바뀌었어요');
+  expect(await get(page)).toMatchObject({ name: '새 이름', draft: null, busy: null });
+});
+
 for (const [label, size, text, error] of [
   ['손상', 1, '{', 'JSON 형식'],
   ['빈 파일', 0, '', 'JSON 형식'],
