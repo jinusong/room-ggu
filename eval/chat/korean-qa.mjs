@@ -156,7 +156,7 @@ async function read() {
 }
 try {
   const started = Date.now();
-  await page.goto(model === 'off' ? new URL('?model=off', base).href : base);
+  await page.goto(model === 'off' ? new URL('?model=off', base).href : new URL('?editor=free', base).href);
   await page.waitForFunction(() => window.__roomggu?.ready());
   await page.waitForFunction(
     () => ['ready', 'error', 'unsupported', 'off'].includes(window.__roomggu.app.ai.text),

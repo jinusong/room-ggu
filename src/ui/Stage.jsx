@@ -256,6 +256,14 @@ function MoreMenu({ mobile }) {
             <Icon name="cpu" size={16} />
             <span>이 기기의 AI</span>
           </button>
+          <button
+            role="menuitem"
+            class="pop-row"
+            onClick={() => location.assign(location.pathname)}
+          >
+            <Icon name="house" size={16} />
+            <span>행복주택 가구 배치</span>
+          </button>
           <button role="menuitem" class="pop-row" onClick={run(() => store.openTool('help'))}>
             <Icon name="circle-help" size={16} />
             <span>사용 방법</span>

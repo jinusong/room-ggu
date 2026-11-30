@@ -74,7 +74,7 @@ async function start(page, { mobile = false } = {}) {
     },
     { mobile },
   );
-  await page.goto('/');
+  await page.goto('/?editor=free');
   await page.waitForFunction(() => window.__roomggu?.ready());
   if (!mobile) await page.waitForFunction(() => window.__textJob);
 }

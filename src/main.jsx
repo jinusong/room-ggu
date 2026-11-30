@@ -2,6 +2,18 @@ import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-500.css';
 import './styles/app.css';
 import { render } from 'preact';
-import { App } from './ui/App.jsx';
 
-render(<App />, document.getElementById('app'));
+const params = new URLSearchParams(location.search);
+async function start() {
+  const target = document.getElementById('app');
+  // 기존 모델 설정 링크는 자유 편집기를 직접 가리킨다.
+  if (params.get('editor') === 'free' || params.has('model')) {
+    const { App } = await import('./ui/App.jsx');
+    document.title = '룸꾸 — 자유 편집기';
+    render(<App />, target);
+  } else {
+    const { HousingStudio } = await import('./ui/HousingStudio.jsx');
+    render(<HousingStudio />, target);
+  }
+}
+start();

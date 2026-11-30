@@ -217,7 +217,7 @@ test('띄어 쓴 방 이름과 치수 없는 정정으로 가구를 고른 뒤 �
 
 test('WebGPU를 지원하지 않을 때에도 치수를 안전하게 반영한다', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
-  await page.goto('/');
+  await page.goto('/?editor=free');
   await page.waitForFunction(() => window.__roomggu?.app.ai.text === 'unsupported');
   await page.locator('#chat-input').fill('침대 깊이 2050mm로 바꿔줘');
   await page.locator('#chat-input').press('Enter');

@@ -19,7 +19,7 @@ await page.addInitScript(() => {
   localStorage.removeItem('room-ggu-thread-v1');
 });
 try {
-  await page.goto(base);
+  await page.goto(new URL('?editor=free', base).href);
   await page.waitForFunction(() => window.__roomggu?.ready());
   await page.waitForFunction(
     () => ['ready', 'error', 'unsupported'].includes(window.__roomggu.app.ai.text),

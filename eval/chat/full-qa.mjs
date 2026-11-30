@@ -152,7 +152,7 @@ async function say(text, { engine = true, check } = {}) {
   return data;
 }
 try {
-  await page.goto(base);
+  await page.goto(new URL('?editor=free', base).href);
   await page.waitForFunction(() => window.__roomggu?.ready());
   for (let i = 0; i < 600; i++) {
     const s = await page.evaluate(() => ({

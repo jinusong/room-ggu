@@ -106,7 +106,7 @@ await page.addInitScript(
 const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 200)));
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
-await page.goto(BASE);
+await page.goto(new URL('?editor=free', BASE).href);
 await page.waitForFunction(() => window.__roomggu?.ready(), null, { timeout: 60000 });
 if (await page.getByRole('button', { name: '새 대화' }).count()) {
   await page.getByRole('button', { name: '새 대화' }).click();

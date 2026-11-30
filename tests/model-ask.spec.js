@@ -24,7 +24,7 @@ async function start(page, context) {
     route.abort();
   });
   await page.addInitScript(gpu);
-  await page.goto('/');
+  await page.goto('/?editor=free');
   await ready(page);
   return requested;
 }
