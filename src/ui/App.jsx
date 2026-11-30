@@ -59,6 +59,10 @@ function useShortcuts() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.defaultPrevented || isComposingKey(e)) return;
+      if (e.key === 'Escape' && app.scenes.house?.cancelDrag()) {
+        e.preventDefault();
+        return;
+      }
       const typing = e.target.closest?.('input,textarea,select,[contenteditable]');
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) {
         e.preventDefault();
@@ -94,8 +98,9 @@ function useShortcuts() {
         e.key
       ];
       if (v) {
-        e.preventDefault();
         const a = app.state.items.find((x) => x.id === app.selected);
+        if (!a) return;
+        e.preventDefault();
         const step = e.shiftKey ? 0.25 : 0.05;
         store.sceneCallbacks.start();
         store.sceneCallbacks.move(a.id, a.x + v[0] * step, a.z + v[1] * step);

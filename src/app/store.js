@@ -155,6 +155,12 @@ export function subscribe(fn) {
   return () => subs.delete(fn);
 }
 export function emit(kind) {
+  if (app.selected && !app.state.items.some((item) => item.id === app.selected)) {
+    app.selected = null;
+    app.view.preview = null;
+  }
+  if (app.target.type === 'item' && !subject())
+    app.target = app.draft ? { type: 'draft' } : { type: 'room' };
   app.rev++;
   for (const fn of subs) fn(kind);
 }
@@ -210,6 +216,14 @@ function sanitizeTurn(t) {
     if (t.photo || t.hadPhoto) turn.hadPhoto = true;
   }
   if (t.role === 'assistant') {
+    if (t.status === 'thinking' || (!turn.text && !t.surfaces?.length)) {
+      return {
+        ...turn,
+        text: '이전 상담이 중간에 멈췄어요. 요청을 다시 보내 주세요.',
+        engine: 'app',
+        status: 'done',
+      };
+    }
     turn.engine = ['rule', 'gemma', 'qwen', 'siglip', 'app'].includes(t.engine) ? t.engine : 'rule';
     turn.uiBy = t.uiBy === 'user' ? 'user' : undefined;
     turn.fallback = FALLBACKS.includes(t.fallback) ? t.fallback : undefined;
@@ -281,7 +295,7 @@ function sanitizeTurn(t) {
 function saveThread() {
   try {
     const turns = app.thread.slice(-MAX_TURNS).map((t) => {
-      const { photo, status, ...rest } = t;
+      const { photo, ...rest } = t;
       return photo ? { ...rest, hadPhoto: true } : rest;
     });
     localStorage.setItem(
@@ -341,23 +355,26 @@ function recordSnapshot(json) {
 }
 export function snapshot() {
   settleSceneGesture();
+  settleWindowGesture();
+  if (liveEdit) liveEdit.before = null;
   return recordSnapshot(JSON.stringify(app.state));
 }
 let sceneBefore = null;
 let windowGesture = null;
+let liveEdit = null;
 const movableState = ({ items, avatar, floorplan }) => ({ items, avatar, floorplan });
 function savedLayout() {
-  const state = sceneBefore ? { ...app.state, ...sceneBefore.movable } : app.state;
+  const state = sceneBefore ? { ...app.state, ...sceneBefore } : app.state;
   if (windowGesture?.roomId !== state.roomId) return state;
-  return { ...state, room: { ...state.room, windows: windowGesture.room.windows } };
+  return { ...state, room: { ...state.room, windows: windowGesture.windows } };
 }
 function settleSceneGesture(cancel = false) {
-  if (sceneBefore === null) return false;
-  const { json, movable: before } = sceneBefore;
+  const before = sceneBefore;
+  if (!before) return false;
   sceneBefore = null;
   if (JSON.stringify(before) !== JSON.stringify(movableState(app.state))) {
     if (cancel) Object.assign(app.state, before);
-    else recordSnapshot(json);
+    else recordSnapshot(JSON.stringify({ ...app.state, ...before }));
   }
   return true;
 }
@@ -368,6 +385,7 @@ function finishSceneGesture(cancel = false) {
   return true;
 }
 function restore(json) {
+  if (liveEdit) liveEdit.before = null;
   const roomBefore = app.state.roomId;
   Object.assign(app.state, floorplanView(validateState(JSON.parse(json))));
   if (app.design) {
@@ -1336,6 +1354,7 @@ async function respondToText(text, turn, history, extra = [], spaceContext = {})
     photoDraftId: turn.photoId ? app.draft?.id : undefined,
   };
   pending = { version, turn };
+  saveThread();
   emit();
   let plan, meta, timer;
   try {
@@ -1458,6 +1477,7 @@ async function respondToDesign(request, turn) {
   turn.engine = model ? engineName() : 'rule';
   app.busy = { kind: 'model', turnId: turn.id };
   pending = { version, turn, text: request.text, extra: [], design: request };
+  if (model) saveThread();
   emit();
   try {
     // 면적은 원문에서 읽은 값만 쓰고 모델이 새로 정하지 않는다.
@@ -1640,10 +1660,19 @@ export function openTool(kind, { echo = true, target } = {}) {
   emit();
 }
 
-function comparisonEdit(change, { live = false } = {}) {
-  const next = structuredClone(app.state);
+function comparisonEdit(change, { live = false, gesture = false } = {}) {
+  const base = live && !gesture ? liveEdit?.before : null;
+  const next = structuredClone(base || app.state);
+  if (base) {
+    const { grid, snap, dimensions } = app.state;
+    Object.assign(next, { grid, snap, dimensions });
+  }
   change(next);
-  if (!live) snapshot();
+  if (JSON.stringify(next) === JSON.stringify(app.state)) return;
+  if (!gesture && !base) {
+    snapshot();
+    if (live && liveEdit) liveEdit.before = structuredClone(app.state);
+  }
   Object.assign(app.state, next);
   commit();
 }
@@ -1730,6 +1759,7 @@ export function moveSpace(id, x, z, opts = {}) {
     comparisonEdit((s) => ops.moveSpace(s, id, x, z, { snap: !opts.exact }), opts);
   } catch (e) {
     if (!opts.live) toast(e.message);
+    return e.message;
   }
 }
 // 대화로 받은 문 명령. 대상 문이 하나로 정해질 때만 바로 바꾸고, 아니면 집 전체 2D와 문 목록을 열어 고르게 한다.
@@ -1962,12 +1992,9 @@ export function relocate(label = '겹친 가구 정리') {
   emit();
 }
 
-// 도구 안에서 직접 바꾸는 값. 입력 도중에는 기록을 한 번만 남긴다.
-let liveEdit = null;
+// 실제로 바꾼 첫 값부터 기록한다. 뒤에 이어 친 숫자도 처음 배치에 적용한다.
 export function beginEdit(key) {
-  if (liveEdit === key) return;
-  liveEdit = key;
-  snapshot();
+  if (liveEdit?.key !== key) liveEdit = { key, before: null };
 }
 export function endEdit() {
   liveEdit = null;
@@ -1980,13 +2007,9 @@ function commit({ silent = false } = {}) {
 // 실패한 방 크기 변경은 배치와 실행 취소 기록을 건드리지 않는다.
 function editRoom(make, { live = false } = {}) {
   try {
-    const next = structuredClone(app.state);
-    ops.setRoom(next, make(next.room));
-    if (!live) snapshot();
-    Object.assign(app.state, next);
-    commit();
+    comparisonEdit((s) => ops.setRoom(s, make(s.room)), { live });
   } catch (e) {
-    toast(e.message);
+    if (!live) toast(e.message);
     return e.message;
   }
 }
@@ -2051,11 +2074,9 @@ export function beginWindowGesture(id) {
   windowGesture = {
     id,
     roomId: app.state.roomId,
-    room: structuredClone(app.state.room),
-    history: [...app.history],
-    future: [...app.future],
-    changed: false,
+    windows: structuredClone(app.state.room.windows),
   };
+  if (liveEdit) liveEdit.before = null;
 }
 export function dragWindow(patch) {
   const g = windowGesture;
@@ -2064,29 +2085,26 @@ export function dragWindow(patch) {
     const next = structuredClone(app.state);
     ops.setWindow(next, g.id, patch);
     if (JSON.stringify(next.room) === JSON.stringify(app.state.room)) return;
-    if (!g.changed) {
-      snapshot();
-      g.changed = true;
-    }
     Object.assign(app.state, next);
     emit();
   } catch (e) {
     return e.message;
   }
 }
-export function finishWindowGesture(cancel = false) {
+function settleWindowGesture(cancel = false) {
   const g = windowGesture;
   if (!g) return false;
   windowGesture = null;
-  if (cancel && g.changed) {
-    const r =
-      g.roomId === app.state.roomId
-        ? app.state
-        : app.state.otherRooms.find((r) => r.roomId === g.roomId);
-    if (r) r.room = g.room;
-    app.history = g.history;
-    app.future = g.future;
+  const s = app.state;
+  if (g.roomId === s.roomId && JSON.stringify(g.windows) !== JSON.stringify(s.room.windows)) {
+    const room = { ...s.room, windows: g.windows };
+    if (cancel) s.room = room;
+    else recordSnapshot(JSON.stringify({ ...s, room }));
   }
+  return true;
+}
+export function finishWindowGesture(cancel = false) {
+  if (!settleWindowGesture(cancel)) return false;
   persist();
   emit();
   return true;
@@ -2098,6 +2116,8 @@ function rememberFinish(room) {
   };
 }
 export function renameRoom(name) {
+  if ((String(name).trim().slice(0, 100) || '나의 방') === app.state.name) return;
+  snapshot();
   ops.renameSpace(app.state, name);
   commit();
 }
@@ -2105,12 +2125,20 @@ export function renameRoom(name) {
 function editSubject(target, change, { live = false } = {}) {
   const s = subject(target);
   if (!s) return;
+  if (target.type === 'item') {
+    comparisonEdit(
+      (state) => {
+        const next = structuredClone(state.items.find((item) => item.id === s.id));
+        change(next);
+        ops.updateItem(state, s.id, next);
+      },
+      { live },
+    );
+    return;
+  }
   const next = structuredClone(s);
   change(next);
-  if (target.type === 'item') {
-    if (!live) snapshot();
-    ops.updateItem(app.state, s.id, next);
-  } else app.draft = ops.sanitizeItem(next);
+  app.draft = ops.sanitizeItem(next);
   commit();
 }
 export function setItemDim(target, i, value, opts) {
@@ -2185,6 +2213,7 @@ export function switchSpace(id) {
   finishSceneGesture(true);
   finishWindowGesture(true);
   if (id === app.state.roomId) return;
+  if (liveEdit) liveEdit.before = null;
   app.view.addSide = null;
   app.view.ghostRoom = null;
   app.view.door = null;
@@ -3067,10 +3096,10 @@ export const sceneCallbacks = {
   pickAvatar: () => pickAvatar(),
   pickDoor: (ids) => pickDoor(ids),
   moveDoor: (ids, center) => {
-    if (sceneBefore) setDoor(ids[0], ids[1], { center }, { live: true });
+    if (sceneBefore) setDoor(ids[0], ids[1], { center }, { live: true, gesture: true });
   },
   moveSpace: (id, x, z) => {
-    if (sceneBefore) moveSpace(id, x, z, { live: true });
+    if (sceneBefore) moveSpace(id, x, z, { live: true, gesture: true });
   },
   // 아바타는 방 안팎 어디로든 끌 수 있다. 벽에 걸치는 자리는 가까운 쪽으로 붙는다.
   moveAvatar: (x, z) => {
@@ -3082,8 +3111,9 @@ export const sceneCallbacks = {
   select: (id) => select(id),
   start: () => {
     if (sceneBefore) return;
-    const json = JSON.stringify(app.state);
-    sceneBefore = { json, movable: movableState(JSON.parse(json)) };
+    finishWindowGesture(true);
+    if (liveEdit) liveEdit.before = null;
+    sceneBefore = structuredClone(movableState(app.state));
   },
   move: (id, x, z) => {
     if (!sceneBefore) return;

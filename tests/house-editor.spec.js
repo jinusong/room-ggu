@@ -718,6 +718,39 @@ test('평면도가 포인터 캡처를 잃으면 이동 중 상태를 취소한�
   await expect(editor(page).getByRole('button', { name: '실행 취소', exact: true })).toBeDisabled();
 });
 
+test('평면도 드래그 중 Esc를 누르면 놓기 전의 이동도 취소한다', async ({ page }) => {
+  await page.goto('/?model=off');
+  await expect(plan(page)).toBeVisible();
+  const before = await read(page);
+  const bed = before.items.find((item) => item.type === 'bed');
+  const at = await page.evaluate((id) => window.__roomggu.anchor(id, { center: true }), bed.id);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y, { steps: 4 });
+  expect((await read(page)).items).not.toEqual(before.items);
+  await page.keyboard.press('Escape');
+  await page.mouse.move(at.x + 70, at.y);
+  await page.mouse.up();
+  expect(await read(page)).toEqual(before);
+  await expect(editor(page).getByRole('button', { name: '실행 취소', exact: true })).toBeDisabled();
+});
+
+test('가구 드래그를 되돌려도 중간에 바꾼 격자 보기는 유지한다', async ({ page }) => {
+  await page.goto('/?model=off');
+  await expect(plan(page)).toBeVisible();
+  const before = await read(page);
+  const bed = before.items.find((item) => item.type === 'bed');
+  const at = await page.evaluate((id) => window.__roomggu.anchor(id, { center: true }), bed.id);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y, { steps: 4 });
+  await page.evaluate(() => window.__roomggu.store.toggle('grid'));
+  await page.mouse.up();
+  expect((await read(page)).items).not.toEqual(before.items);
+  await editor(page).getByRole('button', { name: '실행 취소', exact: true }).click();
+  expect(await read(page)).toEqual({ ...before, grid: !before.grid });
+});
+
 test('방 이름의 실행 취소와 다시 실행에서 현재 이름을 안내한다', async ({ page }) => {
   await page.goto('/?model=off');
   await expect(plan(page)).toBeVisible();
@@ -730,6 +763,33 @@ test('방 이름의 실행 취소와 다시 실행에서 현재 이름을 안내
   await expect(page.locator('#toast')).toContainText(`방 이름을 ‘${before.name}’으로 바꿨어요`);
   await editor(page).getByRole('button', { name: '다시 실행', exact: true }).click();
   await expect(page.locator('#toast')).toContainText('방 이름을 ‘새로운 이름’으로 바꿨어요');
+});
+
+test('방 유형을 바꿔 설비가 없어지면 그 설비의 선택과 방향키 대상도 사라진다', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?model=off');
+  await expect(plan(page)).toBeVisible();
+  await page.evaluate(() => {
+    const { app, store } = window.__roomggu;
+    store.addSpace('bathroom', { side: 'right' });
+    store.select(app.state.items.find((item) => item.type === 'toilet').id);
+  });
+  const before = await read(page);
+  const bar = editor(page).getByRole('group', { name: '변기 도구' });
+  await expect(bar).toBeVisible();
+  await editor(page).getByRole('button', { name: '방 편집', exact: true }).click();
+  const form = editor(page).getByRole('form', { name: '방 편집', exact: true });
+  await form.getByLabel('방 종류').selectOption('office');
+  await form.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(bar).toHaveCount(0);
+  await plan(page).focus();
+  await page.keyboard.press('ArrowRight');
+  expect(errors).toEqual([]);
+  expect(await page.evaluate(() => window.__roomggu.app.selected)).toBeNull();
+  expect((await read(page)).items).toHaveLength(0);
+  await editor(page).getByRole('button', { name: '실행 취소', exact: true }).click();
+  expect(await read(page)).toEqual(before);
 });
 
 test('삭제 확인에서 추가를 열고 취소하면 팝업과 배치가 남지 않는다', async ({ page }) => {
