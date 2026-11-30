@@ -37,3 +37,13 @@ test('초안이 떠 있을 때 취소하자는 말은 초안을 버리고 되돌
   // 초안이 없으면 취소로 읽지 않는다.
   assert.notEqual(planTurn('취소', { state: s, target: { type: 'room' } }).action, 'discard-draft');
 });
+
+test('벽과 바닥 색만 바꾸면 답에서 크기 대신 바꾼 마감을 말한다', async () => {
+  const { consultRoom } = await import('../room-consult.js');
+  const room = freshState().room;
+  assert.equal(
+    consultRoom('벽은 세이지, 바닥은 월넛', room).reply,
+    '벽은 세이지, 바닥은 월넛으로 바꿨어요.',
+  );
+  assert.match(consultRoom('거실 가로 5m 세로 4m, 벽은 블루', room).reply, /가로 5m/);
+});

@@ -318,39 +318,46 @@ export function consultRoom(text, previous, overrides) {
     if (pattern.test(text) && explicit[key] === undefined)
       set(key, Math.min(15, room[key] + 0.5), '사용자 요청(0.5m 증가)');
   const colors = [
-    [/세이지|연두|그린/, '#c0cbbb'],
-    [/블루|파란/, '#bfcbd1'],
-    [/그레이|회색/, '#d5d2cb'],
-    [/샌드|베이지/, '#e0cfb9'],
-    [/화이트|흰색|아이보리/, '#faf9f5'],
+    [/세이지|연두|그린/, '#c0cbbb', '세이지'],
+    [/블루|파란/, '#bfcbd1', '블루'],
+    [/그레이|회색/, '#d5d2cb', '그레이'],
+    [/샌드|베이지/, '#e0cfb9', '샌드'],
+    [/화이트|흰색|아이보리/, '#faf9f5', '화이트'],
   ];
+  // 바꾼 마감 이름. 크기나 유형은 그대로고 마감만 바꿨으면 답에서 마감을 말한다.
+  const finish = [];
   if (/벽/.test(text))
-    for (const [re, c] of colors)
+    for (const [re, c, label] of colors)
       if (re.test(text)) {
         room.wallColor = c;
         changed = true;
+        finish.push(`벽은 ${label}`);
         break;
       }
   if (/바닥/.test(text)) {
-    const c = /월넛|짙은|어두운/.test(text)
-      ? '#93785c'
+    const [c, label] = /월넛|짙은|어두운/.test(text)
+      ? ['#93785c', '월넛']
       : /밝은|라이트/.test(text)
-        ? '#eee4ce'
+        ? ['#eee4ce', '밝은 오크']
         : /그레이|회색/.test(text)
-          ? '#babbb6'
+          ? ['#babbb6', '그레이']
           : /오크|나무|우드|내추럴/.test(text)
-            ? '#e0d4bf'
-            : null;
+            ? ['#e0d4bf', '오크']
+            : [null];
     if (c) {
       room.floorColor = c;
       changed = true;
+      finish.push(`바닥은 ${label}`);
     }
   }
-  const name = ROOM_TYPES[room.type].name;
+  const name = ROOM_TYPES[room.type].name,
+    reshaped = ['w', 'd', 'h', 'type'].some((k) => room[k] !== previous[k]);
   let reply =
-    changed || add
-      ? `${josa(name, '을/를')} 가로 ${room.w}m, 세로 ${room.d}m, 천장 ${room.h}m로 ${add ? '새로 만들었어요' : '반영했어요'}.`
-      : '방 유형과 가로, 세로를 알려주세요. “거실 가로 5m 세로 4m”처럼 말하면 도면에 바로 반영해요.';
+    finish.length && !add && !reshaped
+      ? `${josa(finish.join(', '), '으로/로')} 바꿨어요.`
+      : changed || add
+        ? `${josa(name, '을/를')} 가로 ${room.w}m, 세로 ${room.d}m, 천장 ${room.h}m로 ${add ? '새로 만들었어요' : '반영했어요'}.`
+        : '방 유형과 가로, 세로를 알려주세요. “거실 가로 5m 세로 4m”처럼 말하면 도면에 바로 반영해요.';
   if (areaSaid)
     reply =
       `${areaSaid.text}(${areaSaid.about})에 맞춰 ${josa(name, '을/를')} 가로 ${room.w}m, 세로 ${room.d}m로 ${add ? '새로 만들었어요' : '잡았어요'}.` +
