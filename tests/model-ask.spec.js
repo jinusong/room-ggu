@@ -191,6 +191,55 @@ test.describe('휴대 기기', () => {
     expect(await ai(page)).toMatchObject({ text: 'off', why: 'url' });
     expect(requested).toEqual([]);
   });
+
+  test('다른 모델의 확인이 끝나기 전에 다운로드할 수 없고 나중에를 지킨다', async ({
+    page,
+    context,
+  }) => {
+    await page.addInitScript(() => {
+      const cache = { keys: async () => [] };
+      Object.defineProperty(window, 'caches', {
+        configurable: true,
+        value: {
+          open: () =>
+            window.__holdModelCache
+              ? new Promise((resolve) => {
+                  window.__releaseModelCache = () => resolve(cache);
+                })
+              : Promise.resolve(cache),
+        },
+      });
+      window.__modelJobs = [];
+      window.Worker = class {
+        postMessage(job) {
+          window.__modelJobs.push(job.task);
+        }
+        terminate() {}
+      };
+    });
+    const requested = await start(page, context);
+    const ask = page.getByRole('dialog', { name: '상담 모델을 먼저 받아야 해요' });
+    const accept = page.locator('#ask-go');
+    await expect(ask).toBeVisible();
+    await page.evaluate(() => {
+      window.__holdModelCache = true;
+    });
+    await ask.getByLabel('받을 상담 모델').selectOption('qwen');
+    await page.waitForFunction(() => window.__releaseModelCache);
+    await expect(accept).toBeDisabled();
+    await page.evaluate(() => window.__roomggu.store.acceptModel());
+    expect(await page.evaluate(() => window.__modelJobs)).toEqual([]);
+    await page.getByRole('button', { name: '나중에', exact: true }).click();
+    await page.evaluate(async () => {
+      window.__holdModelCache = false;
+      window.__releaseModelCache();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await expect(ask).toHaveCount(0);
+    expect(await ai(page)).toMatchObject({ text: 'off', why: 'later' });
+    expect(await pref(page)).toBe('later');
+    expect(requested).toEqual([]);
+  });
 });
 
 test('컴퓨터에서는 묻지 않고 바로 준비를 시작한다', async ({ page, context }) => {

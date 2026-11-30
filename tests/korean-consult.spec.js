@@ -92,6 +92,52 @@ test('진행 중 방을 바꿨다 돌아오면 이전 응답을 버린다', asyn
   await expect(page.locator('.msg.assistant').last()).toContainText('상담 중에 배치가 바뀌었어요');
 });
 
+test('상담이 방을 바꾼 뒤 열린 편집 폼에서 입력한 항목만 저장한다', async ({ page }) => {
+  await start(page);
+  await send(page, '이 방을 거실로 바꾸고 가로 5m로 해줘');
+  await page.getByRole('button', { name: '방 편집', exact: true }).click();
+  const form = page.getByRole('form', { name: '방 편집', exact: true });
+  await form.getByLabel('방 이름').fill('공용 거실');
+  await form.getByLabel('세로 (m)', { exact: true }).fill('4.2');
+  await answer(page, '{"intent":"room","room_type":"living","action":"none"}');
+  const read = () =>
+    page.evaluate(() => {
+      const { state } = window.__roomggu.app;
+      return { name: state.name, type: state.room.type, w: state.room.w, d: state.room.d };
+    });
+  const afterModel = await read();
+  expect(afterModel).toMatchObject({ type: 'living', w: 5, d: 4.5 });
+  await form.getByRole('button', { name: '저장', exact: true }).click();
+  expect(await read()).toEqual({ name: '공용 거실', type: 'living', w: 5, d: 4.2 });
+  await page.getByRole('button', { name: '실행 취소', exact: true }).click();
+  expect(await read()).toEqual(afterModel);
+});
+
+test('0.5cm를 그대로 줄이고 여러 치수나 음수는 적용하기 전에 묻는다', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const { app, store } = window.__roomggu;
+    store.setModelOn(false);
+    store.select(app.state.items.find((i) => i.type === 'bed').id);
+  });
+  const input = page.locator('#chat-input');
+  const say = async (text) => {
+    await input.fill(text);
+    await input.press('Enter');
+  };
+  const before = (await snapshot(page)).bed;
+  await say('침대 가로 .5cm만 줄여줘');
+  const changed = [before[0] - 0.5, ...before.slice(1)];
+  expect((await snapshot(page)).bed).toEqual(changed);
+  await say('가로 -5cm 줄여줘');
+  await expect(page.locator('.msg.assistant').last()).toContainText('0보다 큰 값');
+  await say('가로 5cm 줄이고 높이 10cm 늘려줘');
+  await expect(page.locator('.msg.assistant').last()).toContainText('치수를 하나씩');
+  await say('높이 60cm로 하고 가로 5cm 줄여줘');
+  await expect(page.locator('.msg.assistant').last()).toContainText('치수를 하나씩');
+  expect((await snapshot(page)).bed).toEqual(changed);
+});
+
 test('멈추기를 누르면 규칙도 배치를 바꾸지 않는다', async ({ page }) => {
   await start(page);
   const before = await snapshot(page);

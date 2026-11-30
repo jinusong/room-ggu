@@ -67,8 +67,9 @@ for (const [width, height] of [
       expect(x + barWidth).toBeLessThanOrEqual(width - 7);
       for (const button of await bar.getByRole('button').all()) {
         const box = await button.boundingBox();
-        expect(box.width).toBeGreaterThanOrEqual(44);
-        expect(box.height).toBeGreaterThanOrEqual(44);
+        // Firefox는 변환된 44px 경계를 부동소수점 오차로 조금 작게 보고한다.
+        expect(box.width).toBeGreaterThanOrEqual(44 - 0.001);
+        expect(box.height).toBeGreaterThanOrEqual(44 - 0.001);
       }
     }
     expect((await stored(page)).items).toEqual(state.items);

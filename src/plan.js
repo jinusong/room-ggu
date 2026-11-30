@@ -150,6 +150,10 @@ export function drawDoor(c, o, ox, oy, s, wall, selected = false) {
   c.restore();
 }
 
+export function itemPaintOrder(items) {
+  return [...items].sort((a, b) => FLAT_TYPES.has(b.type) - FLAT_TYPES.has(a.type));
+}
+
 export class PlanScene {
   constructor(host, state, cb) {
     this.host = host;
@@ -181,10 +185,7 @@ export class PlanScene {
       const avatar = avatarLayout(roomState);
       if (avatar && avatarHit(avatar, p.x, p.z) && !(avatar.item && inside(avatar.item)))
         return { id: 'avatar', x: avatar.x, z: avatar.z, fixed: avatar.pose !== 'standing' };
-      for (const a of [...roomState.items].sort(
-        (a, b) => FLAT_TYPES.has(a.type) - FLAT_TYPES.has(b.type),
-      ))
-        if (inside(a)) return a;
+      for (const a of itemPaintOrder(roomState.items).reverse()) if (inside(a)) return a;
       return null;
     };
     // 이 방 벽에 난 문. 가구가 그 위에 없을 때만 잡힌다.
@@ -540,10 +541,7 @@ export class PlanScene {
     for (const o of doors)
       drawDoor(c, o, this.ox, this.oy, s, wt * 2 + 2, !!this.doorSelected?.includes(o.roomId));
     for (const o of windowOpenings(room)) drawWindow(c, o, this.ox, this.oy, s, wt * 2);
-    const items = [...this.state.items].sort(
-      (a, b) => FLAT_TYPES.has(b.type) - FLAT_TYPES.has(a.type),
-    );
-    for (const a of items)
+    for (const a of itemPaintOrder(this.state.items))
       this.item(c, a, { warn: this.warnings.has(a.id), selected: a.id === this.selected });
     if (this.ghostItem) this.item(c, this.ghostItem, { ghost: true });
     const avatar = avatarLayout(this.state);
@@ -750,6 +748,7 @@ export class PlanScene {
       ['pointermove', this.move],
       ['pointerup', this.up],
       ['pointercancel', this.up],
+      ['lostpointercapture', this.up],
     ])
       this.canvas.removeEventListener(e, f);
   }

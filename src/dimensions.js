@@ -4,13 +4,16 @@ export const AXES = {
   depth: '깊이|세로|depth',
   height: '전체\\s*높이|천장\\s*높이|천장|높이|height',
 };
-export const NUMBER = '-?\\d+(?:\\.\\d+)?';
+export const NUMBER = '-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)';
 export const UNIT = '밀리미터|센티미터|센티|센치|미터|mm|cm|m(?![²2a-z])';
 export const NOT_THIS = '(?:말고|말구|대신|아니(?:라|고))';
 const valuePattern = `(${NUMBER})\\s*(${UNIT})?`;
 const axisPattern = `(${Object.values(AXES).join('|')})`;
 const particles = '[는은가이을를:\\s]*';
 const absoluteField = `${axisPattern}${particles}${valuePattern}`;
+const relativeTail = '\\s*(?:정도|가량|만)?\\s*(줄여|줄이|좁혀|낮춰|늘려|늘리|넓혀|높여)';
+const relativeSuffix = new RegExp(`^${relativeTail}`, 'i');
+const relativeField = new RegExp(`${valuePattern}${relativeTail}`, 'gi');
 const SPACE_SIZE_ANSWER = new RegExp(
   String.raw`^${absoluteField}(?:[\s,]+${absoluteField})*\s*(?:으로|로)?\s*(?:해\s*(?:줘요?|주세요)|할게요?)?[.!?]?$`,
   'iu',
@@ -52,7 +55,7 @@ export function sizeFields(text, room = false) {
   );
   for (const m of text.matchAll(abs)) {
     const after = text.slice(m.index + m[0].length);
-    if (/^\s*(?:평|m²|m2|제곱미터|만\s*(?:줄|늘)|(?:정도\s*)?(?:줄여|늘려))/.test(after)) continue;
+    if (/^\s*(?:평|m²|m2|제곱미터)/.test(after) || relativeSuffix.test(after)) continue;
     const fix = after.match(correction);
     if (fix && (!fix[1] || axisKey(fix[1]) === axisKey(m[1]))) {
       // 명시한 치수 뒤에 단위 없이 정정하면 앞 숫자의 단위를 이어 받는다.
@@ -80,13 +83,10 @@ export function sizeFields(text, room = false) {
 }
 
 export function relativeSize(text) {
-  const m = text.match(
-    new RegExp(
-      `${valuePattern}\\s*(?:정도|가량|만)?\\s*(줄여|줄이|줄여서|좁혀|낮춰|늘려|늘리|넓혀|높여)`,
-      'i',
-    ),
-  );
+  const [m, next] = text.matchAll(relativeField);
   if (!m) return null;
+  if (next) return { issue: 'multiple' };
+  if (!(Number(m[1]) > 0)) return { issue: 'amount' };
   const prefix = text.slice(0, m.index);
   const axis = [...prefix.matchAll(new RegExp(axisPattern, 'gi'))].at(-1)?.[1];
   return {

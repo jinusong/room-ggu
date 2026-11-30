@@ -5,7 +5,8 @@ import { Icon } from './icons.js';
 
 export function RoomEditor({ room, name }) {
   const [error, setError] = useState('');
-  const [type, setType] = useState(room.type);
+  const [type, setType] = useState(null);
+  const edited = useRef(new Set());
   const field = useRef(null);
   useLayoutEffect(() => field.current?.focus({ preventScroll: true }), []);
   const close = () => {
@@ -16,13 +17,18 @@ export function RoomEditor({ room, name }) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const error = store.updateSpace({
-      name: data.get('name'),
-      type,
-      dims: Object.fromEntries(['w', 'd', 'h'].map((key) => [key, Number(data.get(key))])),
+      name: edited.current.has('name') ? data.get('name') : undefined,
+      type: type ?? undefined,
+      dims: Object.fromEntries(
+        ['w', 'd', 'h']
+          .filter((key) => edited.current.has(key))
+          .map((key) => [key, Number(data.get(key))]),
+      ),
     });
     if (error) setError(error);
     else close();
   };
+  const markEdited = (event) => edited.current.add(event.currentTarget.name);
   return (
     <form class="editor-pop room-form" aria-label="방 편집" onSubmit={submit}>
       <div class="editor-pop-head">
@@ -34,11 +40,22 @@ export function RoomEditor({ room, name }) {
       <div class="editor-fields">
         <label>
           방 이름
-          <input ref={field} name="name" defaultValue={name} maxLength={100} required />
+          <input
+            ref={field}
+            name="name"
+            defaultValue={name}
+            maxLength={100}
+            onInput={markEdited}
+            required
+          />
         </label>
         <label>
           방 종류
-          <select name="type" value={type} onChange={(event) => setType(event.currentTarget.value)}>
+          <select
+            name="type"
+            value={type ?? room.type}
+            onChange={(event) => setType(event.currentTarget.value)}
+          >
             {Object.entries(ROOM_TYPES).map(([key, info]) => (
               <option key={key} value={key}>
                 {info.name}
@@ -62,6 +79,7 @@ export function RoomEditor({ room, name }) {
               max="15"
               step={room[key] === Number(room[key].toFixed(2)) ? '0.01' : 'any'}
               defaultValue={room[key]}
+              onInput={markEdited}
               required
             />
           </label>

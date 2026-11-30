@@ -225,7 +225,7 @@ function sanitizeTurn(t) {
       if (Array.isArray(t.spaceAnchors))
         turn.spaceAnchors = t.spaceAnchors.slice(0, 12).map((id) => cleanText(id, 100));
       const choice = spaceTypeAnswer(cleanText(t.spaceChoice, 40));
-      if (choice && !choice.unsupported) turn.spaceChoice = choice.name;
+      if (choice) turn.spaceChoice = choice.name;
       const dims = Object.fromEntries(
         ['w', 'd', 'h'].flatMap((key) => {
           const n = t.spaceDims?.[key];
@@ -401,10 +401,19 @@ export function describeRestore(before, after) {
     if (!old) continue;
     const a = old.room,
       b = r.room;
-    if (a.type !== b.type || a.w !== b.w || a.d !== b.d || a.h !== b.h)
-      lines.push(`${r.name} 크기와 유형을 ${a.w} × ${a.d}m에서 ${b.w} × ${b.d}m로 되돌렸어요.`);
-    else if (a.wallColor !== b.wallColor || a.floorColor !== b.floorColor)
-      lines.push(`${r.name} 벽과 바닥 색을 되돌렸어요.`);
+    if (old.name !== r.name) lines.push(`방 이름을 ‘${r.name}’으로 바꿨어요.`);
+    if (a.type !== b.type)
+      lines.push(`${r.name}의 종류를 ${josa(ROOM_TYPES[b.type].name, '으로/로')} 바꿨어요.`);
+    if (a.w !== b.w || a.d !== b.d || a.h !== b.h)
+      lines.push(`${r.name}의 치수를 ${b.w} × ${b.d} × ${b.h}m로 바꿨어요.`);
+    if (a.wallColor !== b.wallColor || a.floorColor !== b.floorColor)
+      lines.push(`${r.name}의 벽이나 바닥 색이 바뀌었어요.`);
+    if (JSON.stringify(a.windows) !== JSON.stringify(b.windows))
+      lines.push(`${r.name}의 창문 상태가 바뀌었어요.`);
+    const from = before.floorplan.positions[id],
+      to = after.floorplan.positions[id];
+    if (from && to && (from.x !== to.x || from.z !== to.z))
+      lines.push(`${r.name}의 위치가 바뀌었어요.`);
     // 저장 형식의 키 순서는 되살릴 때 달라질 수 있어 보이는 값만 비교한다.
     const look = (i) => JSON.stringify([i.type, i.name, i.dims, i.x, i.z, i.angle, i.color]),
       items = new Map(old.items.map((i) => [i.id, i]));
@@ -418,7 +427,11 @@ export function describeRestore(before, after) {
   }
   if (gone.length) lines.push(`${josa(names(gone), '이/가')} 빠졌어요.`);
   if (back.length) lines.push(`${josa(names(back), '이/가')} 다시 놓였어요.`);
-  if (changed.length) lines.push(`${names(changed)} 크기와 자리를 되돌렸어요.`);
+  if (changed.length) lines.push(`가구 ${names(changed)}의 상태가 바뀌었어요.`);
+  if (JSON.stringify(before.floorplan.doors) !== JSON.stringify(after.floorplan.doors))
+    lines.push('연결 문의 설정이 바뀌었어요.');
+  if (JSON.stringify(before.avatar) !== JSON.stringify(after.avatar))
+    lines.push('키 아바타의 상태가 바뀌었어요.');
   return lines.slice(0, 3).join(' ');
 }
 // opts.quiet: 대화에서 부른 되돌리기는 답 문장에 결과를 쓰므로 알림을 띄우지 않는다.
@@ -1066,24 +1079,33 @@ export async function send(raw) {
     const answer = spaceFollowup(text);
     if (last.spaceAnchors?.length) {
       const selected = spaceAnchorAnswer(text, last.spaceAnchors);
-      if (selected)
+      if (selected) {
+        if (last.spaceChoice)
+          return respondToSpaceFollowup(
+            {},
+            { ...last, spaceAnchor: selected, spaceAnchors: undefined },
+            turn,
+            history,
+            extra,
+          );
         return respondToText(last.spaceRequest, turn, history, extra, {
           anchor: selected,
           side: last.spaceSide,
           dims: last.spaceDims,
         });
-      if (answer && !answer.choice)
-        return respondToSpaceFollowup(answer, last, turn, history, extra);
-      if (answer || /^\d+\s*번/.test(text)) {
+      }
+      if (answer) return respondToSpaceFollowup(answer, last, turn, history, extra);
+      if (selected === null || /^\d+\s*번/.test(text)) {
         finishTurn(
           turn,
           {
-            reply: last.text,
+            reply: '그 번호의 방이 없어요. 아래에서 기준으로 삼을 방을 골라 주세요.',
             suggestions: last.suggestions,
             spaceRequest: last.spaceRequest,
             spaceAnchors: last.spaceAnchors,
             spaceSide: last.spaceSide,
             spaceDims: last.spaceDims,
+            spaceChoice: last.spaceChoice,
           },
           { engine: 'app' },
         );
@@ -1097,14 +1119,16 @@ export async function send(raw) {
 
 function spaceAnchorAnswer(text, ids) {
   const answer = text.trim().replace(/\s*옆(?:에)?[.!?]?$/u, '');
-  const order = answer.match(/^(첫|두|세|\d+)\s*(?:번째|번|째)(?:\s*방)?[.!?]?$/u);
+  const order = answer.match(
+    /^(첫|두|둘|세|셋|\d+)\s*(?:번째|번|째)(?:\s*방)?(?:으?로)?(?:\s*해\s*(?:줘요?|주세요)|요)?[.!?]?$/u,
+  );
   const rooms = spaces(app.state);
   if (order) {
-    const index = { 첫: 1, 두: 2, 세: 3 }[order[1]] || Number(order[1]);
-    return rooms.find((room) => room.roomId === ids[index - 1])?.roomId;
+    const index = { 첫: 1, 두: 2, 둘: 2, 세: 3, 셋: 3 }[order[1]] || Number(order[1]);
+    return rooms.find((room) => room.roomId === ids[index - 1])?.roomId ?? null;
   }
   const matches = rooms.filter((room) => ids.includes(room.roomId) && room.name === answer);
-  return matches.length === 1 ? matches[0].roomId : null;
+  return matches.length === 1 ? matches[0].roomId : undefined;
 }
 
 function respondToSpaceFollowup(answer, last, turn, history, extra) {
@@ -1116,6 +1140,7 @@ function respondToSpaceFollowup(answer, last, turn, history, extra) {
     spaceAnchors: last.spaceAnchors,
     spaceSide: side || last.spaceSide,
     spaceDims: last.spaceDims,
+    spaceChoice: last.spaceChoice,
     suggestions: last.suggestions,
   };
   const direction = side ? `붙일 위치를 ${ops.SIDES[side]}으로 바꿨어요. ` : '';
@@ -1135,7 +1160,7 @@ function respondToSpaceFollowup(answer, last, turn, history, extra) {
     } catch (e) {
       if (choice && !choice.unsupported) {
         plan.spaceChoice = choice.name;
-        plan.suggestions = [];
+        if (!last.spaceAnchors?.length) plan.suggestions = [];
         plan.reply = `${josa(choice.name, '으로/로')} 기억해 둘게요. ${e.message}`;
       } else {
         plan.reply = `${e.message} ${prompt}`;
@@ -1143,6 +1168,16 @@ function respondToSpaceFollowup(answer, last, turn, history, extra) {
       finishTurn(turn, plan, { engine: 'app' });
       return;
     }
+  }
+  if (last.spaceAnchors?.length) {
+    if (answer.choice) plan.spaceChoice = choice.name;
+    if (answer.choice?.unsupported) {
+      plan.reply = `${unsupportedSpacePlan(choice.name).reply} ${prompt}`;
+    } else if (answer.choice) {
+      plan.reply = `${josa(choice.name, '으로/로')} 기억해 둘게요. ${plan.reply}`;
+    }
+    finishTurn(turn, plan, { engine: 'app' });
+    return;
   }
   if (choice?.unsupported) {
     finishTurn(
@@ -1355,8 +1390,18 @@ async function respondToText(text, turn, history, extra = [], spaceContext = {})
 
 // 보기 옵션이나 선택 표시가 달라져도 요청 당시의 가구를 다룬다. 방 전환과 배치 편집은 만료시킨다.
 const consultationBase = () => {
-  const { roomId, room, items, otherRooms, floorplan, avatar } = app.state;
-  return JSON.stringify([roomId, room, items, otherRooms, floorplan, avatar, app.draft, app.queue]);
+  const { roomId, name, room, items, otherRooms, floorplan, avatar } = app.state;
+  return JSON.stringify([
+    roomId,
+    name,
+    room,
+    items,
+    otherRooms,
+    floorplan,
+    avatar,
+    app.draft,
+    app.queue,
+  ]);
 };
 
 // 보기 전환은 초안을 만료시키지 않는다. 방·가구·문을 실제로 편집했을 때만 다시 상담한다.
@@ -1954,7 +1999,7 @@ export function setRoomPreset(index) {
 export function setRoomType(type) {
   return editRoom((room) => ops.roomWithType(room, type));
 }
-export function updateSpace({ name, type, dims }) {
+export function updateSpace({ name, type = app.state.room.type, dims }) {
   try {
     const next = structuredClone(app.state);
     const patch = Object.fromEntries(
@@ -1968,7 +2013,7 @@ export function updateSpace({ name, type, dims }) {
       }
       ops.setRoom(next, ops.roomWithDims(room, patch));
     }
-    if (name.trim() !== app.state.name) ops.renameSpace(next, name);
+    if (name !== undefined && name.trim() !== app.state.name) ops.renameSpace(next, name);
     if (JSON.stringify(next) === JSON.stringify(app.state)) return;
     snapshot();
     Object.assign(app.state, next);
@@ -2648,8 +2693,8 @@ async function gpu() {
 // 지금 고른 상담 모델로 이 기기가 실제로 받을 파일과 아직 받지 않은 양.
 // total: 모델 전체 크기(MB). mb: 지금 받아야 할 양. partial: 받다 만 것이 있어 일부만 받으면 된다.
 async function textTarget() {
-  const g = await gpu(),
-    choice = textModel(app.ai.choice),
+  const choice = textModel(app.ai.choice),
+    g = await gpu(),
     id = g.f16 ? choice.f16 : choice.f32,
     total = downloadSize(id) || choice.downloadMB,
     state = g.ok ? await modelMissing(id) : { cached: false, missingMB: null },
@@ -2664,13 +2709,10 @@ async function textTarget() {
     mb: partial ? Math.max(1, state.missingMB) : total,
   };
 }
-// 휴대 기기에서 아직 다 받지 않은 모델이면 받기 전에 물어야 한다.
-async function mustAsk() {
-  if (!handheld()) return false;
-  const target = await textTarget();
-  return target.ok && !target.cached;
-}
+// 캐시 확인이 늦게 끝나도 마지막 선택이나 '나중에'를 덮지 않는다.
+let modelIntent = 0;
 export async function bootModel() {
+  const intent = ++modelIntent;
   const why = offReason();
   if (why) {
     app.ai.text = 'off';
@@ -2678,23 +2720,28 @@ export async function bootModel() {
     emit();
     return;
   }
-  if (!(await gpu()).ok) {
+  const support = await gpu();
+  if (intent !== modelIntent) return;
+  if (!support.ok) {
     app.ai.text = 'unsupported';
     app.ai.error = 'WebGPU를 쓸 수 없는 브라우저예요.';
     emit();
     return;
   }
-  if (await mustAsk()) {
-    app.ai.text = 'off';
-    app.ai.why = 'ask';
-    await openModelAsk();
-    return;
+  if (handheld()) {
+    const target = await textTarget();
+    if (intent !== modelIntent) return;
+    if (target.ok && !target.cached) {
+      app.ai.text = 'off';
+      app.ai.why = 'ask';
+      showModelAsk(target);
+      return;
+    }
   }
   loadText({ auto: true });
 }
 // 모델을 받을지 묻는 팝업. 누르기 전에는 아무것도 받지 않는다.
-export async function openModelAsk() {
-  const target = await textTarget();
+function showModelAsk(target) {
   app.view.modelAsk = {
     name: target.name,
     mb: target.mb,
@@ -2704,13 +2751,14 @@ export async function openModelAsk() {
   emit();
 }
 export function acceptModel() {
-  if (!app.view.modelAsk) return;
+  if (!app.view.modelAsk || app.view.modelAsk.checking) return;
   app.view.asked = app.view.modelAsk;
   app.view.modelAsk = null;
   setModelOn(true, { confirmed: 'asked' });
 }
 export function declineModel() {
   if (!app.view.modelAsk) return;
+  modelIntent++;
   app.view.modelAsk = null;
   try {
     localStorage.setItem(MODEL_PREF, 'later');
@@ -2775,11 +2823,21 @@ export async function loadText({ auto = false, fresh = false } = {}) {
   }
 }
 export function setModelOn(on, { confirmed = false } = {}) {
+  const intent = ++modelIntent;
   // 휴대 기기에서 켤 때는 받을 것이 남아 있으면 먼저 묻는다. 팝업에서 받겠다고 한 뒤에는 바로 진행한다.
   if (on && !confirmed && handheld()) {
-    mustAsk().then((ask) => (ask ? openModelAsk() : setModelOn(true, { confirmed: true })));
+    if (app.view.modelAsk) {
+      app.view.modelAsk = { ...app.view.modelAsk, checking: true };
+      emit();
+    }
+    textTarget().then((target) => {
+      if (intent !== modelIntent) return;
+      if (target.ok && !target.cached) showModelAsk(target);
+      else setModelOn(true, { confirmed: true });
+    });
     return;
   }
+  app.view.modelAsk = null;
   try {
     if (on) localStorage.removeItem(MODEL_PREF);
     else localStorage.setItem(MODEL_PREF, 'off');

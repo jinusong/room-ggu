@@ -140,6 +140,13 @@ export function followupSize(text, ctx, focus) {
   const correction = numericCorrection(text);
   const relative = relativeSize(text);
   if (!correction && !relative) return { text };
+  if (relative?.issue === 'amount')
+    return { text, guard: ask('줄이거나 늘릴 길이는 0보다 큰 값으로 알려 주세요.') };
+  if (relative) {
+    const { values, issue } = sizeFields(text, ctx.target.type === 'room');
+    if (relative.issue === 'multiple' || issue || Object.keys(values).length)
+      return { text, guard: ask('치수를 하나씩 알려 주세요. 먼저 어느 치수를 바꿀까요?') };
+  }
   const validFocus = focus && focusValue(ctx, focus) === focus.value ? focus : null;
   const explicitType = furnitureMentions(text).find((m) => !m.ref)?.type;
   const matching = explicitType ? ctx.state.items.filter((i) => i.type === explicitType) : [];

@@ -17,6 +17,21 @@ const say = async (page, text) => {
   await page.locator('#chat-input').fill(text);
   await page.getByRole('button', { name: '설명 보내기' }).click();
 };
+const captureMousePointerId = (handle) =>
+  handle.evaluate((element) => {
+    element.addEventListener(
+      'pointerdown',
+      (event) => {
+        element.dataset.testPointerId = event.pointerId;
+      },
+      { once: true },
+    );
+  });
+async function cancelMousePointer(handle) {
+  const pointerId = await handle.getAttribute('data-test-pointer-id');
+  expect(pointerId).not.toBeNull();
+  await handle.dispatchEvent('pointercancel', { pointerId: Number(pointerId), bubbles: true });
+}
 
 test('GPU 미지원 응답이 늦게 와도 모델 선택 초점을 유지하고 설명을 읽는다', async ({ page }) => {
   await page.addInitScript(() => {
@@ -193,10 +208,11 @@ test('모바일 대화 손잡이는 Enter·Space로 조절한다', async ({ page
 test('모바일 손잡이의 취소는 시트를 바꾸지 않는다', async ({ page }) => {
   await start(page, { width: 390, height: 844 });
   const handle = page.locator('.sheet-handle');
+  await captureMousePointerId(handle);
   const box = await handle.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await handle.dispatchEvent('pointercancel', { pointerId: 1, bubbles: true });
+  await cancelMousePointer(handle);
   await page.mouse.up();
   await expect(page.locator('.sheet')).toHaveAttribute('data-snap', 'half');
 });
@@ -224,6 +240,26 @@ test('키보드로 보이는 영역이 줄면 드래그도 그 높이를 넘지 
   await page.mouse.up();
 });
 
+test('모바일 시트는 다른 포인터가 움직이거나 떨어져도 처음 손가락을 따른다', async ({ page }) => {
+  await start(page, { width: 390, height: 844 });
+  const handle = page.locator('.sheet-handle');
+  const sheet = page.locator('.sheet');
+  const box = await handle.boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await handle.dispatchEvent('pointermove', { pointerId: 42, clientY: y - 200, bubbles: true });
+  await handle.dispatchEvent('pointerup', { pointerId: 42, bubbles: true });
+  await expect(sheet).toHaveAttribute('data-snap', 'half');
+  await page.mouse.move(x, y + 250, { steps: 3 });
+  expect(await sheet.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThan(
+    300,
+  );
+  await page.mouse.up();
+  await expect(sheet).toHaveAttribute('data-snap', 'peek');
+});
+
 test('대화 폭은 창 크기에 맞는 ARIA 값으로 바뀐다', async ({ page }) => {
   await start(page);
   const handle = page.getByRole('separator', { name: '대화 폭 조절' });
@@ -237,12 +273,13 @@ test('대화 폭은 창 크기에 맞는 ARIA 값으로 바뀐다', async ({ pag
 test('대화 폭 드래그를 취소하면 커서와 폭을 복원한다', async ({ page }) => {
   await start(page);
   const handle = page.getByRole('separator', { name: '대화 폭 조절' });
+  await captureMousePointerId(handle);
   const width = await page.locator('.sheet').evaluate((e) => e.getBoundingClientRect().width);
   const box = await handle.boundingBox();
   await page.mouse.move(box.x + 6, box.y + 200);
   await page.mouse.down();
   await page.mouse.move(box.x + 100, box.y + 200);
-  await handle.dispatchEvent('pointercancel', { pointerId: 1, bubbles: true });
+  await cancelMousePointer(handle);
   await page.mouse.up();
   expect(
     await page.evaluate(() => document.documentElement.classList.contains('is-resizing')),
