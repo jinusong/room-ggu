@@ -2690,9 +2690,11 @@ export function startOver() {
 }
 export function exportPNG() {
   try {
-    const url = app.scenes.house?.png(app.scenes.tags?.() || []);
+    // 3D로 보는 중이면 3D 장면을 저장한다. 3D에서는 이름표를 숨기므로 그림에도 넣지 않는다.
+    const three = app.view.three && app.scenes.three;
+    const url = three ? three.png() : app.scenes.house?.png(app.scenes.tags?.() || []);
     if (!url) throw Error('현재 화면을 저장하지 못했어요.');
-    download(url, '집 전체-배치.png');
+    download(url, three ? '집 전체-3D.png' : '집 전체-배치.png');
     toast('지금 보이는 배치 화면을 저장했어요.');
   } catch (e) {
     toast(e.message);

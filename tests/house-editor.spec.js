@@ -935,3 +935,14 @@ for (const [width, height] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('3D로 보는 중에 이미지로 저장하면 3D 장면을 저장한다', async ({ page }) => {
+  await page.goto('/?model=off');
+  await page.waitForFunction(() => window.__roomggu?.ready());
+  await page.locator('[data-view="3d"]').click();
+  await expect(page.locator('#viewport-3d canvas')).toBeVisible();
+  await page.getByRole('button', { name: '파일과 설정', exact: true }).click();
+  const download = page.waitForEvent('download');
+  await page.locator('#png').click();
+  expect((await download).suggestedFilename().normalize('NFC')).toBe('집 전체-3D.png');
+});
