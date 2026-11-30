@@ -1707,6 +1707,8 @@ export function cancelModel() {
 
 // ---------- 직접 연 도구와 버튼 동작 ----------
 const TOOL_TEXT = {
+  housing:
+    '선택한 공고를 기준으로 기본 조건과 지역 순위를 확인해요. 답변은 대화에 저장하지 않아요.',
   recommendations: '가구를 어디에 쓸지 알려 주세요.',
   design: '집 전체 면적과 원하는 테마를 말해 주세요. 예: 100평 집 전체를 재팬디로 꾸며줘.',
   avatar:
@@ -1730,6 +1732,7 @@ const TOOL_TEXT = {
   photo: '가구 사진을 올려 주세요.',
 };
 const TOOL_LABEL = {
+  housing: '행복주택 자가진단',
   avatar: '내 키로 크기 비교',
   floorplan: '집 전체 보기',
   'room-size': '방 크기 열기',

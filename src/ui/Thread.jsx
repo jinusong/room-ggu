@@ -77,6 +77,17 @@ function Greeting({ mobile, full }) {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              class="housing-entry"
+              aria-label="행복주택 자가진단 열기"
+              onClick={() => store.openTool('housing')}
+            >
+              <Icon name="house" size={18} />
+              <span>행복주택 자가진단</span>
+              <small>자격·지역 순위 확인</small>
+              <Icon name="arrow-right" size={16} />
+            </button>
             <div class="prompt-examples">
               <span>이렇게 말해도 돼요</span>
               {EXAMPLE_PROMPTS.map((p) => (
