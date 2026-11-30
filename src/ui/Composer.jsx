@@ -123,16 +123,7 @@ export function Composer({ onFocusChange, mobile }) {
     menuKeys.close(event.detail === 0);
     if (kind === 'photo') store.pickPhoto();
     else if (kind === 'avatar' && !store.avatarHere()) store.toggleAvatar();
-    else {
-      if (mobile) {
-        const shortViewport = (window.visualViewport?.height || innerHeight) < 500;
-        if (shortViewport && app.view.sheet !== 'full') store.setSheet('full');
-        else if (app.view.sheet === 'peek') store.setSheet('half');
-      } else if (app.view.collapsed) {
-        store.setCollapsed(false);
-      }
-      store.openTool(kind);
-    }
+    else store.openTool(kind);
   };
   const hasSubject = !!store.subject();
   return (

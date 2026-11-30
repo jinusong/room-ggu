@@ -295,7 +295,8 @@ test('모바일은 대화로 시작하고 시트를 접고 펴도 입력창이 �
   await page.goto('/?model=off');
   await ready(page);
   await expect(page.locator('#chat-input')).toBeVisible();
-  await expect(page.locator('#greeting')).toContainText('안녕하세요, 방 꾸미기를 돕는 룸꾸예요');
+  await expect(page.locator('#greeting')).toHaveText('무엇부터 할까요?');
+  await expect(page.locator('[data-starter=room-size]')).toBeInViewport();
   await expect(page.locator('.sheet-head')).toContainText('방 꾸미기 상담');
   await expect(page.locator('#viewport-house canvas')).toBeVisible();
   await page.locator('#chat-input').fill('입력하던 설명');

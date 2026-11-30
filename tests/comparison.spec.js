@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { dragFloorplan } from './floorplan-gesture.js';
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('room-ggu-v2')));
 async function say(page, text) {
   await page.locator('#chat-input').fill(text);
@@ -118,7 +119,10 @@ test('서 있는 아바타를 평면도에서 실제로 끌어 옮긴다', async
   expect(Math.abs(next.x - before.x) + Math.abs(next.z - before.z)).toBeGreaterThan(0.05);
 });
 
-test('집 전체에 화장실을 붙이고 실제 드래그·편집·파일 왕복으로 보존한다', async ({ page }) => {
+test('집 전체에 화장실을 붙이고 이동·편집·파일 왕복으로 보존한다', async ({
+  page,
+  browserName,
+}) => {
   await page.goto('/?model=off');
   await ready(page);
   const before = await stored(page);
@@ -132,10 +136,7 @@ test('집 전체에 화장실을 붙이고 실제 드래그·편집·파일 왕�
   const id = s.otherRooms[0].roomId,
     pos = s.floorplan.positions[id];
   const p = await page.evaluate((id) => window.__roomggu.app.scenes.house.anchor(id), id);
-  await page.mouse.move(p.x, p.y);
-  await page.mouse.down();
-  await page.mouse.move(p.x + 60, p.y + 30, { steps: 8 });
-  await page.mouse.up();
+  await dragFloorplan(page, browserName, p, { x: p.x + 60, y: p.y + 30 });
   s = await stored(page);
   expect(s.floorplan.positions[id]).not.toEqual(pos);
   const current = structuredClone(s);

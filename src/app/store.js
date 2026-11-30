@@ -11,6 +11,7 @@ import {
   DEFAULT_SOURCE,
 } from '../data.js';
 import { validateSurfaceSpec, SURFACE_KINDS } from '../ui-schema.js';
+import { DESKTOP_WIDTH } from '../ui-input.js';
 import { runAI, stopAI, interruptAI, onAIStatus, imageData } from '../ai.js';
 import * as ops from './ops.js';
 import { purposeGroups } from './purpose.js';
@@ -1036,6 +1037,7 @@ export async function send(raw) {
     .slice(0, 1500);
   const pendingPhoto = app.photo && !app.photo.sent ? app.photo : null;
   if ((!text && !pendingPhoto) || app.busy || app.photoLoading || app.fileLoading) return;
+  revealConversation();
   const last = app.thread.at(-1);
   if (!pendingPhoto && last?.confirmation && /^(?:네|응|그래|맞아(?:요)?)[.!]?$/.test(text))
     return confirmFurnitureUse(last);
@@ -1639,6 +1641,7 @@ const TOOL_LABEL = {
 };
 export function openTool(kind, { echo = true, target } = {}) {
   if (!Object.hasOwn(SURFACE_KINDS, kind)) return;
+  revealConversation();
   const scope = SURFACE_KINDS[kind].scope;
   let t = target || (scope === 'furniture' ? app.target : roomTarget());
   if (scope === 'furniture' && !subject(t)) {
@@ -1746,7 +1749,7 @@ export function setRoomEditor(open) {
     app.view.addSide = null;
     app.view.ghostRoom = null;
     app.view.door = null;
-    if (innerWidth < 900) app.view.sheet = 'peek';
+    if (innerWidth < DESKTOP_WIDTH) app.view.sheet = 'peek';
   }
   emit();
 }
@@ -2354,6 +2357,11 @@ export function loadExampleAction() {
 }
 
 // ---------- 보기 설정 ----------
+function revealConversation() {
+  if (innerWidth >= DESKTOP_WIDTH) app.view.collapsed = false;
+  else if ((window.visualViewport?.height || innerHeight) < 500) app.view.sheet = 'full';
+  else if (app.view.sheet === 'peek') app.view.sheet = 'half';
+}
 export function toggle(key) {
   app.state[key] = !app.state[key];
   commit();
