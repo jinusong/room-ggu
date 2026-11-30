@@ -289,9 +289,10 @@ function sanitizeTurn(t) {
         action: ACTIONS.has(s?.action) ? s.action : undefined,
         arg: typeof s?.arg === 'string' ? s.arg.slice(0, 40) : undefined,
         photoId: cleanText(s?.photoId, 40) || undefined,
+        itemId: cleanText(s?.itemId, 100) || undefined,
         primary: !!s?.primary,
       }))
-      .filter((s) => s.label && (s.text || s.action));
+      .filter((s) => s.label && (s.text || s.action) && (s.itemId || s.text !== '90도 돌려줘'));
     const rec = t.confirmation || t.recommendation;
     if (rec && Array.isArray(rec.types) && typeof rec.text === 'string') {
       const types = [
@@ -365,17 +366,18 @@ try {
 export function turnId() {
   return `t${Date.now().toString(36)}${(seq++).toString(36)}`;
 }
-function recordSnapshot(json) {
-  if (app.history.at(-1) !== json) app.history.push(json);
+let draftSession = 0;
+function recordSnapshot(json, placement) {
+  if (placement || app.history.at(-1)?.json !== json) app.history.push({ json, placement });
   if (app.history.length > 40) app.history.shift();
   app.future = [];
   return app.history.length;
 }
-export function snapshot() {
+export function snapshot(placement) {
   settleSceneGesture();
   settleWindowGesture();
   if (liveEdit) liveEdit.before = null;
-  return recordSnapshot(JSON.stringify(app.state));
+  return recordSnapshot(JSON.stringify(app.state), placement);
 }
 let sceneBefore = null;
 let windowGesture = null;
@@ -476,31 +478,76 @@ export function describeRestore(before, after) {
     lines.push('키 아바타의 상태가 바뀌었어요.');
   return lines.slice(0, 3).join(' ');
 }
-// opts.quiet: 대화에서 부른 되돌리기는 답 문장에 결과를 쓰므로 알림을 띄우지 않는다.
-// 단추의 onClick으로 불리면 첫 인자가 이벤트라 quiet가 아니다.
-export function undo(opts) {
+function draftList() {
+  return { draft: app.draft, queue: [...app.queue] };
+}
+function beginPlacement() {
+  const placement = { session: draftSession, before: draftList(), tools: [] };
+  snapshot(placement);
+  return placement;
+}
+function restorePlacement(placement, redo) {
+  if (!placement || placement.session !== draftSession) return false;
+  const [from, to] = redo
+    ? [placement.before, placement.after]
+    : [placement.after, placement.before];
+  if (
+    app.draft !== from.draft ||
+    app.queue.length !== from.queue.length ||
+    !app.queue.every((draft, i) => draft === from.queue[i])
+  )
+    return false;
+  app.draft = to.draft;
+  app.queue = [...to.queue];
+  for (const { tool, draft, item } of placement.tools) {
+    if (tool.target === (redo ? draft : item)) tool.target = redo ? item : draft;
+  }
+  app.view.preview = null;
+  if (app.draft) {
+    app.selected = null;
+    app.target = { type: 'draft' };
+  } else if (redo) {
+    app.selected = placement.lastItemId;
+    app.target = { type: 'item', id: app.selected };
+  }
+  return !redo;
+}
+function updatedDraft(previous, candidate) {
+  const next = ops.sanitizeItem(candidate);
+  if (previous?.id !== next.id) return next;
+  if (JSON.stringify(previous) === JSON.stringify(next)) return previous;
+  if (app.future.some(({ placement }) => placement?.before.draft === previous)) app.future = [];
+  return next;
+}
+
+// opts.quiet: 대화에서 부른 되돌리기는 요청에 답하고, 도면 버튼은 알림으로 결과를 알린다.
+function replayLayout(redo, opts) {
   if (finishSceneGesture(true) || finishWindowGesture(true)) return true;
-  if (!app.history.length) return false;
+  const [source, dest] = redo ? [app.future, app.history] : [app.history, app.future];
+  if (!source.length) return false;
   const before = structuredClone(app.state);
-  app.future.push(JSON.stringify(app.state));
-  restore(app.history.pop());
-  const said = describeRestore(before, app.state) || '바뀐 내용이 없어요.';
-  if (opts?.quiet !== true) toast(`되돌렸어요. ${said}`);
+  const { json, placement } = source.pop();
+  dest.push({ json: JSON.stringify(app.state), placement });
+  restore(json);
+  const recovered = restorePlacement(placement, redo);
+  const said =
+    [
+      describeRestore(before, app.state),
+      recovered &&
+        (app.queue.length ? '초안과 대기 중인 가구를 복원했어요.' : '초안을 복원했어요.'),
+    ]
+      .filter(Boolean)
+      .join(' ') || '바뀐 내용이 없어요.';
+  if (opts?.quiet !== true) toast(`${redo ? '다시 적용했어요.' : '되돌렸어요.'} ${said}`);
   persist();
   emit();
   return said;
 }
+export function undo(opts) {
+  return replayLayout(false, opts);
+}
 export function redo(opts) {
-  if (finishSceneGesture(true) || finishWindowGesture(true)) return true;
-  if (!app.future.length) return false;
-  const before = structuredClone(app.state);
-  app.history.push(JSON.stringify(app.state));
-  restore(app.future.pop());
-  const said = describeRestore(before, app.state) || '바뀐 내용이 없어요.';
-  if (opts?.quiet !== true) toast(`다시 적용했어요. ${said}`);
-  persist();
-  emit();
-  return said;
+  return replayLayout(true, opts);
 }
 
 // ---------- 대화 ----------
@@ -531,6 +578,7 @@ function spaceEvent() {
   return event(`${app.state.name}: ${ROOM_TYPES[r.type].name} ${r.w} × ${r.d}m`);
 }
 export function clearThread() {
+  draftSession++;
   if (pending) {
     app.modelSeq++;
     pending = null;
@@ -594,8 +642,11 @@ function placeDraftInto(turn) {
     turn.surfaces.push({ kind: 'catalog', target: roomTarget() });
     return;
   }
-  const { item, free } = placeItemWithUndo((state) => ops.placeItem(state, d));
-  linkPlacedDraft(d, item);
+  const state = { ...app.state, items: [...app.state.items] };
+  const { item, free } = ops.placeItem(state, d);
+  const placement = beginPlacement();
+  app.state.items = state.items;
+  linkPlacedDraft(d, item, placement);
   turn.receipt.push({
     label: '배치',
     to: `${item.name} ${dimsText(item.dims)}cm`,
@@ -605,8 +656,8 @@ function placeDraftInto(turn) {
     : `${josa(item.name, '을/를')} 놓았지만 빈자리가 없어 다른 가구와 겹쳐요. 크기를 줄이거나 위치를 옮겨 주세요.`;
   if (!free) turn.surfaces.push({ kind: 'impact', target: roomTarget() });
   turn.suggestions = [
-    { label: '90° 돌리기', text: '90도 돌려줘' },
-    { label: '색 바꾸기', text: `${TYPES[item.type].name} 색을 바꾸고 싶어` },
+    { label: '90° 돌리기', text: '90도 돌려줘', itemId: item.id },
+    { label: '색 바꾸기', action: 'tool', arg: 'furniture-color', itemId: item.id },
     { label: '다른 가구', action: 'catalog' },
   ];
   // 기다리던 초안이 있으면 이어서 띄운다. 대상도 새 초안으로 옮긴다.
@@ -626,6 +677,7 @@ function placeDraftInto(turn) {
       { label: '다른 가구', action: 'catalog' },
     ];
   }
+  placement.after = draftList();
 }
 function placeItemWithUndo(place) {
   const next = { ...app.state, items: [...app.state.items] };
@@ -635,12 +687,16 @@ function placeItemWithUndo(place) {
   return placed;
 }
 // 놓인 가구를 초안의 기존 도구에서 계속 다룰 수 있게 한다.
-function linkPlacedDraft(d, item) {
+function linkPlacedDraft(d, item, placement) {
   if (app.draft?.id === d.id) app.draft = null;
+  const target = { type: 'item', id: item.id, roomId: app.state.roomId };
   for (const t of app.thread)
     for (const s of t.surfaces || [])
-      if (s.target?.type === 'draft' && (!s.target.id || s.target.id === d.id))
-        s.target = { type: 'item', id: item.id, roomId: app.state.roomId };
+      if (s.target?.type === 'draft' && (!s.target.id || s.target.id === d.id)) {
+        placement.tools.push({ tool: s, draft: s.target, item: target });
+        s.target = target;
+      }
+  placement.lastItemId = item.id;
   app.selected = item.id;
   app.target = { type: 'item', id: item.id };
 }
@@ -662,16 +718,17 @@ function placeAllInto(turn) {
   const list = [app.draft, ...app.queue].filter(Boolean);
   if (!list.length) return placeDraftInto(turn);
   const placed = placeBatch(app.state, list);
-  snapshot();
+  const placement = beginPlacement();
   app.state.items.push(...placed.map(({ item }) => item));
   const names = [];
   for (const [i, { item }] of placed.entries()) {
-    linkPlacedDraft(list[i], item);
+    linkPlacedDraft(list[i], item, placement);
     names.push(item.name);
     turn.receipt.push({ label: '배치', to: `${item.name} ${dimsText(item.dims)}cm` });
   }
   app.draft = null;
   app.queue = [];
+  placement.after = draftList();
   const all = names.map((n, i) => (i < names.length - 1 ? josa(n, '과/와') : n)).join(' ');
   turn.text = `${josa(all, '을/를')} 방에 놓았어요. 도면에서 끌어 옮기거나 회전할 수 있어요.`;
   turn.suggestions = [
@@ -877,10 +934,7 @@ function applyPlan(plan, turn) {
   if (remote) {
     app.selected = null;
     app.target = { type: 'room' };
-    if (plan.ask !== 'item' && !plan.recommendation && !plan.confirmation) {
-      app.draft = null;
-      app.queue = [];
-    }
+    app.view.preview = null;
     turn.roomId = s.roomId;
     turn.receipt.push({ label: '대상 공간', to: s.name });
   }
@@ -945,7 +999,7 @@ function applyPlan(plan, turn) {
   }
   if (c.draft) {
     const before = app.draft;
-    app.draft = ops.sanitizeItem(c.draft);
+    app.draft = updatedDraft(before, c.draft);
     app.target = { type: 'draft' };
     app.selected = null;
     if (plan.mode === 'new' || !before)
@@ -1043,6 +1097,7 @@ function finishTurn(turn, plan, meta) {
   } catch (e) {
     turn.text = e.message;
     turn.tone = 'error';
+    if (plan.action === 'place-all') retryPlacement(turn);
     if (plan.changes?.addSpace) {
       turn.surfaces = [];
       turn.suggestions = [];
@@ -1891,7 +1946,17 @@ function confirmFurnitureUse(turn) {
   finishTurn(push({ role: 'assistant', text: '' }), offerFurniture(text, types), { engine: 'app' });
 }
 
-export function runSuggestion(sug) {
+export function suggestionApplies(suggestion, turn) {
+  return (
+    !suggestion.itemId ||
+    (turn?.roomId === app.state.roomId &&
+      app.target.type === 'item' &&
+      app.target.id === suggestion.itemId &&
+      !!subject())
+  );
+}
+export function runSuggestion(sug, turn) {
+  if (!suggestionApplies(sug, turn)) return;
   if (sug.action === 'confirm-use') {
     const last = app.thread.at(-1);
     if (last?.suggestions?.includes(sug)) return confirmFurnitureUse(last);
@@ -1941,6 +2006,13 @@ export function chooseRecommendation(surfaceId, type) {
   });
 }
 
+function retryPlacement(turn) {
+  turn.suggestions = [
+    { label: '하나만 놓기', action: 'place', primary: true },
+    { label: '모두 다시 놓기', action: 'place-all' },
+  ];
+}
+
 export function placeDraft(label = '방에 놓기', action = 'place') {
   if (photoCaptionBusy() && app.draft?.id === app.busy.photoDraftId) return;
   push({ role: 'user', text: label, action: true });
@@ -1951,6 +2023,7 @@ export function placeDraft(label = '방에 놓기', action = 'place') {
   } catch (e) {
     turn.text = e.message;
     turn.tone = 'error';
+    if (action === 'place-all') retryPlacement(turn);
   }
   fixRoomTargets(turn);
   persist();
@@ -2172,7 +2245,7 @@ function editSubject(target, change, { live = false } = {}) {
   }
   const next = structuredClone(s);
   change(next);
-  app.draft = ops.sanitizeItem(next);
+  app.draft = updatedDraft(s, next);
   commit();
 }
 export function setItemDim(target, i, value, opts) {

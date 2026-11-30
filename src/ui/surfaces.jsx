@@ -722,9 +722,24 @@ function PlaceFoot({ target, item }) {
       </footer>
     );
   }
+  const lastReply = app.thread.findLast((turn) => turn.role === 'assistant');
+  const batchAvailable = lastReply?.suggestions.some((s) => s.action === 'place-all');
   return (
     <footer class="surface-foot">
-      <span class="foot-note">방 안의 점선이 놓일 자리예요</span>
+      <span class="foot-note">
+        {app.queue.length
+          ? `뒤에 초안 ${app.queue.length}개가 기다리고 있어요`
+          : '방 안의 점선이 놓일 자리예요'}
+      </span>
+      {!!app.queue.length && !batchAvailable && (
+        <button
+          class="btn"
+          disabled={store.photoCaptionBusy()}
+          onClick={() => store.placeDraft('남은 가구 한꺼번에 놓기', 'place-all')}
+        >
+          남은 가구 한꺼번에 놓기
+        </button>
+      )}
       <button
         class="btn primary"
         disabled={store.photoCaptionBusy()}
@@ -737,7 +752,7 @@ function PlaceFoot({ target, item }) {
   );
 }
 
-function FurnitureSize({ target }) {
+function FurnitureSize({ target, spec }) {
   const item = store.subject(target);
   if (!item) return <MissingSubject target={target} />;
   const t = TYPES[item.type],
@@ -760,11 +775,15 @@ function FurnitureSize({ target }) {
           return (
             <button
               key={p.label}
-              class={`size-card ${active ? 'is-active' : ''} ${preview?.index === i ? 'is-preview' : ''}`}
+              class={`size-card ${active ? 'is-active' : ''} ${preview?.surfaceId === spec.id && preview.index === i ? 'is-preview' : ''}`}
               aria-pressed={active}
-              onMouseEnter={() => store.setPreview({ target, dims: p.dims, index: i })}
+              onMouseEnter={() =>
+                store.setPreview({ surfaceId: spec.id, target, dims: p.dims, index: i })
+              }
               onMouseLeave={() => store.setPreview(null)}
-              onFocus={() => store.setPreview({ target, dims: p.dims, index: i })}
+              onFocus={() =>
+                store.setPreview({ surfaceId: spec.id, target, dims: p.dims, index: i })
+              }
               onBlur={() => store.setPreview(null)}
               onClick={() => store.setItemPreset(target, i)}
             >

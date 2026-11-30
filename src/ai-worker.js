@@ -208,7 +208,7 @@ room_type: ${typeList(ROOM_TYPES)}. space는 가려는 방 이름. “A 옆에 B
 seats: 소파 인원. size compact/standard/large, depth shallow/deep, height low/tall.
 color 가구: ${names(FURNITURE_COLORS).join(', ')}. wall 벽: ${names(WALL_COLORS).join(', ')}. floor 바닥: ${names(FLOOR_COLORS).join(', ')}.
 ui: room_size 치수, room_type 방 유형, finishes 마감, furniture_sizes 규격, furniture_dims 가구 치수, furniture_color 가구 색.
-앱이 숫자를 읽습니다. 새 가구나 치수 편집은 action none. place는 떠 있는 초안을 그대로 놓을 때만. 요청에 있는 속성만 고르세요. “두 명이 앉는 낮은 소파” → sofa, seats 2, height low. “따뜻한 벽, 짙은 원목 바닥” → 샌드, 월넛.
+앱이 숫자를 읽습니다. 새 가구나 치수 편집은 action none. place는 떠 있는 초안을 그대로 놓을 때만. 지금 요청에서 바꿀 속성만 고르세요. 유지할 치수나 색은 바꾸지 않습니다. “두 명이 앉는 낮은 소파” → sofa, seats 2, height low. “따뜻한 벽, 짙은 원목 바닥” → 샌드, 월넛.
 reply: ${compact ? '빈 문자열.' : '편집 요청은 빈 문자열. 질문에는 한국어 한 문장.'} 사진을 봤거나 치수를 쟀다고 말하지 마세요.
 공간: ${c.room || '방'}. 대상: ${c.target || '방'}.
 ${c.furniture?.length ? `놓인 종류: ${c.furniture.join(', ')}. ` : ''}${spaces.length ? `다른 방: ${spaces.join(', ')}. ` : ''}${c.photo || ''}
@@ -218,7 +218,11 @@ ${c.furniture?.length ? `놓인 종류: ${c.furniture.join(', ')}. ` : ''}${spac
     .slice(-2)
     .map((t) => t.content.slice(0, 160))
     .join(' / ')}
-요청: ${text}
+판단 예시:
+“침대는 지우지 마” → intent=chat, action=none, furniture=none.
+“방 천장을 270cm로” → intent=room, action=none, ui=room_size.
+“옷장 높이 170cm로” → intent=furniture, action=none, ui=furniture_dims.
+현재 요청: ${text}
 ${
   furniture
     ? [

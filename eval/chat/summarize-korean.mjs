@@ -1,6 +1,7 @@
-// Pass the eight per-model JSON files from korean-qa. Console output keeps the comparison reproducible.
+// Summarize JSON files from korean-qa by build and model.
 import { readFileSync } from 'node:fs';
 import { cases, seed } from './korean-cases.mjs';
+import { revision, revisionHoldout, revisionExplore } from './revision-cases.mjs';
 
 const ordered = (values) => values.slice().sort((a, b) => a - b);
 function pairs(values) {
@@ -12,15 +13,22 @@ function pairs(values) {
     p95: n ? sorted[Math.ceil(n * 0.95) - 1] : null,
   };
 }
-const fixtures = new Map([...cases.tuning, ...cases.holdout].map((c) => [c.id, seed(c.seed)]));
-const holdoutIds = new Set(cases.holdout.map((c) => c.id));
+const fixtures = new Map(
+  [...cases.tuning, ...cases.holdout, ...revision, ...revisionHoldout, ...revisionExplore].map(
+    (c) => [c.id, seed(c.seed)],
+  ),
+);
+const holdoutIds = new Set(
+  [...cases.holdout, ...revisionHoldout, ...revisionExplore].map((c) => c.id),
+);
 
 for (const file of process.argv.slice(2)) {
   const r = JSON.parse(readFileSync(file, 'utf8'));
   const rows = r.cases;
   const turns = rows.filter((c) => c.calls.length > 0);
+  const modelGraded = rows.filter((c) => c.raw && c.modelMatch);
   const countModel = (key) => {
-    const scored = rows.filter((c) => typeof c.modelMatch?.[key] === 'boolean');
+    const scored = modelGraded.filter((c) => typeof c.modelMatch[key] === 'boolean');
     return [scored.filter((c) => c.modelMatch[key]).length, scored.length];
   };
   const areaOrDims = rows.filter(
@@ -41,10 +49,10 @@ for (const file of process.argv.slice(2)) {
   const bedIn = (rooms, id) => rooms.flatMap((r) => r.items).find((i) => i.id === id);
   const matchesBedTarget = (c) => {
     if (!c.expected.bed) return true;
-    const seed = fixtures.get(c.id);
+    const initial = fixtures.get(c.id) || seed();
     const at = rows.indexOf(c);
     const prior =
-      at > 0 && rows[at - 1].id === c.id ? rows[at - 1].state : [seed, ...seed.otherRooms];
+      at > 0 && rows[at - 1].id === c.id ? rows[at - 1].state : [initial, ...initial.otherRooms];
     const id = c.expected.bed[0];
     const before = bedIn(prior, id);
     const after = bedIn(c.state, id);
@@ -76,6 +84,10 @@ for (const file of process.argv.slice(2)) {
       total: rows.length,
       passed: rows.filter((c) => c.passed).length,
       holdout: [holdout.filter((c) => c.passed).length, holdout.length],
+      rawAll: [
+        modelGraded.filter((c) => Object.values(c.modelMatch).every(Boolean)).length,
+        modelGraded.length,
+      ],
       rawIntent: countModel('intent'),
       rawFurniture: countModel('furniture'),
       rawAction: countModel('action'),
