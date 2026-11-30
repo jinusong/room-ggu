@@ -976,8 +976,8 @@ function changesSomething(plan, ctx, item) {
 }
 
 const NEGATED_ACTION =
-  /(?:삭제(?:하|는\s*건\s*하)?|회전하?|되돌리|돌리|지우|빼|없애|치우|비우|초기화하?|복제하?|배치하?|추가하?|이동하?|놓)\s*(?:지\s*말|지\s*마|지\s*않)|(?:삭제|회전|초기화|복제|배치|추가|이동)(?:은|는|을|를)?\s*하지\s*(?:말|마|않)/;
-function keepAction(text) {
+  /(?:삭제(?:하|는\s*건\s*하)?|회전하?|되돌리|돌리|지우|빼|없애|치우|비우|초기화하?|복제하?|배치하?|추가하?|이동하?|놓|막|닫|옮기|숨기|끄|만들|적용하?|반영하?)\s*(?:지\s*말|지\s*마|지\s*않)|(?:삭제|회전|초기화|복제|배치|추가|이동)(?:은|는|을|를)?\s*하지\s*(?:말|마|않)/;
+export function keepAction(text) {
   const match = NEGATED_ACTION.exec(text);
   if (!match) return null;
   const mixed =
