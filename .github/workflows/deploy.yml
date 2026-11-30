@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+env:
+  # 이 워크플로의 모델은 브라우저에서 실행된다. Linux용 Node CUDA 다운로드를 생략한다.
+  ONNXRUNTIME_NODE_INSTALL: skip
 permissions:
   contents: read
   pages: write

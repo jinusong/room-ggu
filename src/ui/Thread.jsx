@@ -268,16 +268,23 @@ export function Thread({ mobile }) {
       const keepPosition = !first && app.view.keepThreadPositionFor === latestId && latestId;
       app.view.keepThreadPositionFor = null;
       if (keepPosition) return;
+      if (first) {
+        const showLatest = () => el.scrollTo({ top: el.scrollHeight, behavior: 'auto' });
+        showLatest();
+        // 대화를 다시 펼치면 줄바꿈과 시트 폭이 이어서 계산된다.
+        let frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(showLatest);
+        });
+        return () => cancelAnimationFrame(frame);
+      }
       const users = el.querySelectorAll('.msg.user');
       const last = users[users.length - 1];
       const lastTurn = el.lastElementChild;
       // 새 질문을 화면 위쪽에 두고 답과 도구가 그 아래로 펼쳐지게 한다.
       const top =
-        !first && last && last.nextElementSibling === lastTurn
-          ? last.offsetTop - 12
-          : el.scrollHeight;
+        last && last.nextElementSibling === lastTurn ? last.offsetTop - 12 : el.scrollHeight;
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      el.scrollTo({ top, behavior: first || reduced ? 'auto' : 'smooth' });
+      el.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
     }
   }, [latestId]);
   useEffect(() => {

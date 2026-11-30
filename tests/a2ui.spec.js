@@ -205,6 +205,35 @@ test('카드에서 방에 돌아간 뒤 대화를 다시 펼치면 최신 위치
   await expect(thread.getByText(/^작업 서재:/).last()).toBeInViewport();
 });
 
+test('900px에서 대화를 여러 번 다시 열어도 마지막 방 이동 기록이 보인다', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 830 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await start(page);
+  const { id, room } = await page.evaluate(() => {
+    const { app, store } = window.__roomggu;
+    const room = app.state.roomId;
+    store.openTool('room-size');
+    const id = 'tool-' + app.thread.at(-1).surfaces[0].id;
+    store.addSpace('bedroom');
+    for (let i = 0; i < 7; i++) store.openTool('help');
+    return { id, room };
+  });
+  const picker = page.getByRole('combobox', { name: '선택한 방' });
+  const other = await picker.inputValue();
+  const card = page.locator(`[data-a2ui-surface="${id}"]`);
+  for (let i = 0; i < 3; i++) {
+    if (i) await picker.selectOption(other);
+    const folded = page.locator(`button[data-a2ui-surface="${id}"]`);
+    if (await folded.count()) await folded.click();
+    await card.getByRole('button', { name: '이 공간으로 이동' }).press('Enter');
+    await expect(picker).toHaveValue(room);
+    await page.getByRole('button', { name: '대화 접기', exact: true }).click();
+    await page.getByRole('button', { name: '대화 펼치기', exact: true }).click();
+    const latest = page.getByRole('log', { name: '상담 대화' }).locator(':scope > :last-child');
+    await expect(latest).toBeInViewport();
+  }
+});
+
 test('다른 방에 놓은 초안의 이전 카드를 새로고침 뒤에도 배치한 방에서 연다', async ({ page }) => {
   const { state, picker } = await twoRooms(page);
   await page.evaluate(() => window.__roomggu.store.createDraft('chair'));
