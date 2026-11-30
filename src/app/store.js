@@ -2548,10 +2548,11 @@ export function toggle(key) {
   app.state[key] = !app.state[key];
   commit();
 }
-// 3D를 켜면 집 전체부터 보여 준다. 평면도 위에 떠 있던 가구 막대, 문 막대, 방 추가 미리보기는 닫는다.
+// 3D를 켜면 집 전체부터 보여 준다. 공간이 하나뿐이면 집 전체와 같으므로 바로 그 방을 편집한다.
+// 평면도 위에 떠 있던 가구 막대, 문 막대, 방 추가 미리보기는 닫는다.
 export function setThree(on) {
   app.view.three = on;
-  app.view.threeRoom = false;
+  app.view.threeRoom = on && spaces(app.state).length === 1;
   if (on) {
     app.selected = null;
     app.view.door = null;

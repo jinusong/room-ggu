@@ -131,8 +131,18 @@ export function WindowControls() {
         '',
     );
   };
+  // 가구처럼 막대의 휴지통이나 Delete 키로 창문을 뺀다. 실행 취소로 되돌릴 수 있다.
+  const remove = (w) => {
+    finish(true);
+    select(null);
+    setError(store.removeWindow(w.id) || '');
+  };
   const key = (e, w, mode) => {
     if (isComposingKey(e)) return;
+    if (mode === 'move' && (e.key === 'Delete' || e.key === 'Backspace')) {
+      e.preventDefault();
+      return remove(w);
+    }
     const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[
       e.key
     ];
@@ -217,6 +227,14 @@ export function WindowControls() {
                   onClick={() => store.openTool('windows')}
                 >
                   <Icon name="ruler" size={16} />
+                </button>
+                <button
+                  class="icon-btn"
+                  aria-label="창문 삭제"
+                  data-window-remove
+                  onClick={() => remove(w)}
+                >
+                  <Icon name="trash-2" size={16} />
                 </button>
                 <button class="icon-btn" aria-label="창문 선택 닫기" onClick={() => select(null)}>
                   <Icon name="x" size={16} />

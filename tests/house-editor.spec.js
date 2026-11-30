@@ -955,9 +955,19 @@ test('3D에서 이 방을 고르면 가구를 끌어 옮기고 되돌리며 창�
   await page.goto('/?model=off');
   await page.waitForFunction(() => window.__roomggu?.ready());
   await page.evaluate(() => window.__roomggu.store.addWindow('back'));
+  // 공간이 하나면 3D를 켜자마자 그 방을 편집하고, 선택 칸에 집 전체가 없다.
   await page.locator('[data-view="3d"]').click();
-  await page.locator('[data-three-scope="room"]').click();
-  await expect(page.locator('[data-three-scope="room"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-three-pick] option[value="house"]')).toHaveCount(0);
+  await page.locator('[data-view="2d"]').click();
+  const before0 = await read(page);
+  await page.evaluate(() => window.__roomggu.store.addSpace('bathroom', { side: 'right' }));
+  await page.evaluate(
+    (id) => window.__roomggu.store.switchSpace(id),
+    (await read(page)).roomOrder[0],
+  );
+  await page.locator('[data-view="3d"]').click();
+  await expect(page.locator('[data-three-pick]')).toHaveValue('house');
+  await page.locator('[data-three-pick]').selectOption(before0.roomOrder[0]);
   await page.waitForTimeout(800);
   const before = await read(page);
   const bed = before.items.find((item) => item.type === 'bed');
@@ -979,8 +989,13 @@ test('3D에서 이 방을 고르면 가구를 끌어 옮기고 되돌리며 창�
   });
   await page.locator('[data-window-pane]').first().focus();
   await expect(page.locator('[data-window-handle]')).toHaveCount(4);
+  // 창문도 막대의 휴지통으로 빼고 실행 취소로 되돌린다.
+  await page.locator('[data-window-remove]').click();
+  expect((await read(page)).room.windows).toHaveLength(0);
+  await page.locator('#undo').click();
+  expect((await read(page)).room.windows).toHaveLength(1);
   // 집 전체로 돌아가면 둘러보기만 하고 가구 막대와 창문 손잡이를 숨긴다.
-  await page.locator('[data-three-scope="house"]').click();
+  await page.locator('[data-three-pick]').selectOption('house');
   await expect(page.locator('[data-window-pane]')).toHaveCount(0);
   await expect(page.locator('.object-bar')).toHaveCount(0);
   expect(errors).toEqual([]);

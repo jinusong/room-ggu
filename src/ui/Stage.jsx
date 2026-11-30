@@ -1092,22 +1092,29 @@ export function Stage({ mobile, sheetRef }) {
       {editable && <WindowControls />}
       <div class="stage-top">
         {three ? (
-          <div class="segmented on-stage" role="group" aria-label="3D 보기 범위">
-            {[
-              [false, '집 전체', '집 전체를 돌려 봐요'],
-              [true, '이 방', `${app.state.name}만 띄워 가구를 끌어 옮겨요`],
-            ].map(([on, label, title]) => (
-              <button
-                key={label}
-                data-three-scope={on ? 'room' : 'house'}
-                class={threeRoom === on ? 'is-active' : ''}
-                aria-pressed={threeRoom === on}
-                title={title}
-                onClick={() => store.setThreeRoom(on)}
+          // 2D의 방 선택 칸과 같은 모양이다. 집 전체는 둘러보기, 방을 고르면 그 방만 띄워 편집한다.
+          <div class="floorplan-controls" role="group" aria-label="3D로 볼 공간">
+            <label class="floorplan-room-picker">
+              <Icon name={threeRoom ? ROOM_TYPES[app.state.room.type].icon : 'house'} size={16} />
+              <select
+                aria-label="3D로 볼 공간"
+                data-three-pick
+                value={threeRoom ? app.state.roomId : 'house'}
+                onChange={(event) => {
+                  const id = event.currentTarget.value;
+                  if (id === 'house') return store.setThreeRoom(false);
+                  store.switchSpace(id);
+                  store.setThreeRoom(true);
+                }}
               >
-                {label}
-              </button>
-            ))}
+                {spaces(app.state).length > 1 && <option value="house">집 전체</option>}
+                {spaces(app.state).map((room) => (
+                  <option key={room.roomId} value={room.roomId}>
+                    {room.name}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         ) : (
           <FloorplanControls addTrigger={addTrigger} />
