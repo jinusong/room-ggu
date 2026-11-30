@@ -162,6 +162,13 @@ export class HouseScene extends PlanScene {
     ])
       this.canvas.addEventListener(event, fn);
   }
+  cancelDrag() {
+    if (!this.drag) return false;
+    const { pointerId } = this.drag;
+    this.up({ type: 'pointercancel', pointerId });
+    if (this.canvas.hasPointerCapture(pointerId)) this.canvas.releasePointerCapture(pointerId);
+    return true;
+  }
   draw() {
     const W = this.host.clientWidth,
       H = this.host.clientHeight;

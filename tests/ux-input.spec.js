@@ -195,6 +195,96 @@ test('숫자 입력의 조합 중 방향키는 치수를 바꾸지 않는다', a
   await expect(input).toHaveValue(before);
 });
 
+test('치수 입력을 훑어보거나 무효한 값을 쓰면 다시 실행을 보존한다', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const { store } = window.__roomggu;
+    store.openTool('room-size');
+    store.setRoomDim('w', 5);
+    store.undo();
+  });
+  const redo = page.getByRole('button', { name: '다시 실행', exact: true });
+  const input = page.getByLabel('방 가로', { exact: true });
+  await expect(redo).toBeEnabled();
+  await input.focus();
+  await expect(redo).toBeEnabled();
+  await input.fill('99');
+  await input.blur();
+  await expect(redo).toBeEnabled();
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await redo.click();
+  await expect(input).toHaveValue('5');
+});
+
+test('치수를 타이핑할 때 유효한 값만 한 번의 실행 취소로 기록한다', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => window.__roomggu.store.openTool('room-size'));
+  const input = page.getByLabel('방 가로', { exact: true });
+  const undo = page.getByRole('button', { name: '실행 취소', exact: true });
+  await input.focus();
+  await expect(undo).toBeDisabled();
+  await input.fill('5');
+  await input.fill('5.2');
+  await input.blur();
+  await expect(input).toHaveValue('5.2');
+  await undo.click();
+  await expect(input).toHaveValue('4');
+  await expect(undo).toBeDisabled();
+});
+
+test('10m를 입력하는 중간의 1m 미리보기는 가구 위치를 바꾸지 않는다', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => window.__roomggu.store.openTool('room-size'));
+  const positions = () =>
+    page.evaluate(() => window.__roomggu.app.state.items.map((item) => [item.x, item.z]));
+  const before = await positions();
+  const input = page.getByLabel('방 가로', { exact: true });
+  await input.fill('1');
+  expect(await positions()).not.toEqual(before);
+  await input.fill('10');
+  await input.blur();
+  await expect(input).toHaveValue('10');
+  expect(await positions()).toEqual(before);
+  await page.getByRole('button', { name: '실행 취소', exact: true }).click();
+  await expect(input).toHaveValue('4');
+  expect(await positions()).toEqual(before);
+});
+
+test('벽보다 좁은 방 치수는 입력란에서도 거절 이유를 알린다', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const { app, store } = window.__roomggu;
+    store.addWindow('back');
+    store.setWindow(app.state.room.windows[0].id, { width: 3, offset: 0.2 });
+    store.openTool('room-size');
+  });
+  const input = page.getByLabel('방 가로', { exact: true });
+  await input.fill('2');
+  await input.blur();
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  const error = await input.getAttribute('aria-describedby');
+  await expect(page.locator(`[id="${error}"]`)).toContainText(/창문.*벽/);
+  expect(await page.evaluate(() => window.__roomggu.app.state.room.w)).toBe(4);
+  await input.fill('5');
+  await input.blur();
+  await expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  expect(await page.evaluate(() => window.__roomggu.app.state.room.w)).toBe(5);
+});
+
+test('내 공간 카드에서 바꾼 이름도 실행 취소와 다시 실행에 남는다', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => window.__roomggu.store.openTool('spaces'));
+  const name = page.getByLabel('공간 이름');
+  const before = await name.inputValue();
+  await name.fill('작업 공간');
+  await name.blur();
+  await expect(name).toHaveValue('작업 공간');
+  await page.getByRole('button', { name: '실행 취소', exact: true }).click();
+  await expect(name).toHaveValue(before);
+  await page.getByRole('button', { name: '다시 실행', exact: true }).click();
+  await expect(name).toHaveValue('작업 공간');
+});
+
 test('모바일 대화 손잡이는 Enter·Space로 조절한다', async ({ page }) => {
   await start(page, { width: 390, height: 844 });
   const handle = page.locator('.sheet-handle');

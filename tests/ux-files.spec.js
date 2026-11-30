@@ -254,6 +254,47 @@ test('방 이름이 바뀐 뒤 도착한 상담은 초안을 덮어쓰지 않는
   expect(await get(page)).toMatchObject({ name: '새 이름', draft: null, busy: null });
 });
 
+for (const [task, request] of [
+  ['interpret', '새 침대 가로 180cm로 만들어줘'],
+  ['design', '100평 집 전체를 재팬디로 꾸며줘'],
+])
+  test(`${task} 응답 전에 새로고침하면 보낸 요청과 중단 안내가 남는다`, async ({ page }) => {
+    await start(page, { worker: true });
+    const before = await page.evaluate(() => window.__saved());
+    await page.evaluate(() => {
+      const { app } = window.__roomggu;
+      app.ai.text = 'ready';
+      app.ai.model = 'gemma3-1b-it-q4f16_1-MLC';
+    });
+    const chat = page.locator('#chat-input');
+    await chat.fill(request);
+    await chat.press('Enter');
+    await page.waitForFunction((wanted) => window.__jobs.some((job) => job.task === wanted), task);
+    await page.reload();
+    await page.waitForFunction(() => window.__roomggu?.ready());
+    await expect(page.locator('.msg.user').last()).toContainText(request);
+    await expect(page.locator('.msg.assistant').last()).toContainText('상담이 중간에 멈췄어요');
+    expect(await get(page)).toMatchObject({ draft: null, busy: null });
+    expect(await page.evaluate(() => window.__roomggu.app.state)).toEqual(before);
+  });
+
+test('이전 저장본의 빈 상담 답변도 중단 안내로 읽는다', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'room-ggu-thread-v1',
+      JSON.stringify({
+        turns: [
+          { id: 'before', role: 'user', text: '침대 하나 만들어줘' },
+          { id: 'empty', role: 'assistant', text: '', surfaces: [] },
+        ],
+      }),
+    );
+  });
+  await start(page);
+  await expect(page.locator('.msg.user').last()).toContainText('침대 하나 만들어줘');
+  await expect(page.locator('.msg.assistant').last()).toContainText('상담이 중간에 멈췄어요');
+});
+
 for (const [label, size, text, error] of [
   ['손상', 1, '{', 'JSON 형식'],
   ['빈 파일', 0, '', 'JSON 형식'],

@@ -69,8 +69,9 @@ export function Stepper({
   const parse = (t) => parseStepperValue(t, min, max);
   const bump = (dir) => {
     const n = Math.min(max, Math.max(min, Math.round((value + dir * step) * 100) / 100));
-    setError('');
-    onCommit(n);
+    const message = onCommit(n) || '';
+    setError(message);
+    if (!message) setText(fmt(n));
   };
   return (
     <div class={`stepper ${error ? 'has-error' : ''}`}>
@@ -98,11 +99,8 @@ export function Stepper({
             onInput={(e) => {
               setText(e.currentTarget.value);
               const n = parse(e.currentTarget.value);
-              // 치는 도중에는 틀렸다고 알리지 않는다. 맞는 값이 되면 안내를 바로 지우고 반영한다.
-              if (n !== null) {
-                setError('');
-                onLive(n);
-              }
+              // 숫자 자체는 입력을 마쳤을 때 검사하고, 도면에서 거절된 이유는 바로 알린다.
+              setError(n === null ? '' : onLive(n) || '');
             }}
             onKeyDown={(e) => {
               if (isComposingKey(e)) return;
@@ -121,7 +119,7 @@ export function Stepper({
               const raw = e.currentTarget.value.trim(),
                 n = parse(raw);
               // 입력을 마쳤을 때 범위를 벗어났으면 쓴 글을 남기고 이유를 알린다. 값은 바꾸지 않는다.
-              if (n === null && raw) setError(`${min}~${max}${unit}`);
+              if (n === null && raw) setError(`${min}~${max}${unit} 범위로 입력해 주세요.`);
               else if (n === null) {
                 setError('');
                 setText(fmt(value));
@@ -144,7 +142,7 @@ export function Stepper({
         <span class="stepper-source">
           {error ? (
             <em id={errorId} class="field-error" role="alert">
-              {error} 범위로 입력해 주세요. 지금 값 {fmt(value)}
+              {error} 지금 값 {fmt(value)}
               {unit}
             </em>
           ) : (
