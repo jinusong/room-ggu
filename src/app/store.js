@@ -142,6 +142,8 @@ export const app = {
     doorList: false,
     roomEditor: false,
     addSide: null,
+    // 집 전체를 3D로 둘러보는 중인지. 편집은 평면도에서 하므로 저장하지 않는다.
+    three: false,
     ghostRoom: null,
     // 위쪽 모델 아일랜드를 펼쳐 둘지. 처음 내려받을 때와 실패했을 때만 저절로 펼친다.
     downloadOpen: false,
@@ -154,7 +156,7 @@ export const app = {
   },
   history: [],
   future: [],
-  scenes: { house: null, tags: null },
+  scenes: { house: null, three: null, tags: null },
   rev: 0,
   readError,
 };
@@ -2543,6 +2545,17 @@ function revealConversation() {
 export function toggle(key) {
   app.state[key] = !app.state[key];
   commit();
+}
+// 3D는 보기 전용이다. 켜면 평면도 위에 떠 있던 가구 막대, 문 막대, 방 추가 미리보기를 닫는다.
+export function setThree(on) {
+  app.view.three = on;
+  if (on) {
+    app.selected = null;
+    app.view.door = null;
+    app.view.avatarBar = false;
+    if (app.view.addSide) pickAddSide(null);
+  }
+  emit();
 }
 export function setSheet(sheet) {
   app.view.sheet = sheet;

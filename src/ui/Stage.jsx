@@ -49,6 +49,26 @@ function syncScene() {
   scene.draw();
 }
 
+// 3D는 켜져 있을 때만 다시 그린다. 공간, 가구, 아바타가 바뀐 부분만 새로 만든다.
+let last3d = {};
+function syncThree(force = false) {
+  const sc = app.scenes.three,
+    s = app.state;
+  if (!sc || !app.view.three) return;
+  const list = spaces(s),
+    room = JSON.stringify([list.map((r) => [r.roomId, r.name, r.room]), s.floorplan, s.dimensions]),
+    items = JSON.stringify(list.map((r) => r.items)),
+    avatar = JSON.stringify(s.avatar);
+  if (force || room !== last3d.room) sc.renderRoom();
+  if (force || room !== last3d.room || items !== last3d.items) sc.sync();
+  if (force || room !== last3d.room || items !== last3d.items || avatar !== last3d.avatar)
+    sc.setAvatar();
+  if (force || s.grid !== last3d.grid) sc.setGridVisibility();
+  if (force || (room !== last3d.room && !sc.userMoved)) sc.home();
+  last3d = { room, items, avatar, grid: s.grid };
+}
+let lastInsets = null;
+
 function MoreMenu({ mobile }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -619,6 +639,7 @@ function RoomTags() {
 
 export function Stage({ mobile, sheetRef }) {
   const hostHouse = useRef(null),
+    host3d = useRef(null),
     stageRef = useRef(null),
     barRef = useRef(null),
     tagsRef = useRef(null),
@@ -828,6 +849,7 @@ export function Stage({ mobile, sheetRef }) {
     const unsub = store.subscribe((kind) => {
       if (kind === 'move') return place();
       syncScene();
+      syncThree();
       requestAnimationFrame(place);
     });
     const applyInsets = () => {
@@ -850,7 +872,9 @@ export function Stage({ mobile, sheetRef }) {
         '--controls-bottom',
         `${isMobile ? sheetBottom : 0}px`,
       );
+      lastInsets = insets;
       app.scenes.house?.setInsets(insets);
+      app.scenes.three?.setInsets(insets);
       place();
     };
     const ro = new ResizeObserver(applyInsets);
@@ -864,8 +888,42 @@ export function Stage({ mobile, sheetRef }) {
       window.removeEventListener('resize', applyInsets);
       app.scenes.house?.dispose();
       app.scenes.house = null;
+      app.scenes.three?.dispose();
+      app.scenes.three = null;
     };
   }, []);
+  // 3D 장면은 처음 켤 때 불러온다. 평면도만 쓰는 사람은 three.js를 받지 않는다.
+  const three = app.view.three;
+  useEffect(() => {
+    if (!three) return;
+    if (app.scenes.three) {
+      syncThree(true);
+      return;
+    }
+    let gone = false;
+    import('../scene.js')
+      .then(({ RoomScene }) => {
+        if (gone || app.scenes.three || !app.view.three) return;
+        app.scenes.three = new RoomScene(host3d.current, app.state, {
+          // 3D에서는 방을 눌러 고르기만 한다. 두 번 누르면 평면도로 돌아가 그 방을 편집한다.
+          selectSpace: store.switchSpace,
+          editSpace: (id) => {
+            store.setThree(false);
+            store.editSpace(id);
+          },
+        });
+        if (lastInsets) app.scenes.three.setInsets(lastInsets);
+        syncThree(true);
+      })
+      .catch((e) => {
+        console.warn('3D unavailable:', e?.message);
+        store.setThree(false);
+        store.toast('이 기기에서 3D를 준비하지 못해 평면도로 돌아왔어요.');
+      });
+    return () => {
+      gone = true;
+    };
+  }, [three]);
   useEffect(() => {
     app.scenes.house?.draw();
     requestAnimationFrame(place);
@@ -911,22 +969,40 @@ export function Stage({ mobile, sheetRef }) {
   );
   return (
     <main class="stage" ref={stageRef} aria-label="집 전체 평면도 편집기">
-      <div id="viewport-house" class="viewport" ref={hostHouse} />
-      <div class="stage-tags" ref={tagsRef}>
+      <div id="viewport-house" class="viewport" ref={hostHouse} hidden={three} />
+      <div id="viewport-3d" class="viewport" ref={host3d} hidden={!three} />
+      <div class="stage-tags" ref={tagsRef} hidden={three}>
         <RoomTags />
         <AddHandles trigger={addTrigger} />
         <DoorBar />
         <AvatarTag />
       </div>
-      <WindowControls />
+      {!three && <WindowControls />}
       <div class="stage-top">
-        <FloorplanControls addTrigger={addTrigger} />
+        {three ? <span /> : <FloorplanControls addTrigger={addTrigger} />}
         <div class="stage-tools">
           {!mobile && history}
+          <div class="segmented on-stage" role="group" aria-label="보기 방식">
+            {[
+              [false, '2D', '위에서 본 평면도, 여기서 편집해요'],
+              [true, '3D', '돌려 보는 입체 모형'],
+            ].map(([on, label, title]) => (
+              <button
+                key={label}
+                data-view={label.toLowerCase()}
+                class={three === on ? 'is-active' : ''}
+                aria-pressed={three === on}
+                title={title}
+                onClick={() => store.setThree(on)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <MoreMenu mobile={mobile} />
         </div>
       </div>
-      {problemItems && (
+      {!three && problemItems && (
         <div class="stage-warning" id="warning">
           <Icon name="triangle-alert" size={16} />
           <span role="status">
@@ -956,9 +1032,17 @@ export function Stage({ mobile, sheetRef }) {
           </button>
         </div>
       )}
-      <ObjectBar barRef={barRef} />
+      {!three && <ObjectBar barRef={barRef} />}
       <div class="stage-bottom">
-        {mobile ? history : <span class="stage-hint">방 바닥이나 가구를 끌어 옮기세요.</span>}
+        {mobile ? (
+          history
+        ) : (
+          <span class="stage-hint">
+            {three
+              ? '끌어서 돌려 보세요. 옮기고 고치는 건 2D에서 해요.'
+              : '방 바닥이나 가구를 끌어 옮기세요.'}
+          </span>
+        )}
         <div class="tool-group">
           <button
             class={`icon-btn on-stage ${avatarOn ? 'is-on' : ''}`}
@@ -1014,10 +1098,28 @@ export function Stage({ mobile, sheetRef }) {
             id="home"
             aria-label="집 전체를 화면에 맞추기"
             title="집 전체를 화면에 맞추기"
-            onClick={() => app.scenes.house?.draw()}
+            onClick={() => (three ? app.scenes.three?.home() : app.scenes.house?.draw())}
           >
             <Icon name="maximize-2" />
           </button>
+          {three && (
+            <>
+              <button
+                class="icon-btn on-stage zoom-btn"
+                aria-label="확대"
+                onClick={() => app.scenes.three?.zoom(0.85)}
+              >
+                <Icon name="plus" />
+              </button>
+              <button
+                class="icon-btn on-stage zoom-btn"
+                aria-label="축소"
+                onClick={() => app.scenes.three?.zoom(1.18)}
+              >
+                <Icon name="minus" />
+              </button>
+            </>
+          )}
         </div>
       </div>
     </main>
