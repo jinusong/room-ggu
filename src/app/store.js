@@ -14,17 +14,29 @@ import { DESKTOP_WIDTH } from '../ui-input.js';
 import { runAI, stopAI, interruptAI, onAIStatus, imageData } from '../ai.js';
 import * as ops from './ops.js';
 import { purposeGroups } from './purpose.js';
-import { offerFurniture, purposeDraft, planTurn, unsupportedSpacePlan } from './planner.js';
+import {
+  keepAction,
+  offerFurniture,
+  purposeDraft,
+  planTurn,
+  unsupportedSpacePlan,
+} from './planner.js';
 import {
   appliedSize,
   followupSize,
   namedEdit,
   photoCaption,
   requestedText,
+  roomNameSpan,
 } from './consult-context.js';
 import { furnitureMentions } from '../estimator.js';
 import { planFromModel } from './interpret.js';
-import { parseRoomDimensions, spaceFollowup, spaceTypeAnswer } from '../room-consult.js';
+import {
+  parseRoomDimensions,
+  roomMentions,
+  spaceFollowup,
+  spaceTypeAnswer,
+} from '../room-consult.js';
 import { photoCandidates, PHOTO_CONFIDENT } from './photo.js';
 import { josa, dimsText } from './text.js';
 import { parseComparisonCommand, avatarLayout, poseAccepts, standAt } from '../avatar.js';
@@ -1303,6 +1315,7 @@ function respondToSpaceFollowup(answer, last, turn, history, extra) {
 }
 
 async function respondToText(text, turn, history, extra = [], spaceContext = {}) {
+  const keep = keepAction(text);
   if (
     app.design &&
     /^(?:이대로\s*)?(?:초안\s*|집\s*전체\s*)?(?:적용|반영)(?:해\s*줘|해줘|해|하자|할게|해요)?[.!]?$/u.test(
@@ -1321,6 +1334,7 @@ async function respondToText(text, turn, history, extra = [], spaceContext = {})
     return;
   }
   if (
+    !keep &&
     /창문|창호/.test(text) &&
     !/(?:창문|창호)\s*(?:바로\s*)?(?:옆|앞|아래|밑|맞은편|근처)/.test(text)
   ) {
@@ -1334,9 +1348,9 @@ async function respondToText(text, turn, history, extra = [], spaceContext = {})
     );
     return;
   }
-  const design = designRequest(text);
+  const design = !keep && designRequest(text);
   if (design) return respondToDesign(design, turn);
-  const comparison = parseComparisonCommand(text, { avatarOn: !!avatarLayout(app.state) });
+  const comparison = !keep && parseComparisonCommand(text, { avatarOn: !!avatarLayout(app.state) });
   if (comparison) {
     let reply;
     try {
@@ -1408,7 +1422,7 @@ async function respondToText(text, turn, history, extra = [], spaceContext = {})
   );
   const followup = followupSize(text, ctx, named?.room ? null : measurements.get(previous));
   text = followup.text;
-  ctx.guard = named?.guard || followup.guard;
+  ctx.guard = keep || named?.guard || followup.guard;
   const wrap = (plan) =>
     withPhoto(
       {
@@ -1852,16 +1866,38 @@ export function moveSpace(id, x, z, opts = {}) {
   }
 }
 // 대화로 받은 문 명령. 대상 문이 하나로 정해질 때만 바로 바꾸고, 아니면 집 전체 2D와 문 목록을 열어 고르게 한다.
-function doorCommand({ action, width }) {
+function doorCommand({ action, width, roomHint }) {
   app.view.doorList = true;
-  const all = connections(spaces(app.state), app.state.floorplan),
-    wanted = all.filter((l) => (action === 'open' ? l.closed : !l.closed)),
-    here = wanted.filter((l) => l.ids.includes(app.state.roomId)),
-    target = here.length === 1 ? here[0] : wanted.length === 1 ? wanted[0] : null;
+  const rooms = spaces(app.state);
+  const all = connections(rooms, app.state.floorplan);
   if (!all.length)
     return '아직 벽이 맞닿은 공간이 없어 문이 없어요. 집 전체에서 공간을 붙이면 그 사이에 문이 생겨요.';
+  let scope = all;
+  if (roomHint) {
+    const between = /사이(?:의|에)?\s*$/.test(roomHint);
+    const compact = (name) => name.replace(/\s+/g, '');
+    const hint = compact(roomHint).replace(/(?:의|에있는)$/u, '');
+    const names = rooms.filter((room) =>
+      between ? roomNameSpan(roomHint, room.name) : compact(room.name) === hint,
+    );
+    const kinds = new Set(
+      roomMentions(roomHint)
+        .filter((m) => m.role !== 'neg' && (between || compact(m.name) === hint))
+        .map((m) => m.type),
+    );
+    const matches = names.length ? names : rooms.filter((room) => kinds.has(room.room.type));
+    if (matches.length !== (between ? 2 : 1))
+      return '어느 방의 문인가요? 방 이름을 알려 주거나 아래 문 목록에서 골라 주세요.';
+    scope = all.filter((link) => matches.every((room) => link.ids.includes(room.roomId)));
+    if (!scope.length) return '말씀하신 곳에 연결 문이 없어요. 아래 문 목록에서 확인해 주세요.';
+  }
+  const wanted = scope.filter((link) => (action === 'open' ? link.closed : !link.closed));
+  const here = roomHint ? [] : wanted.filter((link) => link.ids.includes(app.state.roomId));
+  const target = here.length === 1 ? here[0] : wanted.length === 1 ? wanted[0] : null;
   if (!target || action === 'show' || (action === 'width' && !width)) {
-    if (action === 'open' && !wanted.length) return '막아 둔 문이 없어요. 문은 모두 열려 있어요.';
+    if (action === 'open' && !wanted.length) return '막아 둔 문이 없어요.';
+    if (!wanted.length && action !== 'show')
+      return '선택할 열린 문이 없어요. 아래 문 목록에서 확인해 주세요.';
     return target || action === 'show'
       ? '집 전체 2D를 열었어요. 문을 끌어 옮기고, 눌러서 폭과 여는 방향을 바꿀 수 있어요. 아래 문 목록에서 숫자로도 맞출 수 있어요.'
       : '문이 여러 개라 어느 문인지 알 수 없었어요. 집 전체 2D에서 문을 누르거나 아래 문 목록에서 골라 주세요.';
@@ -1876,7 +1912,6 @@ function doorCommand({ action, width }) {
           : { closed: action === 'close' };
   comparisonEdit((s) => ops.setDoor(s, a, b, patch));
   app.view.door = null;
-  show();
   if (action === 'width') return `${name}의 폭을 ${width}cm로 바꿨어요.`;
   if (action === 'flip') return `${name}이 반대쪽으로 열리게 바꿨어요.`;
   if (action === 'close')

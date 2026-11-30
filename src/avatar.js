@@ -387,6 +387,11 @@ export function parseComparisonCommand(text, { avatarOn = false } = {}) {
   );
   if (door) {
     const word = door[1].replace(/\s/g, ''),
+      roomHint = text
+        .slice(0, door.index + door[0].indexOf('문'))
+        .split(/[!?.,\n]/)
+        .at(-1)
+        .trim(),
       size = text.match(/(\d+(?:\.\d+)?)\s*(cm|센티(?:미터)?|m(?![a-z])|미터)?/i);
     const action = /폭|너비/.test(word)
       ? 'width'
@@ -400,6 +405,9 @@ export function parseComparisonCommand(text, { avatarOn = false } = {}) {
     return {
       kind: 'door',
       action,
+      ...(/^(?:(?:이|그|저|연결|방|내\s*방|현재\s*방|이\s*방))?$/u.test(roomHint)
+        ? {}
+        : { roomHint }),
       ...(action === 'width' && size
         ? { width: Number(size[1]) * (/^(m|미터)$/i.test(size[2] || '') ? 100 : 1) }
         : {}),
