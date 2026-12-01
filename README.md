@@ -2,7 +2,7 @@
 
 **행복주택에 혼자 입주할 사람이 자기 침대와 책상을 가져갈지 미리 살펴보는 가구 배치 앱.**
 
-첫 화면에서 LH 행복주택 모집공고를 이름이나 지역으로 찾으세요. 공고 상태와 게시일·마감일은 LH청약플러스의 공식 목록에서 가져옵니다. 배포할 때 목록을 갱신하며, 화면에는 확인 시각을 한국시간으로 표시합니다. [LH 공식 목록](https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026&srchUppAisTpCd=06&srchAisTpCd=10&srchY=Y)
+첫 화면에서 LH 행복주택 모집공고를 이름이나 지역으로 찾으세요. 공고 상태와 게시일·마감일은 LH청약플러스의 공식 목록에서 가져옵니다. 매일 오전 7시 17분(한국시간)과 새 버전 배포 때 LH에서 목록을 가져옵니다. 화면에는 마지막으로 확인한 시각이 표시됩니다. [LH 공식 목록](https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026&srchUppAisTpCd=06&srchAisTpCd=10&srchY=Y)
 
 배치 도면을 준비한 과천지식정보타운 S12블록의 16A·26A 중 하나를 골라 가구의 가로와 깊이를 cm로 입력하세요. 가구를 놓고 돌리면 양옆에 몇 cm가 남는지 볼 수 있어요. 휴대폰에서는 하단의 **가구 추가**를 누르세요. 앱은 주택형마다 배치를 이 브라우저에 저장합니다. 벽 두께와 설비 위치는 도면을 보고 추정한 값입니다. [공고 목록 열기](https://jinusong.github.io/room-ggu/) · [교수님 시연 흐름](docs/product-plan.md)
 

@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # 22:17 UTC는 한국시간으로 다음 날 오전 7시 17분이다.
+    - cron: '17 22 * * *'
 env:
   # 이 워크플로의 모델은 브라우저에서 실행된다. Linux용 Node CUDA 다운로드를 생략한다.
   ONNXRUNTIME_NODE_INSTALL: skip
@@ -12,7 +15,7 @@ permissions:
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 jobs:
   # 단위 테스트와 빌드가 통과하면 바로 배포한다. 브라우저 테스트는 e2e 작업에서 따로 돌고 배포를 기다리게 하지 않는다.
   build:
@@ -46,6 +49,7 @@ jobs:
           reporting_interval: 10000
   # 배포와 함께 시작한다. 실패하면 이 작업만 실패로 표시되고 이미 배포한 사이트는 그대로다.
   e2e:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
