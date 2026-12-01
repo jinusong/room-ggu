@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { TYPES } from '../catalog.js';
 import { planGeometry } from '../app/housing-plans.js';
-import { housingRoom, placementIssue } from '../app/housing-layout.js';
+import { horizontalClearances, housingRoom, placementIssue } from '../app/housing-layout.js';
 
 function Box({ box, ...props }) {
   return <rect x={box.x} y={box.y} width={box.w} height={box.d} {...props} />;
 }
 
-function Structure({ plan }) {
+function Structure({ plan, zoomed, furnished }) {
   const {
     width: w,
     depth: d,
@@ -18,13 +18,21 @@ function Structure({ plan }) {
     kitchenTop: ky,
     balconyX: ax,
   } = plan;
-  const { kitchen, builtIn, balconyY: ay, passage } = planGeometry(plan);
+  const { living, kitchen, builtIn, balconyY: ay, passage } = planGeometry(plan);
   const outline = `M ${ex - 10} 0 H ${w} V ${d} H 0 V ${ky} H ${ex - 10} Z`;
   const doorY = builtIn ? by - 26 : ky + 87;
   const entryCabinetWidth = 47;
   return (
     <g aria-hidden="true">
-      <path d={outline} fill="url(#hp-wood)" />
+      <path
+        d={outline}
+        fill="#a69c87"
+        stroke="#a69c87"
+        stroke-width="15"
+        transform="translate(-5 5)"
+      />
+      <path d={outline} fill="#eee5d5" />
+      <Box box={living} fill="url(#hp-wood)" />
       <rect x="2" y={ay} width={w - 4} height={d - ay} fill="url(#hp-tile)" />
       <rect x={ex - 8} y="2" width={ew + 10} height={ky} fill="url(#hp-tile)" />
       <rect x={bx} y="2" width={w - bx - 2} height={by} fill="url(#hp-tile)" />
@@ -99,30 +107,23 @@ function Structure({ plan }) {
         </g>
       ))}
       <g class="hp-room-label">
-        <text x={ex + ew / 2} y={ky * 0.63}>
-          현관
-        </text>
-        <text x={(w + bx) / 2 - 8} y={by * 0.68}>
-          욕실
-        </text>
-        <text x={(kitchen.x + kitchen.w + bx) / 2} y={ky + 67}>
-          주방
-        </text>
-        <text x={w * 0.55} y={(by + ay) / 2 + 13}>
-          거실·침실
-        </text>
-        <text x={w * 0.5} y={ay + 86}>
-          발코니
-        </text>
-      </g>
-      <g class="hp-measure">
-        <path
-          d={`M 0 ${d + 33} H ${w} M 0 ${d + 26} v 14 M ${w} ${d + 26} v 14 M ${w + 37} 0 V ${d} M ${w + 30} 0 h 14 M ${w + 30} ${d} h 14`}
-        />
-        <text x={w / 2} y={d + 63}>
-          {w.toLocaleString()} cm
-        </text>
-        <text transform={`translate(${w + 64} ${d / 2}) rotate(90)`}>{d.toLocaleString()} cm</text>
+        {[
+          [ex + ew / 2, ky * 0.63, '현관'],
+          [(w + bx) / 2 - 8, by * 0.68, '욕실'],
+          [(kitchen.x + kitchen.w + bx) / 2, ky + 67, '주방'],
+          [w * 0.56, (by + ay) / 2 + 13, '거실·침실'],
+          [w * 0.5, ay + 80, '발코니'],
+        ]
+          .filter(([, , name]) => (name === '거실·침실' ? !furnished : !zoomed))
+          .map(([x, y, name]) => (
+            <text
+              key={name}
+              transform={`translate(${x} ${y}) rotate(90)`}
+              dominant-baseline="central"
+            >
+              {name}
+            </text>
+          ))}
       </g>
     </g>
   );
@@ -135,7 +136,7 @@ function Furniture({ item, origin, selected, invalid, onDown, onKey, onSelect })
       class="hp-item"
       data-furniture={item.type}
       role="button"
-      tabIndex="0"
+      tabindex="0"
       aria-label={`${TYPES[item.type].name} ${width} × ${depth}cm`}
       aria-pressed={selected}
       transform={`translate(${origin.x + item.x * 100} ${origin.y + item.z * 100}) rotate(${-item.angle})`}
@@ -176,7 +177,7 @@ function Furniture({ item, origin, selected, invalid, onDown, onKey, onSelect })
       {Math.min(width, depth) >= 38 && (
         <text
           class="hp-furniture-name"
-          transform={`rotate(${item.angle})`}
+          transform={`rotate(${item.angle + 90})`}
           y="4"
           font-size={Math.min(19, Math.min(width, depth) * 0.31)}
         >
@@ -200,7 +201,47 @@ function Furniture({ item, origin, selected, invalid, onDown, onKey, onSelect })
   );
 }
 
-export function HousingPlan({ plan, items, selected, onSelect, onMove, onMessage }) {
+function Dimensions({ plan }) {
+  const { width: w, depth: d } = plan;
+  return (
+    <g class="hp-measure" aria-hidden="true">
+      <path
+        d={`M 0 -25 H ${d} M 0 -30 v 10 M ${d} -30 v 10 M ${d + 24} 0 V ${w} M ${d + 19} 0 h 10 M ${d + 19} ${w} h 10`}
+      />
+      <text x={d / 2} y="-32">
+        {d} cm
+      </text>
+      <text transform={`translate(${d + 42} ${w / 2}) rotate(-90)`}>{w} cm</text>
+    </g>
+  );
+}
+
+function GapLines({ plan, items, item }) {
+  const { origin } = housingRoom(plan);
+  return (
+    <g class="hp-gaps" aria-hidden="true">
+      {horizontalClearances(plan, items, item).map(({ from, to, cross, cm }, index) => {
+        if (!cm) return null;
+        const a = origin.y + from * 100;
+        const b = origin.y + to * 100;
+        const y = plan.width - origin.x - cross * 100;
+        return (
+          <g key={index}>
+            <path d={`M ${a} ${y} H ${b} M ${a} ${y - 4} v 8 M ${b} ${y - 4} v 8`} />
+            {cm > 46 && (
+              <text x={(a + b) / 2} y={y - 7}>
+                {cm} cm
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+export function HousingPlan({ plan, items, selected, zoomed, onSelect, onMove, onMessage }) {
+  const world = useRef(null);
   const svg = useRef(null);
   const gesture = useRef(null);
   const [preview, setPreview] = useState(null);
@@ -217,7 +258,7 @@ export function HousingPlan({ plan, items, selected, onSelect, onMove, onMessage
   const { origin } = housingRoom(plan);
   const point = (event) =>
     new DOMPoint(event.clientX, event.clientY).matrixTransform(
-      svg.current.getScreenCTM().inverse(),
+      world.current.getScreenCTM().inverse(),
     );
   function begin(event, item) {
     if (event.button !== 0 || gesture.current) return;
@@ -248,7 +289,7 @@ export function HousingPlan({ plan, items, selected, onSelect, onMove, onMessage
       onSelect(item.id);
       return;
     }
-    const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
+    const delta = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, 0], ArrowDown: [-1, 0] }[
       event.key
     ];
     if (!delta) return;
@@ -258,13 +299,18 @@ export function HousingPlan({ plan, items, selected, onSelect, onMove, onMessage
     onMove({ ...item, x: item.x + delta[0] * step, z: item.z + delta[1] * step });
   }
   const issue = preview && placementIssue(plan, items, preview);
+  const shownItem = preview || items.find((i) => i.id === selected);
+  const { living } = planGeometry(plan);
+  const viewBox = zoomed
+    ? [living.y - 34, plan.width - living.x - living.w - 31, living.d + 68, living.w + 62]
+    : [-70, -60, plan.depth + 145, plan.width + 105];
   return (
     <div class="hp-drawing">
       <svg
         ref={svg}
         role="group"
         aria-label={plan.type + ' 가구 배치 평면도'}
-        viewBox={`-65 -64 ${plan.width + 155} ${plan.depth + 143}`}
+        viewBox={viewBox.join(' ')}
         onPointerMove={(e) => {
           if (gesture.current?.id === e.pointerId) setPreview(candidate(e));
         }}
@@ -281,15 +327,15 @@ export function HousingPlan({ plan, items, selected, onSelect, onMove, onMessage
       >
         <defs>
           <pattern id="hp-wood" width="80" height="112" patternUnits="userSpaceOnUse">
-            <rect width="80" height="112" fill="#e9dfc9" />
+            <rect width="80" height="112" fill="#e8d3af" />
             <path
               d="M 0 0 V 112 M 40 0 V 112 M 0 23 H 40 M 40 79 H 80"
-              stroke="#cbbfa7"
+              stroke="#c1a781"
               stroke-width="1.1"
             />
           </pattern>
           <pattern id="hp-tile" width="25" height="25" patternUnits="userSpaceOnUse">
-            <rect width="25" height="25" fill="#dce2da" />
+            <rect width="25" height="25" fill="#cbd7cc" />
             <path d="M 0 25 V 0 H 25" fill="none" stroke="#f4f5ec" stroke-width="1.7" />
           </pattern>
           <pattern id="hp-hatch" width="9" height="9" patternUnits="userSpaceOnUse">
@@ -297,19 +343,23 @@ export function HousingPlan({ plan, items, selected, onSelect, onMove, onMessage
             <path d="M -1 1 l 2 -2 M 0 9 l 9 -9 M 8 10 l 2 -2" stroke="#c2bcac" stroke-width="1" />
           </pattern>
         </defs>
-        <Structure plan={plan} />
-        {items.map((item) => (
-          <Furniture
-            key={item.id}
-            item={preview?.id === item.id ? preview : item}
-            origin={origin}
-            selected={item.id === selected}
-            invalid={issue && preview.id === item.id}
-            onDown={(e) => begin(e, item)}
-            onKey={(e) => key(e, item)}
-            onSelect={() => onSelect(item.id)}
-          />
-        ))}
+        {!zoomed && <Dimensions plan={plan} />}
+        <g ref={world} transform={`translate(0 ${plan.width}) rotate(-90)`}>
+          <Structure plan={plan} zoomed={zoomed} furnished={items.length > 0} />
+          {items.map((item) => (
+            <Furniture
+              key={item.id}
+              item={preview?.id === item.id ? preview : item}
+              origin={origin}
+              selected={item.id === selected}
+              invalid={issue && preview.id === item.id}
+              onDown={(e) => begin(e, item)}
+              onKey={(e) => key(e, item)}
+              onSelect={() => onSelect(item.id)}
+            />
+          ))}
+        </g>
+        {shownItem && !issue && <GapLines plan={plan} items={items} item={shownItem} />}
       </svg>
       {issue && <span class="hp-drag-hint">{issue}</span>}
     </div>

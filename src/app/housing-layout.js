@@ -24,6 +24,32 @@ export function housingRoom(plan) {
   return { origin, obstacles, room: { w: living.w / 100, d: living.d / 100, h: Infinity } };
 }
 
+// 화면의 가로축은 집의 z축이다. 가구 옆면과 마주 보는 첫 경계까지 cm로 잰다.
+export function horizontalClearances(plan, items, item) {
+  const { room, obstacles } = housingRoom(plan);
+  const { w, d } = footprint(item);
+  const left = item.z - d / 2;
+  const right = item.z + d / 2;
+  let before = { from: -room.d / 2, to: left, cross: item.x };
+  let after = { from: right, to: room.d / 2, cross: item.x };
+  for (const other of [...obstacles, ...items]) {
+    if (other.id && other.id === item.id) continue;
+    const size = footprint(other);
+    const low = Math.max(item.x - w / 2, other.x - size.w / 2);
+    const high = Math.min(item.x + w / 2, other.x + size.w / 2);
+    if (high - low < 0.001) continue;
+    const start = other.z - size.d / 2;
+    const end = other.z + size.d / 2;
+    const cross = (low + high) / 2;
+    if (end <= left + 0.005 && end > before.from) before = { from: end, to: left, cross };
+    if (start >= right - 0.005 && start < after.to) after = { from: right, to: start, cross };
+  }
+  return [before, after].map((line) => ({
+    ...line,
+    cm: Math.max(0, Math.round((line.to - line.from) * 100)),
+  }));
+}
+
 export function placementIssue(plan, items, item) {
   const { room, obstacles } = housingRoom(plan);
   const f = footprint(item);
