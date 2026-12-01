@@ -1108,3 +1108,30 @@
     padding-bottom: 4px;
   }
 }
+
+.hp-top-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.hp-catalog-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+}
+.hp-catalog-back:hover {
+  text-decoration: underline;
+}
+@media (max-width: 740px) {
+  .hp-top-nav {
+    gap: 9px;
+  }
+}
+@media (max-width: 400px) {
+  .hp-top:has(.hp-catalog-back) .hp-brand span {
+    display: none;
+  }
+}

@@ -24,6 +24,8 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run verify
+      - name: LH 공식 행복주택 목록 동기화
+        run: npm run notices:sync -- dist/housing-notices.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

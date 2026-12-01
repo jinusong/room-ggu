@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "notices:sync": "node scripts/sync-housing-notices.mjs",
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test src/*.test.js src/app/*.test.js",
+    "test": "node --test src/*.test.js src/app/*.test.js scripts/sync-housing-notices.test.mjs",
     "check": "node scripts/check-syntax.mjs",
     "skills:check": "node scripts/check-skills.mjs",
     "verify": "npm run skills:check && npm run check && npm test && npm run build",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",
+    "cheerio": "1.1.2",
     "esbuild": "^0.25.12",
     "prettier": "^3.9.10",
     "vite": "^6.1.0"

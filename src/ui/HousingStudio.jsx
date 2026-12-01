@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'preact/hooks';
 import { TYPES } from '../catalog.js';
 import { COLORS } from '../data.js';
-import { COMPLEX, NOTICE, CHECKED, HOUSING_PLANS, STORAGE_PREFIX } from '../app/housing-plans.js';
+import {
+  COMPLEX,
+  NOTICE,
+  CHECKED,
+  HOUSING_PLANS,
+  studioLink,
+  STORAGE_PREFIX,
+} from '../app/housing-plans.js';
 import {
   addHousingItem,
   horizontalClearances,
@@ -10,6 +17,7 @@ import {
   restoreHousingItems,
 } from '../app/housing-layout.js';
 import { Icon } from './icons.js';
+import { HousingHeader } from './HousingHeader.jsx';
 import { HousingPlan } from './HousingPlan.jsx';
 import { HousingLibrary, StudioDialog, furnitureDraft } from './HousingLibrary.jsx';
 import '../styles/housing.css';
@@ -23,13 +31,11 @@ function readPlan(plan) {
     return { items: [], raw: null, saved: false };
   }
 }
-function initialType() {
+function initialType(plans) {
   try {
-    return (
-      HOUSING_PLANS.find((p) => p.type === localStorage.getItem(lastTypeKey)) || HOUSING_PLANS[0]
-    );
+    return plans.find((p) => p.type === localStorage.getItem(lastTypeKey)) || plans[0];
   } catch {
-    return HOUSING_PLANS[0];
+    return plans[0];
   }
 }
 
@@ -84,8 +90,8 @@ function ItemControls({ item, items, plan, onChange, onDelete }) {
 }
 
 const compactQuery = '(max-width: 740px)';
-export function HousingStudio() {
-  const [plan, setPlan] = useState(initialType);
+export function HousingStudio({ initialPlan, plans }) {
+  const [plan, setPlan] = useState(() => initialPlan || initialType(plans));
   const [records, setRecords] = useState(() =>
     Object.fromEntries(HOUSING_PLANS.map((p) => [p.type, readPlan(p)])),
   );
@@ -106,6 +112,9 @@ export function HousingStudio() {
     media.addEventListener('change', resize);
     return () => media.removeEventListener('change', resize);
   }, []);
+  useEffect(() => {
+    document.title = '룸꾸 — ' + COMPLEX + ' ' + plan.type + ' 가구 배치';
+  }, [plan.type]);
   const { items, saved } = records[plan.type];
   const item = items.find((i) => i.id === selected);
   const announce = (msg, error = false) => {
@@ -127,6 +136,7 @@ export function HousingStudio() {
   }, []);
   function choose(next) {
     setPlan(next);
+    history.replaceState(null, '', studioLink(next.type));
     setZoomed(false);
     setSelected(null);
     announce('');
@@ -228,20 +238,7 @@ export function HousingStudio() {
   );
   return (
     <div class="hp-app hp-studio">
-      <header class="hp-top">
-        <div class="hp-brand">
-          <img src="./room-ggu-icon.png" alt="" width="35" height="35" />
-          <b>룸꾸</b>
-          <span>입주 전 가구 배치</span>
-        </div>
-        <button
-          class="hp-more"
-          onClick={(e) => openDialog('tools', e.currentTarget)}
-          aria-haspopup="dialog"
-        >
-          <Icon name="layout-grid" size={16} /> 다른 도구
-        </button>
-      </header>
+      <HousingHeader type={plan.type} />
       <main class="hp-desk">
         <div class="hp-property">
           <div>
@@ -253,7 +250,7 @@ export function HousingStudio() {
           </div>
           <fieldset class="hp-types">
             <legend>주택형 · 전용면적</legend>
-            {HOUSING_PLANS.map((p) => (
+            {plans.map((p) => (
               <label class={p.type === plan.type ? 'chosen' : ''} key={p.type}>
                 <input
                   type="radio"
@@ -373,28 +370,6 @@ export function HousingStudio() {
       {popup === 'library' && compact && (
         <StudioDialog title="가구 배치" sheet onClose={() => setPopup(null)}>
           {library}
-        </StudioDialog>
-      )}
-      {popup === 'tools' && (
-        <StudioDialog title="다른 도구" onClose={() => setPopup(null)}>
-          <nav class="hp-tools-menu" aria-label="다른 도구">
-            <a href="?tool=housing">
-              <Icon name="house" />
-              <span>
-                <b>SH 행복주택 자가진단</b>
-                <small>접수가 끝난 SH 공고로 신청 조건 살펴보기</small>
-              </span>
-              <Icon name="arrow-right" size={17} />
-            </a>
-            <a href="?editor=free">
-              <Icon name="layout-grid" />
-              <span>
-                <b>자유 편집기</b>
-                <small>내 방을 직접 그리고 3D로 꾸미기</small>
-              </span>
-              <Icon name="arrow-right" size={17} />
-            </a>
-          </nav>
         </StudioDialog>
       )}
       {popup === 'info' && (

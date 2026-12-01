@@ -4,7 +4,7 @@ Codex와 Claude Code는 이 파일과 `.agents/skills/room-ggu-pipeline/SKILL.md
 
 ## 행복주택 가구 배치
 
-기본 주소는 행복주택 1인 입주자의 가구 배치 화면이다. LH 단지·주택형 도면은 `src/app/housing-plans.js`에 공식 도면 링크, 전용면적, 확인일과 함께 등록한다. 건물 구조는 템플릿에 두고 이동 가능한 가구만 주택형별로 저장한다. `housing-layout.js`는 기존 `ops.js`의 치수 검증·빈자리 찾기와 가구 충돌 계산을 사용한다. 도면에서 추정한 실내 치수는 화면과 자료에 밝혀 둔다.
+기본 주소는 LH 행복주택 공고 목록이다. 배포 때 `scripts/sync-housing-notices.mjs`가 공식 공개 목록과 준비된 단지의 공급표를 읽어 `housing-notices.json`을 갱신한다. 로컬에서는 `npm run notices:sync`로 갱신한다. 공식 공고 번호와 공급표의 주택형·전용면적이 등록된 도면과 맞을 때 배치 링크를 노출한다. LH 단지·주택형 도면은 `src/app/housing-plans.js`에 공식 도면 링크, 전용면적, 확인일과 함께 등록한다. 건물 구조는 템플릿에 두고 이동 가능한 가구만 주택형별로 저장한다. `housing-layout.js`는 기존 `ops.js`의 치수 검증·빈자리 찾기와 가구 충돌 계산을 사용한다. 도면에서 추정한 실내 치수는 화면과 자료에 밝혀 둔다.
 
 ## 자유 편집기의 제품과 경계
 

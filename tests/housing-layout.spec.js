@@ -28,6 +28,7 @@ test('행복주택에서 가구를 놓고 돌린 뒤 주택형별 배치를 다�
     if (/huggingface|mlc-ai.github.io|ai-worker/.test(r.url())) models.push(r.url());
   });
   await page.goto('/');
+  await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
   await expect(page.getByRole('heading', { name: '16A 평면도' })).toBeVisible();
   await checkDrawing(page, '69101639');
   await add(page).click();
@@ -72,6 +73,7 @@ test('작은 화면에서 도면과 가구 입력 사이를 오가고 저장소 
     };
   });
   await page.goto('/');
+  await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
   const dock = page.getByRole('button', { name: '가구 추가', exact: true });
   await expect(dock).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: '놓은 가구 0' }).click();
@@ -104,6 +106,7 @@ test('작은 화면에서 도면과 가구 입력 사이를 오가고 저장소 
 
 test('도면에서 가구를 이동하고 벽 밖으로 놓으면 이전 위치를 지킨다', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
   await choose(page, '26A');
   await choose(page, '의자');
   await add(page).click();
@@ -135,6 +138,7 @@ test.describe('터치로 가구 옮기기', () => {
   test('휴대폰 스크롤이 가구 드래그를 취소하지 않는다', async ({ page, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'Chrome 터치 입력으로 검증');
     await page.goto('/');
+    await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
     await choose(page, '26A');
     await page.getByRole('button', { name: '가구 추가', exact: true }).tap();
     await choose(page, '의자');
@@ -163,6 +167,7 @@ test.describe('터치로 가구 옮기기', () => {
 
 test('가구 배치에서 별도 SH 공고 자가진단을 열고 원래 배치로 돌아간다', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
   await choose(page, '26A');
   await add(page).click();
   await page.getByRole('button', { name: '다른 도구' }).click();

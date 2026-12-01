@@ -3,6 +3,12 @@
 export const COMPLEX = '과천지식정보타운 S12블록';
 export const NOTICE =
   'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?aisTpCd=10&ccrCnntSysDsCd=03&mi=1026&panId=2015122300020960&uppAisTpCd=06';
+export const S12_NOTICE_ID = new URL(NOTICE).searchParams.get('panId');
+export const NOTICE_LIST =
+  'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026&srchUppAisTpCd=06&srchAisTpCd=10&srchY=Y';
+export function studioLink(type) {
+  return '?' + new URLSearchParams({ notice: S12_NOTICE_ID, type });
+}
 export const CHECKED = '2026.11.30';
 
 export const HOUSING_PLANS = [

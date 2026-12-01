@@ -16,8 +16,16 @@ async function start() {
     document.title = '룸꾸 — SH 행복주택 자가진단';
     render(<HousingCheckPage />, target);
   } else {
-    const { HousingStudio } = await import('./ui/HousingStudio.jsx');
-    render(<HousingStudio />, target);
+    const { HousingNotices } = await import('./ui/HousingNotices.jsx');
+    document.title = '룸꾸 — 행복주택 모집공고';
+    const requested =
+      params.has('notice') || params.has('type')
+        ? {
+            notice: params.get('notice'),
+            type: params.get('type'),
+          }
+        : null;
+    render(<HousingNotices requested={requested} />, target);
   }
 }
 start();
