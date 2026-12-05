@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { studioLink } from '../app/housing-plans.js';
+import { HOUSING_FEATURES } from '../app/housing-features.js';
 import { Icon } from './icons.js';
 import { DialogPanel } from '../design/task-components.jsx';
 import './HousingGuide.css';
@@ -60,6 +61,16 @@ export function HousingHeader({ type, plan, current }) {
                 <span>
                   <b>행복주택 간편 자가진단</b>
                   <small>공고 선택 없이 기본 조건부터 확인하기</small>
+                </span>
+                <Icon name="arrow-right" size={17} />
+              </a>
+            )}
+            {current !== 'fit' && HOUSING_FEATURES.furnitureBridge && (
+              <a href="?tool=furniture-fit">
+                <Icon name="ruler" />
+                <span>
+                  <b>내 가구로 주택형 비교</b>
+                  <small>과천 S12 16A·26A에 침대와 책상 놓아 보기</small>
                 </span>
                 <Icon name="arrow-right" size={17} />
               </a>

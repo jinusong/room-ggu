@@ -26,6 +26,12 @@ export const CHECKED = '2026.11.30';
 
 export const HOUSING_PLANS = housingPlanCatalog(planData);
 
+export const S12_DEFAULT_PLANS = HOUSING_PLANS.filter(
+  (plan) =>
+    plan.noticeId === S12_NOTICE_ID &&
+    plan.sourceKind === 'official-drawing' &&
+    plan.variant === 'default',
+);
 export const FURNITURE = ['bed', 'desk', 'wardrobe', 'chair', 'shelf', 'dresser'];
 export const STORAGE_PREFIX = 'room-ggu-housing-s12-v1-';
 

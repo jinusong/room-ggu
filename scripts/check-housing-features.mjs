@@ -161,9 +161,25 @@ try {
       expect(html.includes('<h2>가져갈 가구 치수</h2>')).toBe(flags[3]);
     }
     await page.getByText('지원 도면에서 가구 배치 체험하기', { exact: true }).click();
+    await expect(page.getByRole('link', { name: '내 가구로 두 주택형 비교' })).toHaveCount(
+      flags[3] ? 1 : 0,
+    );
     await page.getByRole('link', { name: '16A · 16.98㎡ 가구 놓기' }).click();
     await expect(page.locator('.hp-board')).toBeVisible();
     await expect(page.locator('.housing-furniture-import')).toHaveCount(flags[3] ? 1 : 0);
+    await page.goto(`http://127.0.0.1:${port}/?tool=furniture-fit`);
+    if (flags[3]) {
+      await expect(page.locator('[name=bed-width]')).toHaveValue('100');
+      await page.getByRole('button', { name: '두 주택형에 놓아 보기' }).click();
+      await expect(page.locator('[data-trial-item="bed"]')).toHaveCount(2);
+    } else {
+      await expect(page.getByRole('button', { name: '도면 있는 공고' })).toBeVisible();
+      await page.getByRole('button', { name: '다른 도구' }).click();
+      await expect(page.locator('a[href="?tool=furniture-fit"]')).toHaveCount(0);
+      expect(await page.evaluate(() => window.__housingStorageReads)).not.toContain(
+        'room-ggu-housing-furniture-notes-v1',
+      );
+    }
     expect(errors).toEqual([]);
     await context.close();
     console.log(`PASS ${name}`);

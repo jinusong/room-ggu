@@ -1,13 +1,7 @@
-import { COMPLEX, HOUSING_PLANS, S12_NOTICE_ID, studioLink } from '../app/housing-plans.js';
+import { COMPLEX, S12_DEFAULT_PLANS as examplePlans, studioLink } from '../app/housing-plans.js';
 import { Action } from '../design/components.jsx';
+import { FitLink } from './FitLink.jsx';
 import { Icon } from './icons.js';
-
-const examplePlans = HOUSING_PLANS.filter(
-  (plan) =>
-    plan.noticeId === S12_NOTICE_ID &&
-    plan.sourceKind === 'official-drawing' &&
-    plan.variant === 'default',
-);
 
 export function HousingPlanLinks() {
   return (
@@ -18,6 +12,7 @@ export function HousingPlanLinks() {
         <br />
         접수 종료된 공고의 지원 도면이에요. 진단 결과에 따른 자격·주택형 추천이 아니에요.
       </p>
+      <FitLink plans={examplePlans} />
       <div>
         {examplePlans.map((plan) => (
           <Action key={plan.id} variant="secondary" href={studioLink(plan)}>

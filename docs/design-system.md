@@ -24,6 +24,8 @@
 | [도면 정보 열기](https://jinusong.github.io/room-ggu/?view=design-system#pattern-details) | 도면 정보 창 | 작은 화면에서는 아래에서 열고, 닫으면 열었던 버튼으로 돌아간다. |
 | [치수 기록](https://jinusong.github.io/room-ggu/?view=design-system#pattern-measure) | 가구 치수 확인과 저장 | 제안값과 직접 확인한 값의 출처를 표시한다. |
 
+주택형 비교에서 가구 치수를 입력하면 두 도면 모두 같은 축척과 같은 입력을 쓴다. 결과는 먼저 한 줄로 읽고, 도면 위에서 함께 놓인 위치를 확인한다. 두 가구를 각각 놓은 예시만 찾으면 해당 주택형 안에서 침대와 책상을 전환한다. 치수를 바꾸면 이전 그림을 거둔다. [가구 비교 화면](https://jinusong.github.io/room-ggu/?tool=furniture-fit)
+
 ![단계 표시와 체크 진행률, 주택형 비교표, 도면 정보 창](screenshots/product-patterns.webp)
 
 ## 무엇을 어디에서 바꾸나
