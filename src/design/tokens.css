@@ -1,0 +1,75 @@
+/* Product UI roles. Drawing geometry and furniture materials have their own data. */
+:root {
+  --rg-cobalt: #254bb3;
+  --rg-cobalt-deep: #173887;
+  --rg-blue-mist: #e8effb;
+  --rg-tape-yellow: #f2c94c;
+  --rg-navy: #18283c;
+  --rg-ink: #1f1d19;
+  --rg-paper: #efede7;
+  --rg-white: #fff;
+
+  --rg-action: var(--rg-cobalt);
+  --rg-action-hover: var(--rg-cobalt-deep);
+  --rg-action-text: var(--rg-white);
+  --rg-action-soft: var(--rg-blue-mist);
+  --rg-focus: var(--rg-cobalt);
+  --rg-focus-on-dark: var(--rg-white);
+  --rg-measure: var(--rg-tape-yellow);
+  --rg-measure-text: #392d06;
+  --rg-measure-border: #876a15;
+  --rg-success: #216342;
+  --rg-success-soft: #e6f3e9;
+  --rg-warning: #755006;
+  --rg-warning-soft: #fcf0d9;
+  --rg-danger: #9e3427;
+  --rg-danger-soft: #fae9e5;
+  --rg-disabled-text: #545d68;
+  --rg-disabled-surface: #e5e8ec;
+  --rg-control-border: #778393;
+
+  --rg-font:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    'Malgun Gothic', system-ui, sans-serif;
+  --rg-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --rg-type-caption: 0.8rem;
+  --rg-type-label: 0.933333rem;
+  --rg-type-body: 1.066667rem;
+  --rg-type-title: clamp(1.6rem, 2.6vw, 2.133333rem);
+  --rg-type-display: clamp(2.4rem, 5vw, 4rem);
+  --rg-leading-body: 1.55;
+  --rg-leading-title: 1.16;
+  --rg-space-1: 4px;
+  --rg-space-2: 8px;
+  --rg-space-3: 12px;
+  --rg-space-4: 16px;
+  --rg-space-6: 24px;
+  --rg-space-8: 32px;
+  --rg-space-12: 48px;
+  --rg-radius-sm: 4px;
+  --rg-radius-md: 8px;
+  --rg-radius-lg: 16px;
+  --rg-control-height: 44px;
+  --rg-ring-width: 3px;
+  --rg-ring-offset: 2px;
+}
+
+:root,
+[data-rg-theme='workshop'] {
+  --rg-canvas: var(--rg-paper);
+  --rg-surface: #fffdf8;
+  --rg-surface-muted: #f2f0eb;
+  --rg-text: var(--rg-ink);
+  --rg-text-muted: #595b51;
+  --rg-border: #d5d2c7;
+}
+
+.hg-guide,
+[data-rg-theme='guide'] {
+  --rg-canvas: #f8fafc;
+  --rg-surface: var(--rg-white);
+  --rg-surface-muted: #edf1f6;
+  --rg-text: var(--rg-navy);
+  --rg-text-muted: #526276;
+  --rg-border: #cdd6e1;
+}

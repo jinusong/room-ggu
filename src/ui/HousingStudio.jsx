@@ -19,6 +19,7 @@ import { Icon } from './icons.js';
 import { HousingHeader } from './HousingHeader.jsx';
 import { HousingPlan } from './HousingPlan.jsx';
 import { HousingLibrary, StudioDialog, furnitureDraft } from './HousingLibrary.jsx';
+import { Action, Measure } from '../design/components.jsx';
 import '../styles/housing.css';
 
 const lastTypeKey = STORAGE_PREFIX + 'last';
@@ -54,9 +55,9 @@ function ItemControls({ item, items, plan, onChange, onDelete }) {
       </div>
       <div class="hp-clearance">
         <span>옆에 남는 폭 · 추정</span>
-        <strong>
+        <Measure kind="draft">
           왼쪽 {gaps[0].cm} · 오른쪽 {gaps[1].cm} cm
-        </strong>
+        </Measure>
       </div>
       <div class="hp-actions">
         <button
@@ -357,14 +358,14 @@ export function HousingStudio({ initialPlan, plans }) {
       </main>
       {compact && (
         <div class="hp-mobile-dock">
-          <button onClick={(e) => openLibrary('list', e.currentTarget)}>
+          <Action variant="secondary" onClick={(e) => openLibrary('list', e.currentTarget)}>
             <Icon name="layers" size={17} />
             놓은 가구 {items.length}
-          </button>
-          <button class="hp-primary" onClick={(e) => openLibrary('add', e.currentTarget)}>
+          </Action>
+          <Action onClick={(e) => openLibrary('add', e.currentTarget)}>
             <Icon name="plus" size={18} />
             가구 추가
-          </button>
+          </Action>
         </div>
       )}
       {popup === 'library' && compact && (

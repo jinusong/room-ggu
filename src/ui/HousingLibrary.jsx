@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { TYPES } from '../catalog.js';
 import { FURNITURE } from '../app/housing-plans.js';
 import { Icon } from './icons.js';
 import { HOUSING_FEATURES } from '../app/housing-features.js';
 import { HousingFurnitureImport } from './HousingFurnitureImport.jsx';
+import { Action, Field, FilterButton, Measure, Notice } from '../design/components.jsx';
 
 export function StudioDialog({ title, sheet, onClose, children }) {
   const ref = useRef(null);
@@ -48,7 +49,7 @@ export function StudioDialog({ title, sheet, onClose, children }) {
 
 export function furnitureDraft(type = 'bed') {
   const [width, , depth] = TYPES[type].presets[0].dims;
-  return { type, width, depth };
+  return { type, width, depth, entered: {} };
 }
 
 function Preview({ type }) {
@@ -63,6 +64,14 @@ function Preview({ type }) {
   );
 }
 
+function dimensionError(input) {
+  const validity = input.validity;
+  if (validity.badInput || validity.valueMissing) return 'cm 단위 숫자를 입력해 주세요.';
+  if (validity.rangeUnderflow || validity.rangeOverflow) return '1~1500cm 범위로 입력해 주세요.';
+  if (validity.stepMismatch) return '0.1cm 간격으로 입력해 주세요.';
+  return '';
+}
+
 export function HousingLibrary({
   tab,
   onTab,
@@ -74,23 +83,28 @@ export function HousingLibrary({
   onPick,
   feedback,
 }) {
+  const [errors, setErrors] = useState({});
+  const replaceDraft = (next) => {
+    setErrors({});
+    setDraft(next);
+  };
   const isAdding = tab === 'add';
   return (
     <div class="hp-library">
       <div class="hp-lib-switch" role="group" aria-label="가구 작업">
-        <button aria-pressed={isAdding} onClick={() => onTab('add')}>
+        <FilterButton selected={isAdding} onClick={() => onTab('add')}>
           <Icon name="plus" size={17} />
           가구 추가
-        </button>
-        <button aria-pressed={!isAdding} onClick={() => onTab('list')}>
+        </FilterButton>
+        <FilterButton selected={!isAdding} onClick={() => onTab('list')}>
           <Icon name="layers" size={16} />
           놓은 가구 <b>{items.length}</b>
-        </button>
+        </FilterButton>
       </div>
       {HOUSING_FEATURES.furnitureBridge && (
         <HousingFurnitureImport
           onUse={(note) => {
-            setDraft(note);
+            replaceDraft({ ...note, entered: { width: true, depth: true } });
             onTab('add');
           }}
         />
@@ -113,7 +127,7 @@ export function HousingLibrary({
                     name="furniture-kind"
                     checked={draft.type === type}
                     value={type}
-                    onChange={() => setDraft(furnitureDraft(type))}
+                    onChange={() => replaceDraft(furnitureDraft(type))}
                   />
                   <Preview type={type} />
                   <span>{TYPES[type].name}</span>
@@ -134,34 +148,78 @@ export function HousingLibrary({
                 ['가로', 'width'],
                 ['깊이', 'depth'],
               ].map(([label, field]) => (
-                <label key={field}>
-                  {label}
-                  <span>
-                    <input
-                      aria-label={label + ' (cm)'}
-                      type="number"
-                      inputMode="decimal"
-                      min="1"
-                      max="1500"
-                      step=".1"
-                      required
-                      value={draft[field]}
-                      onInput={(e) => setDraft({ ...draft, [field]: e.currentTarget.value })}
-                    />
-                    <small>cm</small>
-                  </span>
-                </label>
+                <Field
+                  key={field}
+                  class="hp-dimension-field"
+                  label={label}
+                  error={errors[field]}
+                  help={
+                    <Measure kind={draft.entered?.[field] ? 'recorded' : 'draft'}>
+                      {draft.entered?.[field]
+                        ? '직접 입력'
+                        : draft.entered?.[field] === false
+                          ? '입력 중'
+                          : '기본 초안'}
+                    </Measure>
+                  }
+                >
+                  {({ id, describedBy, invalid }) => (
+                    <span class="hp-dimension-input">
+                      <input
+                        id={id}
+                        aria-label={label + ' (cm)'}
+                        aria-describedby={describedBy}
+                        aria-invalid={invalid}
+                        type="number"
+                        inputMode="decimal"
+                        min="1"
+                        max="1500"
+                        step=".1"
+                        required
+                        value={draft[field]}
+                        onInput={(e) => {
+                          const input = e.currentTarget;
+                          const error = dimensionError(input);
+                          // 처음 오류는 blur/네이티브 invalid에서 알리고, 이후에는 바로 복구한다.
+                          setErrors((previous) =>
+                            previous[field] ? { ...previous, [field]: error } : previous,
+                          );
+                          setDraft({
+                            ...draft,
+                            [field]: input.value,
+                            entered: { ...draft.entered, [field]: input.validity.valid },
+                          });
+                        }}
+                        onBlur={(e) => {
+                          const error = dimensionError(e.currentTarget);
+                          setErrors((previous) => ({
+                            ...previous,
+                            [field]: error,
+                          }));
+                        }}
+                        onInvalid={(e) => {
+                          const error = dimensionError(e.currentTarget);
+                          setErrors((previous) => ({
+                            ...previous,
+                            [field]: error,
+                          }));
+                        }}
+                      />
+                      <small>cm</small>
+                    </span>
+                  )}
+                </Field>
               ))}
             </div>
           </div>
-          <button class="hp-primary" type="submit">
+          <Action class="hp-place-action" type="submit">
             <Icon name="plus" size={18} />
             평면도에 놓기
-          </button>
+          </Action>
           {feedback && (
-            <p class="hp-form-error" role="alert">
+            <Notice tone="danger" class="hp-form-error" role="alert">
               {feedback}
-            </p>
+            </Notice>
           )}
         </form>
       ) : (
@@ -189,9 +247,9 @@ export function HousingLibrary({
             <div class="hp-empty">
               <Icon name="armchair" size={32} />
               <h3>아직 놓은 가구가 없어요</h3>
-              <button onClick={() => onTab('add')}>
+              <Action variant="secondary" onClick={() => onTab('add')}>
                 첫 가구 고르기 <Icon name="arrow-right" size={16} />
-              </button>
+              </Action>
             </div>
           )}
         </div>

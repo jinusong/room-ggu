@@ -3,19 +3,19 @@
   flex-wrap: wrap;
   gap: 0 16px;
   margin: -12px 0 16px;
-  border-bottom: 1px solid #d6d1c8;
+  border-bottom: 1px solid var(--rg-border);
 }
 .housing-prep-shortcuts button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: var(--rg-control-height);
   padding: 0;
   background: transparent;
   border: 0;
   font-family: inherit;
   cursor: pointer;
-  color: #38392f;
+  color: var(--rg-action);
   font-size: 13px;
   font-weight: 550;
   text-decoration: underline;
@@ -26,6 +26,6 @@
 }
 .housing-result h4[tabindex]:focus-visible,
 .housing-prep-shortcuts button:focus-visible {
-  outline: 2px solid #625e56;
+  outline: 2px solid var(--rg-focus);
   outline-offset: 3px;
 }

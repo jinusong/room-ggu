@@ -1,16 +1,18 @@
 .hp-app.hg-guide {
-  --hg-ink: #18283c;
-  --hg-muted: #526276;
-  --hg-accent: #254bb3;
-  --hg-line: #cdd6e1;
-  --hg-canvas: #f8fafc;
-  --hg-tint: #e8effb;
-  --hp-ink: var(--hg-ink);
-  --hp-muted: var(--hg-muted);
-  --hp-line: var(--hg-line);
-  --hp-sheet: white;
-  background: var(--hg-canvas);
-  color: var(--hg-ink);
+  /* Compatibility aliases for housing views that still use the old names. */
+  --hg-ink: var(--rg-text);
+  --hg-muted: var(--rg-text-muted);
+  --hg-accent: var(--rg-action);
+  --hg-line: var(--rg-border);
+  --hg-canvas: var(--rg-canvas);
+  --hg-tint: var(--rg-action-soft);
+  --hp-ink: var(--rg-text);
+  --hp-muted: var(--rg-text-muted);
+  --hp-line: var(--rg-border);
+  --hp-sheet: var(--rg-surface);
+  font-family: var(--rg-font);
+  background: var(--rg-canvas);
+  color: var(--rg-text);
 }
 .hg-header {
   display: flex;
@@ -18,10 +20,10 @@
   justify-content: space-between;
   align-items: center;
   min-height: 68px;
-  gap: 12px;
+  gap: var(--rg-space-3);
   padding-inline: max(24px, calc((100% - 1120px) / 2));
-  background: white;
-  border-bottom: 1px solid var(--hg-line);
+  background: var(--rg-surface);
+  border-bottom: 1px solid var(--rg-border);
 }
 .hg-brand,
 .hg-nav,
@@ -35,7 +37,7 @@
   flex: none;
 }
 .hg-brand img {
-  border-radius: 8px;
+  border-radius: var(--rg-radius-md);
 }
 .hg-brand b {
   font-size: 26px;
@@ -51,15 +53,15 @@
   justify-content: center;
   text-decoration: none;
   font-size: 15px;
-  color: var(--hg-muted);
+  color: var(--rg-text-muted);
 }
 .hg-nav a {
   align-self: stretch;
   border-block: 3px solid transparent;
 }
 .hg-nav a[aria-current='page'] {
-  border-bottom-color: var(--hg-accent);
-  color: var(--hg-accent);
+  border-bottom-color: var(--rg-action);
+  color: var(--rg-action);
   font-weight: 700;
 }
 .hg-header .hg-tools {
@@ -71,32 +73,11 @@
 }
 .hg-nav a:hover,
 .hg-header .hg-tools:hover {
-  color: var(--hg-accent);
+  color: var(--rg-action);
 }
-.hg-guide :focus-visible {
-  outline: 3px solid var(--hg-accent);
-  outline-offset: 2px;
-}
-.hg-guide .housing-saved-preparation {
-  background: white;
-  border: 1px solid var(--hg-line);
-  border-inline-start: 4px solid var(--hg-accent);
-  border-radius: 8px;
-  color: var(--hg-ink);
-  padding-inline: clamp(14px, 3vw, 24px);
-}
-.hg-guide .housing-saved-preparation .housing-saved-toggle {
-  color: var(--hg-accent);
-  font-size: 16px;
-  font-weight: 650;
-  min-height: 52px;
-}
-.hg-guide .housing-saved-common input {
-  accent-color: var(--hg-accent);
-}
-.hg-guide .housing-saved-furniture-list li {
-  justify-content: flex-start;
-  gap: 16px;
+.hg-guide :focus-visible:not(.rg-choice input) {
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
 }
 @media (min-width: 840px) {
   .hn-main
@@ -137,7 +118,7 @@
   }
   .hg-nav a,
   .hg-header .hg-tools {
-    font-size: 13px;
+    font-size: var(--rg-type-caption);
   }
   .hg-nav a {
     min-width: 44px;

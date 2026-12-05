@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useId } from 'preact/hook
 import { footprint } from '../data.js';
 import { Icon } from './icons.js';
 import { isComposingKey, parseStepperValue } from '../ui-input.js';
+import { Measure } from '../design/components.jsx';
 
 // 상담 상대의 얼굴. 대화 머리와 답마다 같은 표식을 쓴다.
 export function BrandMark() {
@@ -22,9 +23,13 @@ export function BrandMark() {
 export function Tape({ children, source = '', title }) {
   const user = String(source).startsWith('사용자');
   return (
-    <span class={`tape ${user ? 'is-set' : 'is-draft'}`} title={title || source || undefined}>
+    <Measure
+      kind={user ? 'recorded' : 'draft'}
+      class={`tape ${user ? 'is-set' : 'is-draft'}`}
+      title={title || source || undefined}
+    >
       {children}
-    </span>
+    </Measure>
   );
 }
 export function sourceLabel(source = '') {
@@ -317,7 +322,7 @@ export function HeightScale({ height, source, room, items, focus }) {
         ))}
       </svg>
       <p class="height-scale-note">
-        <span class={`tape ${user ? 'is-set' : 'is-draft'}`}>{height}</span>
+        <Tape source={source}>{height}</Tape>
         cm 선과 가구 높이를 같은 축척으로 그렸어요
         {list.length > shown.length ? `, 가구는 ${shown.length}개까지` : ''}
       </p>

@@ -18,6 +18,7 @@ import {
 } from '../app/housing-furniture-notes.js';
 import { HousingPlanLinks } from './HousingNextSteps.jsx';
 import { Icon } from './icons.js';
+import { Action, Measure } from '../design/components.jsx';
 import './HousingSavedPreparation.css';
 
 const COMMON_ITEMS = housingCommonPreparationItems();
@@ -133,7 +134,8 @@ export function HousingSavedPreparation() {
     <section class="housing-saved-preparation" ref={root} aria-label="저장한 입주 준비 기록">
       {(hasRecords(snapshot) || (open && editing)) && (
         <>
-          <button
+          <Action
+            variant="quiet"
             type="button"
             class="housing-saved-toggle"
             ref={trigger}
@@ -155,7 +157,7 @@ export function HousingSavedPreparation() {
           >
             <span>내 입주 준비 이어보기</span>
             <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} />
-          </button>
+          </Action>
           <div id={id} hidden={!open} class="housing-saved-content">
             {open && (
               <>
@@ -167,9 +169,9 @@ export function HousingSavedPreparation() {
                       {snapshot.furniture.map((note) => (
                         <li key={note.type}>
                           <span>{NOTE_FURNITURE.find((item) => item.type === note.type).name}</span>
-                          <span class="housing-saved-measure">
+                          <Measure kind="recorded">
                             {note.width} × {note.depth} cm
-                          </span>
+                          </Measure>
                         </li>
                       ))}
                     </ul>
@@ -177,13 +179,14 @@ export function HousingSavedPreparation() {
                       가로 × 깊이 기준이에요. 지원 도면의 가구 도구에서 불러온 뒤 치수를 고치거나
                       직접 놓을 수 있어요.
                     </p>
-                    <button
+                    <Action
+                      variant="quiet"
                       type="button"
                       class="housing-saved-clear"
                       onClick={() => clear('furniture')}
                     >
                       치수 메모 지우기
-                    </button>
+                    </Action>
                     <HousingPlanLinks />
                   </div>
                 )}
@@ -220,9 +223,13 @@ export function HousingSavedPreparation() {
                   </div>
                 )}
                 {snapshot.items.length > 0 && (
-                  <button type="button" class="housing-saved-clear" onClick={() => clear('checks')}>
+                  <Action
+                    variant="quiet"
+                    class="housing-saved-clear"
+                    onClick={() => clear('checks')}
+                  >
                     체크 기록 지우기
-                  </button>
+                  </Action>
                 )}
               </>
             )}

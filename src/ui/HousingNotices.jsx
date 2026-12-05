@@ -3,6 +3,7 @@ import { HOUSING_PLANS, NOTICE_LIST, S12_NOTICE_ID, studioLink } from '../app/ho
 import { HousingStudio } from './HousingStudio.jsx';
 import { HousingHeader } from './HousingHeader.jsx';
 import { HousingSavedPreparation } from './HousingSavedPreparation.jsx';
+import { Action, FilterButton, Notice, StatusTag } from '../design/components.jsx';
 import { Icon } from './icons.js';
 import '../styles/housing.css';
 import '../styles/housing-notices.css';
@@ -45,7 +46,9 @@ function plansFor(notice) {
 function NoticeMeta({ notice }) {
   return (
     <div class="hn-meta">
-      <span class="hn-status">{notice.status}</span>
+      <StatusTag tone={notice.status.includes('마감') ? 'neutral' : 'info'}>
+        {notice.status}
+      </StatusTag>
       <span>{notice.region}</span>
     </div>
   );
@@ -156,12 +159,12 @@ export function HousingNotices({ requested }) {
             </h1>
             <p>대학생·청년 기본 자격을 미리 확인해요.</p>
             <div class="hn-hero-actions">
-              <a class="hn-action" href="?tool=housing">
+              <Action variant="primary" href="?tool=housing">
                 자가진단 시작 <Icon name="arrow-right" size={17} />
-              </a>
-              <a class="hn-catalog-link" href="#notice-search">
+              </Action>
+              <Action variant="quiet" href="#notice-search">
                 공고 찾기 <Icon name="chevron-down" size={15} />
-              </a>
+              </Action>
             </div>
           </div>
           <div class="hn-hero-art">
@@ -192,22 +195,22 @@ export function HousingNotices({ requested }) {
           </div>
           <div class="hn-directory-options">
             <div class="hn-filters" role="group" aria-label="공고 목록 범위">
-              <button
+              <FilterButton
                 type="button"
                 ref={allNotices}
-                aria-pressed={!withPlanOnly}
+                selected={!withPlanOnly}
                 onClick={() => setWithPlanOnly(false)}
               >
                 전체 공고
-              </button>
-              <button
+              </FilterButton>
+              <FilterButton
                 type="button"
-                aria-pressed={withPlanOnly}
+                selected={withPlanOnly}
                 onClick={() => setWithPlanOnly(true)}
               >
                 <Icon name="ruler" size={15} />
                 도면 있는 공고
-              </button>
+              </FilterButton>
             </div>
             {data && (
               <span class="hn-count" role="status">
@@ -222,26 +225,32 @@ export function HousingNotices({ requested }) {
             </a>
           </div>
           {requested && data && (
-            <p role="status" class="hn-note">
+            <Notice tone="info" role="status" class="hn-note">
               이 주소의 배치 도면을 찾을 수 없어요. 아래에서 주택형을 골라 주세요.
-            </p>
+            </Notice>
           )}
           {failed ? (
-            <div class="hn-state" role="alert">
-              <p>공고 목록을 불러오지 못했어요.</p>
-              <button
-                onClick={() => {
-                  setFailed(false);
-                  retry(attempt + 1);
-                }}
-              >
-                다시 불러오기
-              </button>
-            </div>
+            <Notice
+              class="hn-state"
+              tone="danger"
+              role="alert"
+              title="공고 목록을 불러오지 못했어요."
+              action={
+                <Action
+                  variant="secondary"
+                  onClick={() => {
+                    setFailed(false);
+                    retry(attempt + 1);
+                  }}
+                >
+                  다시 불러오기
+                </Action>
+              }
+            />
           ) : !data ? (
-            <p class="hn-state" role="status">
+            <Notice class="hn-state" tone="neutral" role="status">
               LH 공고 목록을 불러오는 중이에요.
-            </p>
+            </Notice>
           ) : (
             <>
               {Date.now() - Date.parse(data.checkedAt) > 86400000 && (
@@ -272,7 +281,7 @@ export function HousingNotices({ requested }) {
                   ))}
                 </ul>
               ) : (
-                <div class="hn-state" role="status">
+                <Notice class="hn-state" tone="neutral" role="status">
                   <p>
                     {query
                       ? '검색 결과가 없어요.'
@@ -281,26 +290,28 @@ export function HousingNotices({ requested }) {
                         : '표시할 공고가 없어요.'}
                   </p>
                   {query && (
-                    <button
+                    <Action
+                      variant="secondary"
                       onClick={() => {
                         setQuery('');
                         searchInput.current?.focus();
                       }}
                     >
                       검색어 지우기
-                    </button>
+                    </Action>
                   )}
                   {withPlanOnly && (
-                    <button
+                    <Action
+                      variant="quiet"
                       onClick={() => {
                         setWithPlanOnly(false);
                         allNotices.current?.focus();
                       }}
                     >
                       전체 공고 보기
-                    </button>
+                    </Action>
                   )}
-                </div>
+                </Notice>
               )}
             </>
           )}

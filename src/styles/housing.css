@@ -1,12 +1,11 @@
 .hp-app,
 .hp-dialog {
-  --hp-ink: #292d26;
-  --hp-muted: #5e6459;
-  --hp-line: #d6d7ca;
-  --hp-sheet: #fffef9;
-  --hp-paper: #f4f3ea;
-  --hp-accent: #f2ce58;
-  --hp-tint: #fbf2ca;
+  --hp-ink: var(--rg-text);
+  --hp-muted: var(--rg-text-muted);
+  --hp-line: var(--rg-border);
+  --hp-sheet: var(--rg-surface);
+  --hp-paper: var(--rg-canvas);
+  --hp-tint: var(--rg-action-soft);
   color: var(--hp-ink);
   font-family: var(--font);
 }
@@ -36,8 +35,8 @@
   padding: 0;
   border: 0;
 }
-.hp-studio button,
-.hp-dialog button {
+.hp-studio button:not(.rg-action):not(.rg-filter),
+.hp-dialog button:not(.rg-action):not(.rg-filter) {
   background: none;
   border: 0;
   color: inherit;
@@ -52,8 +51,8 @@
 }
 .hp-studio :focus-visible,
 .hp-dialog :focus-visible {
-  outline: 2px solid #785f0a;
-  outline-offset: 2px;
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
 }
 .hp-top {
   display: flex;
@@ -82,7 +81,6 @@
 .hp-selection,
 .hp-lib-switch,
 .hp-lib-switch button,
-.hp-primary,
 .hp-mobile-dock button,
 .hp-empty button {
   display: flex;
@@ -142,7 +140,7 @@
   text-decoration: underline;
 }
 .hp-top :focus-visible {
-  outline-color: var(--hp-accent);
+  outline-color: var(--rg-focus-on-dark);
 }
 .hp-desk {
   width: 100%;
@@ -217,10 +215,10 @@
   z-index: 1;
   opacity: 0;
 }
-.hp-types label:focus-within,
-.hp-cards label:focus-within {
-  outline: 2px solid #795b0d;
-  outline-offset: 2px;
+.hp-types label:has(input:focus-visible),
+.hp-cards label:has(input:focus-visible) {
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
 }
 .hp-types b {
   font: 600 14px var(--mono);
@@ -230,12 +228,12 @@
   color: var(--hp-muted);
 }
 .hp-types label.chosen {
-  background: var(--hp-ink);
-  color: var(--hp-sheet);
-  border-color: var(--hp-ink);
+  background: var(--rg-action);
+  color: var(--rg-action-text);
+  border-color: var(--rg-action);
 }
 .hp-types .chosen span {
-  color: #dee1d5;
+  color: var(--rg-action-text);
 }
 .hp-editor {
   display: grid;
@@ -527,16 +525,15 @@
   cursor: pointer;
 }
 .hp-color:focus-within {
-  outline: 2px solid #785f0a;
+  outline: 2px solid var(--rg-focus);
 }
 .hp-message:not(:empty) {
   font-size: 13px;
   color: #4a5846;
   margin-top: 4px;
 }
-.hp-error,
-.hp-form-error {
-  color: #953b27 !important;
+.hp-message.hp-error {
+  color: var(--rg-danger);
 }
 .hp-side {
   display: flex;
@@ -550,29 +547,14 @@
   min-width: 0;
 }
 .hp-lib-switch {
-  gap: 20px;
+  gap: 8px;
+  min-height: 55px;
   border-bottom: 1px solid var(--hp-line);
   flex: none;
 }
-.hp-lib-switch button {
+.hp-lib-switch .rg-filter {
   gap: 6px;
-  min-height: 55px;
-  color: var(--hp-muted);
-  font-size: 14px;
-  font-weight: 600;
-  position: relative;
-}
-.hp-lib-switch button[aria-pressed='true'] {
-  color: var(--hp-ink);
-}
-.hp-lib-switch button[aria-pressed='true']:after {
-  content: '';
-  height: 3px;
-  background: var(--hp-ink);
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
+  padding-inline: 8px;
 }
 .hp-lib-switch b {
   font: 12px var(--mono);
@@ -604,14 +586,14 @@
   align-items: center;
   position: relative;
   cursor: pointer;
-  background: #f2f1e8;
-  border: 1px solid #e1e1d6;
-  border-radius: 7px;
+  background: var(--rg-surface-muted);
+  border: 1px solid var(--rg-border);
+  border-radius: var(--rg-radius-md);
   padding: 5px 3px 8px;
   line-height: 1.2;
 }
 .hp-cards label:hover {
-  border-color: #959b88;
+  border-color: var(--rg-control-border);
 }
 .hp-cards img {
   width: 100%;
@@ -621,9 +603,9 @@
   mix-blend-mode: multiply;
 }
 .hp-cards label.chosen {
-  border-color: #9a791d;
-  background: #faf1d0;
-  box-shadow: inset 0 0 0 1px #9a791d;
+  border-color: var(--rg-action);
+  background: var(--rg-action-soft);
+  box-shadow: inset 0 0 0 1px var(--rg-action);
 }
 .hp-cards span {
   font-size: 13px;
@@ -633,8 +615,9 @@
   position: absolute;
   right: 5px;
   top: 5px;
-  background: var(--hp-accent);
-  border: 1px solid #ab872c;
+  background: var(--rg-action);
+  color: var(--rg-action-text);
+  border: 1px solid var(--rg-action);
   border-radius: 50%;
   height: 15px;
   width: 15px;
@@ -645,8 +628,7 @@
   border-top: 1px solid var(--hp-line);
   padding-top: 17px;
 }
-.hp-sizing p,
-.hp-form-error {
+.hp-sizing p {
   font-size: 13px;
   color: var(--hp-muted);
   line-height: 1.5;
@@ -657,59 +639,53 @@
   gap: 10px;
   margin-top: 13px;
 }
-.hp-pair label {
+.hp-pair .rg-field {
+  gap: 4px;
+}
+.hp-pair .rg-field-label {
   font-size: 13px;
   color: var(--hp-muted);
   font-weight: 550;
 }
-.hp-pair label > span {
+.hp-dimension-input {
   display: flex;
   align-items: center;
-  border: 1px solid #bdc2b3;
-  border-radius: 6px;
-  background: white;
+  border: 1px solid var(--rg-control-border);
+  border-radius: var(--rg-radius-md);
+  background: var(--rg-surface);
   padding: 0 9px;
-  margin-top: 4px;
 }
-.hp-pair label > span:focus-within {
-  outline: 2px solid #785f0a;
-  outline-offset: 1px;
+.hp-dimension-input:has(input:focus-visible) {
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
 }
-.hp-pair input {
+.hp-dimension-input:has(input[aria-invalid='true']) {
+  border-color: var(--rg-danger);
+}
+.hp-pair .hp-dimension-input input {
   appearance: textfield;
   width: 100%;
   min-width: 0;
   height: 44px;
-  outline: 0 !important;
   border: 0;
+  padding: 0;
   color: var(--hp-ink);
   background: transparent;
   font: 500 17px var(--mono);
 }
-.hp-pair input:user-invalid {
-  color: #953b27;
+.hp-pair .hp-dimension-input input:focus-visible {
+  outline: 0;
 }
-.hp-pair small {
+.hp-pair input:user-invalid {
+  color: var(--rg-danger);
+}
+.hp-dimension-input > small {
   font: 12px var(--mono);
 }
-.hp-studio .hp-primary,
-.hp-dialog .hp-primary {
-  background: var(--hp-ink);
-  color: var(--hp-sheet);
-  justify-content: center;
-  min-height: 48px;
-  gap: 8px;
-  border-radius: 7px;
-  font-size: 15px;
-  font-weight: 650;
-}
-.hp-form .hp-primary {
+.hp-form .hp-place-action {
   margin-top: auto;
   flex: none;
-}
-.hp-studio .hp-primary:hover,
-.hp-dialog .hp-primary:hover {
-  background: #40473a;
+  min-height: 48px;
 }
 .hp-placed {
   padding-top: 16px;
@@ -767,7 +743,7 @@
 .hp-empty h3 {
   font-size: 16px;
 }
-.hp-empty button {
+.hp-empty button:not(.rg-action) {
   gap: 6px;
   font-size: 14px;
   min-height: 44px;

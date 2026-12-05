@@ -1,36 +1,34 @@
-/* 룸꾸 v5.5 — 종이 위 실내 모형과 줄자.
-   왼쪽은 화면 높이를 다 쓰는 상담 대화, 오른쪽은 방 모형이다. 좁은 화면에서는 대화가 아래 시트가 된다.
-   색은 종이·먹 중립색과 줄자 노랑 하나만 쓴다. 노랑은 "직접 정한 치수"에만 쓴다. */
+@import '../design/tokens.css';
+
+/* 자유 편집기의 기존 변수는 공용 토큰을 따른다. 도면의 재질과 치수는 각 렌더러에서 정한다. */
 :root {
   color-scheme: light;
-  --paper: #efede7;
-  --sheet: #fbfaf7;
-  --card: #ffffff;
-  --raised: #f2f0eb;
-  --raised-2: #e8e5de;
-  --line: rgba(31, 29, 25, 0.1);
-  --line-strong: rgba(31, 29, 25, 0.2);
-  --ink: #1f1d19;
-  --ink-2: #545049;
-  --ink-3: #716d64;
-  --tape: #f2c94c;
-  --tape-soft: #fbefc6;
-  --tape-ink: #3b2f05;
-  --tape-line: #a87c12;
-  --warn: #b03d29;
-  --warn-soft: #f8e4df;
-  --ok: #2e6b46;
-  --amber: #8a5a00;
-  --r-control: 10px;
-  --r-card: 14px;
-  --r-sheet: 20px;
+  --paper: var(--rg-canvas);
+  --sheet: var(--rg-surface);
+  --card: var(--rg-surface);
+  --raised: var(--rg-surface-muted);
+  --raised-2: var(--rg-border);
+  --line: color-mix(in srgb, var(--rg-text) 10%, transparent);
+  --line-strong: var(--rg-border);
+  --ink: var(--rg-text);
+  --ink-2: var(--rg-text-muted);
+  --ink-3: var(--rg-text-muted);
+  --tape: var(--rg-measure);
+  --tape-soft: var(--rg-warning-soft);
+  --tape-ink: var(--rg-measure-text);
+  --tape-line: var(--rg-measure-border);
+  --warn: var(--rg-danger);
+  --warn-soft: var(--rg-danger-soft);
+  --ok: var(--rg-success);
+  --amber: var(--rg-warning);
+  --r-control: calc(var(--rg-radius-md) + 2px);
+  --r-card: calc(var(--rg-radius-lg) - 2px);
+  --r-sheet: calc(var(--rg-radius-lg) + var(--rg-space-1));
   --shadow-small: 0 1px 2px rgba(31, 29, 25, 0.07);
   --shadow-float: 0 1px 2px rgba(31, 29, 25, 0.06), 0 16px 40px rgba(31, 29, 25, 0.12);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --font:
-    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
-    'Malgun Gothic', system-ui, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font: var(--rg-font);
+  --mono: var(--rg-mono);
   --inset-left: 0px;
   /* 알림 축의 위쪽 자리. 넓은 화면에서는 대화 머리(68px) 아래, 좁은 화면에서는 방 위 도구 줄 아래다. */
   --notice-top: 62px;
@@ -62,13 +60,13 @@ button {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-button:disabled,
-button[aria-disabled='true'] {
+button:not(.rg-action):not(.rg-filter):disabled,
+button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   cursor: default;
   opacity: 0.45;
 }
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--rg-focus);
   outline-offset: 2px;
 }
 [hidden] {
@@ -158,12 +156,12 @@ button[aria-disabled='true'] {
   transform: scale(0.98);
 }
 .btn.primary {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--sheet);
+  background: var(--rg-action);
+  border-color: var(--rg-action);
+  color: var(--rg-action-text);
 }
 .btn.primary:hover {
-  background: #36332d;
+  background: var(--rg-action-hover);
 }
 .btn.small {
   height: 32px;
@@ -310,26 +308,28 @@ button[aria-disabled='true'] {
   align-items: center;
   gap: 4px;
   padding: 4px 6px 3px;
-  border-radius: 4px;
-  font-family: var(--mono);
+  border-radius: var(--rg-radius-sm);
+  font-family: var(--rg-mono);
   font-size: 12px;
   line-height: 1.2;
   white-space: nowrap;
 }
-.tape.is-set {
-  background-color: var(--tape);
+/* Canvas labels still use native buttons; keep their measurement semantics. */
+.tape:not(.rg-measure).is-set {
+  background-color: var(--rg-measure);
   background-image: repeating-linear-gradient(
     90deg,
-    rgba(59, 47, 5, 0.45) 0 1px,
+    color-mix(in srgb, var(--rg-measure-text) 45%, transparent) 0 1px,
     transparent 1px 6px
   );
   background-size: 100% 3px;
   background-repeat: no-repeat;
-  color: var(--tape-ink);
+  color: var(--rg-measure-text);
 }
-.tape.is-draft {
-  border: 1px dashed var(--ink-3);
-  color: var(--ink-2);
+.tape:not(.rg-measure).is-draft {
+  border: 1px dashed var(--rg-control-border);
+  background: var(--rg-surface);
+  color: var(--rg-text-muted);
 }
 
 /* ---------- 대화 시트 ---------- */
@@ -1882,8 +1882,8 @@ button.row:hover,
   height: 44px;
   border: 0;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--sheet);
+  background: var(--rg-action);
+  color: var(--rg-action-text);
   transition:
     background-color 0.15s var(--ease),
     transform 0.12s var(--ease);
@@ -2163,6 +2163,14 @@ button.row:hover,
   min-width: 44px;
 }
 .editor-pop-foot .primary {
+  margin-left: auto;
+}
+.editor-pop-foot .rg-action {
+  min-height: var(--rg-control-height);
+  padding-inline: 10px;
+  font-size: 13px;
+}
+.editor-pop-foot .rg-action[data-variant='primary'] {
   margin-left: auto;
 }
 .editor-fields,
@@ -4230,8 +4238,8 @@ button.avatar-tag {
   font-weight: 500;
   line-height: 1.5;
 }
-.housing-field input,
-.housing-field select {
+.housing-field:not(.rg-field) input,
+.housing-field:not(.rg-field) select {
   min-height: 44px;
   width: 100%;
   min-width: 0;
@@ -4242,7 +4250,7 @@ button.avatar-tag {
   color: #2a2824;
   font: inherit;
 }
-.housing-field small {
+.housing-field:not(.rg-field) small {
   color: #625e56;
   font-size: 12px;
   line-height: 1.6;
@@ -4460,10 +4468,10 @@ button.avatar-tag {
   min-height: 44px;
   font-size: 12px;
 }
-.housing-field .housing-input-error {
+.housing-field:not(.rg-field) .housing-input-error {
   color: #963f2d;
 }
-.housing-field input[aria-invalid='true'] {
+.housing-field:not(.rg-field) input[aria-invalid='true'] {
   border-color: #963f2d;
 }
 

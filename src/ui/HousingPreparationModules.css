@@ -1,7 +1,7 @@
 .housing-preparation-module {
   margin: 24px 0;
-  padding-bottom: 24px;
-  border-bottom: 1px solid #d6d1c8;
+  padding-bottom: var(--rg-space-6);
+  border-bottom: 1px solid var(--rg-border);
 }
 .housing-furniture-notes fieldset {
   min-width: 0;
@@ -11,46 +11,24 @@
 }
 .housing-furniture-notes legend {
   padding: 0;
-  margin-bottom: 8px;
-  font-size: 13px;
+  margin-bottom: var(--rg-space-2);
+  font-size: var(--rg-type-caption);
   font-weight: 500;
 }
 .housing-note-dimensions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--rg-space-3);
 }
-.housing-note-dimensions label {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 8px;
-  font-size: 13px;
-}
-.housing-note-dimensions input {
-  min-height: 44px;
-  min-width: 0;
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #bfb8ac;
-  border-radius: 6px;
-  background: #fffdf8;
-  font: inherit;
-  color: #2a2824;
-}
-.housing-note-dimensions small,
 .housing-result .housing-module-status {
-  color: #625e56;
-  font-size: 12px;
+  color: var(--rg-text-muted);
+  font-size: var(--rg-type-caption);
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
-.housing-note-dimensions input[aria-invalid='true'] {
-  border-color: #963f2d;
-}
 .housing-module-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--rg-space-2);
   flex-wrap: wrap;
 }
 .housing-result .housing-module-status {
@@ -58,52 +36,49 @@
 }
 .housing-furniture-next {
   margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid #d6d1c8;
+  padding-top: var(--rg-space-4);
+  border-top: 1px solid var(--rg-border);
 }
 .housing-result .housing-furniture-next > p {
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: var(--rg-type-caption);
 }
-.housing-furniture-next .housing-plan-links a {
-  color: #2a2824;
-}
-.housing-preparation-module button,
-.housing-preparation > button {
-  color: #2a2824;
+.housing-preparation-module button:not(.rg-action),
+.housing-preparation > button:not(.rg-action) {
+  color: var(--rg-text);
 }
 .housing-preparation-module :focus-visible {
-  outline: 2px solid #2a2824;
-  outline-offset: 4px;
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
 }
 .housing-furniture-import {
   margin: 16px 0;
   padding: 12px 0;
-  border-block: 1px solid #d6d1c8;
+  border-block: 1px solid var(--rg-border);
 }
 .housing-furniture-import p {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--rg-type-caption);
 }
 .housing-furniture-import > div {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--rg-space-2);
 }
 .hp-library .housing-furniture-import button {
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid #bfb8ac;
+  border: 1px solid var(--rg-control-border);
   border-radius: 6px;
   text-align: left;
   font: inherit;
-  font-size: 13px;
-  color: #2a2824;
+  font-size: var(--rg-type-caption);
+  color: var(--rg-text);
 }
 .housing-furniture-import small {
   display: block;
-  margin-top: 8px;
-  font-size: 12px;
+  margin-top: var(--rg-space-2);
+  font-size: var(--rg-type-caption);
   line-height: 1.7;
-  color: #625e56;
+  color: var(--rg-text-muted);
 }

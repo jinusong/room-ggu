@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ROOM_TYPES } from '../catalog.js';
 import * as store from '../app/store.js';
 import { Icon } from './icons.js';
+import { Action, Notice } from '../design/components.jsx';
 
 export function RoomEditor({ room, name }) {
   const [error, setError] = useState('');
@@ -86,13 +87,13 @@ export function RoomEditor({ room, name }) {
         ))}
       </div>
       {error && (
-        <p class="warn-text" role="alert">
+        <Notice tone="danger" role="alert">
           {error}
-        </p>
+        </Notice>
       )}
       <div class="editor-pop-foot">
-        <button
-          class="btn small"
+        <Action
+          variant="secondary"
           type="button"
           data-room-turn
           aria-label="선택한 방 90도 돌리기"
@@ -102,9 +103,9 @@ export function RoomEditor({ room, name }) {
         >
           <Icon name="rotate-cw" size={16} />
           회전
-        </button>
-        <button
-          class="btn small"
+        </Action>
+        <Action
+          variant="secondary"
           type="button"
           onClick={() => {
             store.setRoomEditor(false);
@@ -112,10 +113,8 @@ export function RoomEditor({ room, name }) {
           }}
         >
           창문
-        </button>
-        <button class="btn primary small" type="submit">
-          저장
-        </button>
+        </Action>
+        <Action type="submit">저장</Action>
       </div>
     </form>
   );

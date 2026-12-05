@@ -1,4 +1,5 @@
 import { COMPLEX, HOUSING_PLANS, S12_NOTICE_ID, studioLink } from '../app/housing-plans.js';
+import { Action } from '../design/components.jsx';
 import { Icon } from './icons.js';
 
 const examplePlans = HOUSING_PLANS.filter(
@@ -19,9 +20,9 @@ export function HousingPlanLinks() {
       </p>
       <div>
         {examplePlans.map((plan) => (
-          <a key={plan.id} class="btn" href={studioLink(plan)}>
+          <Action key={plan.id} variant="secondary" href={studioLink(plan)}>
             {plan.type} · {plan.area}㎡ 가구 놓기 <Icon name="arrow-right" size={16} />
-          </a>
+          </Action>
         ))}
       </div>
     </details>
@@ -37,9 +38,9 @@ export function HousingNextSteps({ showPlanLinks = true }) {
           ? '관심 공고의 자격을 확인한 뒤, 도면이 준비된 주택형에서는 침대와 책상 자리를 미리 살펴보세요.'
           : '신청 자격과 주택형별 모집 대상은 해당 공고에서 확인하세요.'}
       </p>
-      <a class="btn housing-catalog-action" href={location.pathname}>
+      <Action class="housing-catalog-action" variant="secondary" href={location.pathname}>
         공고 찾아보기 <Icon name="arrow-right" size={16} />
-      </a>
+      </Action>
       {showPlanLinks && <HousingPlanLinks />}
     </section>
   );
