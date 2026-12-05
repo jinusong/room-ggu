@@ -37,8 +37,8 @@ export function HousingHeader({ type }) {
             <a href={checkLink}>
               <Icon name="house" />
               <span>
-                <b>SH 행복주택 자가진단</b>
-                <small>접수가 끝난 SH 공고로 신청 조건 살펴보기</small>
+                <b>행복주택 간편 자가진단</b>
+                <small>공고 선택 없이 기본 조건부터 확인하기</small>
               </span>
               <Icon name="arrow-right" size={17} />
             </a>

@@ -1,6 +1,11 @@
 import criteria from './housing-criteria.json' with { type: 'json' };
 
 export const HOUSING_NOTICE = criteria;
+export const HOUSING_BASE_YEAR = criteria.baseYear;
+export function localToday() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
 export const SEOUL_DISTRICTS =
   '강남구 강동구 강북구 강서구 관악구 광진구 구로구 금천구 노원구 도봉구 동대문구 동작구 마포구 서대문구 서초구 성동구 성북구 송파구 양천구 영등포구 용산구 은평구 종로구 중구 중랑구'.split(
     ' ',
@@ -11,6 +16,8 @@ export const HOUSING_REGIONS = [
 ];
 export const emptyHousingAnswers = () => ({
   notice: 'sh-2026-2',
+  referenceDate: localToday(),
+  compareRegion: false,
   category: '',
   birthDate: '',
   married: '',
@@ -42,26 +49,26 @@ export function resetHousingSession() {
   return session;
 }
 
-export function ageOnNotice(value) {
+function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return null;
   const date = new Date(`${value}T00:00:00Z`);
-  if (
-    !Number.isFinite(+date) ||
-    date.toISOString().slice(0, 10) !== value ||
-    value > criteria.noticeDate
-  )
-    return null;
+  return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
+}
+export function ageOnDate(value, referenceDate) {
+  if (!validDate(value) || !validDate(referenceDate) || value > referenceDate) return null;
   const [y, m, d] = value.split('-').map(Number);
-  const [ny, nm, nd] = criteria.noticeDate.split('-').map(Number);
+  const [ny, nm, nd] = referenceDate.split('-').map(Number);
   return ny - y - (nm < m || (nm === m && nd < d) ? 1 : 0);
 }
+export const ageOnNotice = (value) => ageOnDate(value, criteria.noticeDate);
 
 // 금액 필드는 만원 단위. 빈칸·음수·비정상 숫자를 0으로 해석하지 않는다.
-function money(value) {
+export function parseHousingMoney(value) {
   if (typeof value !== 'string' || !/^\d+(?:\.\d{1,4})?$/.test(value.trim())) return null;
   const n = Math.round(Number(value) * 10000);
   return Number.isSafeInteger(n) ? n : null;
 }
+const money = parseHousingMoney;
 const unknown = (label, detail) => ({ label, status: 'review', detail });
 const yesNo = (value, pass, label, ok, bad) =>
   !['yes', 'no'].includes(value)
@@ -122,16 +129,30 @@ function priorityRank(a) {
   };
 }
 
-export function evaluateHousing(a) {
+export function evaluateHousing(
+  a,
+  { mode = 'notice', referenceDate = criteria.noticeDate, includeRegion = mode !== 'basic' } = {},
+) {
   const checks = [];
-  const age = ageOnNotice(a.birthDate);
+  const basisSupported =
+    validDate(referenceDate) &&
+    (mode !== 'basic' || Number(referenceDate.slice(0, 4)) === HOUSING_BASE_YEAR);
+  const age = basisSupported ? ageOnDate(a.birthDate, referenceDate) : null;
+  const dateLabel = mode === 'basic' ? '선택한 기준일' : '공고일';
+  if (!basisSupported)
+    checks.push(
+      unknown(
+        '기준일',
+        `${HOUSING_BASE_YEAR}년 기본 기준만 준비되어 있어요. 유효한 해당 연도 날짜를 선택하거나 최신 기준을 확인해 주세요.`,
+      ),
+    );
   checks.push(
     yesNo(
       a.married,
       'no',
       '혼인 여부',
       '혼인 중이 아니라고 입력했어요.',
-      '이 사례의 대학생·청년 계층은 혼인 중이 아니어야 해요.',
+      '기본 기준의 대학생·청년 계층은 혼인 중이 아니어야 해요.',
     ),
   );
   checks.push(
@@ -148,7 +169,7 @@ export function evaluateHousing(a) {
       age === null
         ? unknown('청년 연령', '유효한 생년월일을 입력해 주세요.')
         : age >= 19 && age <= 39
-          ? { label: '청년 연령', status: 'met', detail: `공고일 기준 만 ${age}세예요.` }
+          ? { label: '청년 연령', status: 'met', detail: `${dateLabel} 기준 만 ${age}세예요.` }
           : unknown(
               '청년 연령',
               `만 ${age}세로 일반 청년 연령 밖이에요. 사회초년생 별도 경로는 공고 확인이 필요해요.`,
@@ -182,21 +203,23 @@ export function evaluateHousing(a) {
   const limit = criteria.baseLimits.incomeMonthlyByAssessedHouseholdSize[a.householdSize];
   const income = money(a.income),
     assets = money(a.assets);
-  const adjusted = a.children !== 'no';
+  const adjusted = a.children !== 'no' || !basisSupported;
   const scopeOK = a.scopeConfirmed === 'yes';
   checks.push(
-    !scopeOK || !limit || income === null
-      ? unknown('월평균 소득', '공고상 평가 가구원수·소득 범위를 확인하고 금액을 입력해 주세요.')
-      : adjusted
-        ? unknown(
-            '월평균 소득',
-            '자녀 가산 여부를 확인해야 해요. 이번 버전은 가산을 계산하지 않아요.',
-          )
-        : {
-            label: '월평균 소득',
-            status: income <= limit ? 'met' : 'fail',
-            detail: `입력 ${income.toLocaleString('ko-KR')}원 / 기본 한도 ${limit.toLocaleString('ko-KR')}원`,
-          },
+    !basisSupported
+      ? unknown('월평균 소득', '선택한 기준일에 적용할 금액 기준이 준비되지 않았어요.')
+      : !scopeOK || !limit || income === null
+        ? unknown('월평균 소득', '공고상 평가 가구원수·소득 범위를 확인하고 금액을 입력해 주세요.')
+        : adjusted
+          ? unknown(
+              '월평균 소득',
+              '자녀 가산 여부를 확인해야 해요. 이번 버전은 가산을 계산하지 않아요.',
+            )
+          : {
+              label: '월평균 소득',
+              status: income <= limit ? 'met' : 'fail',
+              detail: `입력 ${income.toLocaleString('ko-KR')}원 / 기본 한도 ${limit.toLocaleString('ko-KR')}원`,
+            },
   );
   const category = criteria.baseLimits[a.category];
   checks.push(
@@ -239,7 +262,7 @@ export function evaluateHousing(a) {
       : checks.some((c) => c.status === 'review')
         ? 'review'
         : 'met',
-    general: generalRank(a),
-    priority: priorityRank(a),
+    general: includeRegion ? generalRank(a) : { rank: null, skipped: true },
+    priority: includeRegion ? priorityRank(a) : { rank: null, skipped: true },
   };
 }
