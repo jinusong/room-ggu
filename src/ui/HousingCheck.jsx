@@ -15,7 +15,9 @@ import { housingResultFocus } from '../app/housing-preparation.js';
 import { HousingPreparationModules } from './HousingPreparationModules.jsx';
 import { HousingSavedPreparation } from './HousingSavedPreparation.jsx';
 import { HOUSING_FEATURES } from '../app/housing-features.js';
-import { Action, Choice, Field, StatusTag } from '../design/components.jsx';
+import { Action, Choice, Field } from '../design/components.jsx';
+import { StepNav } from '../design/task-components.jsx';
+import { ReviewList } from './ReviewList.jsx';
 import './HousingJourney.css';
 
 const STEPS = ['기본 조건', '소득·자산', '지역 비교', '진단 결과'];
@@ -292,24 +294,14 @@ export function HousingCheck({ standalone = false }) {
             <span class="housing-example">{HOUSING_BASE_YEAR} 기본 기준</span>
           </div>
         )}
-        <nav class="housing-steps" aria-label="자가진단 단계">
-          {STEPS.map(
-            (title, i) =>
-              (i !== 2 || answers.compareRegion) && (
-                <button
-                  type="button"
-                  key={title}
-                  aria-current={step === i ? 'step' : undefined}
-                  disabled={i > step}
-                  onClick={() => go(i)}
-                >
-                  <span>{i === 3 && !answers.compareRegion ? 3 : i + 1}</span>
-                  {title}
-                  {i === 2 && <small>선택</small>}
-                </button>
-              ),
+        <StepNav
+          label="자가진단 단계"
+          current={step}
+          onSelect={(id) => go(id)}
+          steps={STEPS.map((title, id) => ({ id, title, optional: id === 2 })).filter(
+            (item) => !item.optional || answers.compareRegion,
           )}
-        </nav>
+        />
         {standalone && (
           <div class="housing-check-context">
             <span>{HOUSING_BASE_YEAR}년 기본 기준</span>
@@ -651,33 +643,11 @@ export function HousingCheck({ standalone = false }) {
               </Action>
             )}
             {standalone && <h3 class="housing-result-section-title">항목별 확인 결과</h3>}
-            <ul class="housing-checklist">
-              {result.checks.map((c) => (
-                <li key={c.label}>
-                  <div>
-                    <strong>{c.label}</strong>
-                    <StatusTag
-                      tone={
-                        c.status === 'met' ? 'success' : c.status === 'fail' ? 'danger' : 'warning'
-                      }
-                    >
-                      {STATUS[c.status]}
-                    </StatusTag>
-                  </div>
-                  <p>{c.detail}</p>
-                  {c.status !== 'met' && EDIT_FIELDS[c.label] && (
-                    <button
-                      type="button"
-                      class="link housing-edit-answer"
-                      onClick={() => go(...EDIT_FIELDS[c.label])}
-                      aria-label={`${c.label} 답변 수정`}
-                    >
-                      이 항목 확인하기 <Icon name="arrow-right" size={14} />
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <ReviewList
+              checks={result.checks}
+              canEdit={(label) => Boolean(EDIT_FIELDS[label])}
+              onEdit={(label) => go(...EDIT_FIELDS[label])}
+            />
             <div class="housing-preparation-area">
               {standalone && PREPARATION_LINKS.length > 0 && (
                 <h3 class="housing-result-section-title">입주 전 준비하기</h3>

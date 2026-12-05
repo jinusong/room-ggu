@@ -6,7 +6,6 @@ import {
   studioLink,
   STORAGE_PREFIX,
   housingStorageKey,
-  planSourceLabel,
 } from '../app/housing-plans.js';
 import {
   addHousingItem,
@@ -18,7 +17,9 @@ import {
 import { Icon } from './icons.js';
 import { HousingHeader } from './HousingHeader.jsx';
 import { HousingPlan } from './HousingPlan.jsx';
-import { HousingLibrary, StudioDialog, furnitureDraft } from './HousingLibrary.jsx';
+import { HousingLibrary, furnitureDraft } from './HousingLibrary.jsx';
+import { DialogPanel } from '../design/task-components.jsx';
+import { PlanInfoDialog } from './PlanInfoDialog.jsx';
 import { Action, Measure } from '../design/components.jsx';
 import '../styles/housing.css';
 
@@ -369,48 +370,11 @@ export function HousingStudio({ initialPlan, plans }) {
         </div>
       )}
       {popup === 'library' && compact && (
-        <StudioDialog title="가구 배치" sheet onClose={() => setPopup(null)}>
+        <DialogPanel title="가구 배치" sheet onClose={() => setPopup(null)}>
           {library}
-        </StudioDialog>
+        </DialogPanel>
       )}
-      {popup === 'info' && (
-        <StudioDialog title="도면 정보" onClose={() => setPopup(null)}>
-          <div class="hp-info-body">
-            <h3>
-              {plan.complexName} · {plan.type}
-            </h3>
-            <dl>
-              <div>
-                <dt>도면 구분</dt>
-                <dd>{planSourceLabel(plan)}</dd>
-              </div>
-              <div>
-                <dt>전용면적</dt>
-                <dd>{plan.area} m²</dd>
-              </div>
-              <div>
-                <dt>도면 확인일</dt>
-                <dd>{plan.checkedAt}</dd>
-              </div>
-            </dl>
-            <p>
-              바깥 치수선은 LH 도면의 표기값이에요. 벽 두께, 설비 위치와 가구 주변의 여유 폭은
-              그림에서 추정했어요. 옆에 남는 폭은 양옆의 가구, 고정 설비, 출입구 여유 공간 또는 배치
-              경계 중 가장 가까운 곳까지 잰 거리예요.
-            </p>
-            <p>
-              도면의 가구를 끌어 옮기세요. 키보드로는 방향키로 5 cm, Shift와 방향키로 25 cm씩
-              움직여요.
-            </p>
-            <a href={plan.drawing} target="_blank" rel="noreferrer">
-              LH 원본 평면도 ↗
-            </a>
-            <a href={plan.noticeUrl} target="_blank" rel="noreferrer">
-              모집공고 ↗
-            </a>
-          </div>
-        </StudioDialog>
-      )}
+      {popup === 'info' && <PlanInfoDialog plan={plan} onClose={() => setPopup(null)} />}
     </div>
   );
 }

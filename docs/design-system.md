@@ -10,6 +10,22 @@
 
 색·글자·부품을 나열한 시안과, 가구를 고른 뒤 치수를 확인하고 저장하는 시안을 실제 크기로 비교했다. 색상을 찾으려는 팀원은 첫 안에서 바로 찾을 수 있었고, 치수를 잘못 입력한 뒤 고치는 과정은 두 번째 안에서만 확인할 수 있었다. 가이드에는 [기본](https://jinusong.github.io/room-ggu/?view=design-system#foundations)과 [구성요소](https://jinusong.github.io/room-ggu/?view=design-system#components)로 바로 가는 목차를 두고, [룸꾸 패턴](https://jinusong.github.io/room-ggu/?view=design-system#patterns)에서 실제 부품을 조합해 쓴다. 예시에서 저장한 가구는 이 브라우저의 가이드에서만 다시 열린다.
 
+## 사용자 행동으로 찾는 패턴
+
+[패턴 목록](https://jinusong.github.io/room-ggu/?view=design-system#patterns)에서 한 가지를 고르면 그 예시만 열린다. 주소를 복사하면 같은 패턴을 다시 열 수 있다. 공고 검색과 답변 수정은 예시 데이터로 연습한다. 주택형 비교의 배치 링크는 실제 도면으로 이동한다.
+
+| 패턴 | 제품에서 쓰는 자리 | 확인할 동작 |
+| --- | --- | --- |
+| [공고 찾기](https://jinusong.github.io/room-ggu/?view=design-system#pattern-search) | 공고명·지역 검색과 도면 필터 | 결과가 없을 때 검색어와 필터를 각각 풀고 해당 조작으로 초점을 돌린다. |
+| [단계 이동](https://jinusong.github.io/room-ggu/?view=design-system#pattern-steps) | 자가진단 단계 표시 | 앞 단계 답변을 보존하고, 아직 가지 않은 단계는 다음 행동을 통해 연다. |
+| [결과에서 수정](https://jinusong.github.io/room-ggu/?view=design-system#pattern-review) | 진단 결과의 항목별 확인 | 확인할 항목만 보고 해당 답변으로 돌아간다. |
+| [남은 준비 확인](https://jinusong.github.io/room-ggu/?view=design-system#pattern-checklist) | 입주 준비 체크리스트 | 완료 수와 남은 항목을 함께 본다. 키보드로 체크한 뒤 다음 항목을 이어서 고른다. |
+| [주택형 비교](https://jinusong.github.io/room-ggu/?view=design-system#pattern-compare) | 공고에 연결된 도면이 둘 이상인 경우 | 같은 축척으로 그리고 공식 전용면적과 추정 배치 구역을 구분한다. |
+| [도면 정보 열기](https://jinusong.github.io/room-ggu/?view=design-system#pattern-details) | 도면 정보 창 | 작은 화면에서는 아래에서 열고, 닫으면 열었던 버튼으로 돌아간다. |
+| [치수 기록](https://jinusong.github.io/room-ggu/?view=design-system#pattern-measure) | 가구 치수 확인과 저장 | 제안값과 직접 확인한 값의 출처를 표시한다. |
+
+![단계 표시와 체크 진행률, 주택형 비교표, 도면 정보 창](screenshots/product-patterns.webp)
+
 ## 무엇을 어디에서 바꾸나
 
 | 변경 | 원본 | 화면에서 맡는 일 |
@@ -43,6 +59,19 @@
 <Action type="submit">치수 저장</Action>
 ```
 
+## 작업용 부품 열 가지
+
+[컴포넌트 카탈로그](https://jinusong.github.io/room-ggu/?view=design-system#components)에서 부품을 조작하고 연결된 제품 패턴을 열 수 있다. [작업용 부품 원본](../src/design/task-components.jsx)과 [스타일](../src/design/task-components.css)을 함께 관리한다.
+
+| 부품 | 선택 기준 |
+| --- | --- |
+| `SearchField` · `ScopeBar` | 검색어를 입력할 때와 정해진 범위를 고를 때 쓴다. 결과가 비어도 현재 조건을 화면에 남긴다. |
+| `StepNav` | 순서가 있는 작업에서 현재·이전·다음 단계를 구별한다. 선택 단계는 제품이 실제로 사용할 때만 전달한다. |
+| `ReviewRow` | 항목명·상태·이유를 한곳에 놓고, 고칠 수 있는 행에 수정 행동을 붙인다. |
+| `CheckRow` · `TaskProgress` | 완료 여부는 체크박스로, 완료 수와 전체 수는 같은 원본에서 계산해 글자와 진행 막대로 표시한다. |
+| `Disclosure` · `ComparisonTable` | 비교는 필요할 때 펼친다. 표의 각 행에 항목명, 각 열에 주택형처럼 비교할 대상을 적는다. |
+| `DialogPanel` · `FactList` | 현재 맥락 위에 상세 정보를 연다. 날짜·면적·출처처럼 짝을 이루는 사실은 항목명과 값으로 표시한다. 포인터로 창을 열 때도 트리거에 먼저 초점을 둔다. |
+
 ## 글자와 배치
 
 - 한글 화면은 기기에 설치된 한글 산세리프를 우선한다. 치수는 고정폭 숫자와 단위를 함께 쓴다. 보조 설명·레이블·본문·제목·표제의 다섯 역할을 기준으로 잡고, 입력 글자는 휴대폰에서 16px 이상으로 둔다.
@@ -65,4 +94,4 @@
 
 새 화면에는 먼저 같은 역할의 부품을 찾아 쓴다. 기본 동작이 달라지면 제품 속 한 자리와 가이드의 예시를 함께 고친다. 컴포넌트 CSS에는 색을 직접 기입하지 않고 역할 토큰을 쓴다. 제품 CSS는 배치와 도면 표현을 소유한다. 기존 파일의 변수 이름은 일부 화면에서 공용 토큰을 가리키는 별칭으로 쓴다.
 
-키보드 포커스, 선택, 입력 오류와 복구를 확인하고 320px 휴대폰에서 긴 문구를 본다. `npm run verify`는 공용 토큰 참조를 검사한다. 빌드한 뒤 `npm run test:e2e -- tests/design-system.spec.js`로 실제 제품과 가이드의 테마·조작을 비교할 수 있다.
+키보드 포커스, 선택, 입력 오류와 복구를 확인하고 320px 휴대폰에서 긴 문구를 본다. `npm run verify`는 공용 토큰 참조를 검사한다. 빌드한 뒤 `npm run test:e2e -- tests/design-system.spec.js tests/product-patterns.spec.js`로 실제 제품과 가이드의 테마·조작을 비교할 수 있다.

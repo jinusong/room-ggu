@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { studioLink } from '../app/housing-plans.js';
 import { Icon } from './icons.js';
-import { StudioDialog } from './HousingLibrary.jsx';
+import { DialogPanel } from '../design/task-components.jsx';
 import './HousingGuide.css';
 export function HousingHeader({ type, plan, current }) {
   const [open, setOpen] = useState(false);
@@ -52,7 +52,7 @@ export function HousingHeader({ type, plan, current }) {
         </nav>
       </header>
       {open && (
-        <StudioDialog title="다른 도구" onClose={() => setOpen(false)}>
+        <DialogPanel title="다른 도구" onClose={() => setOpen(false)}>
           <nav class="hp-tools-menu" aria-label="다른 도구">
             {current !== 'check' && (
               <a href={checkLink}>
@@ -73,7 +73,7 @@ export function HousingHeader({ type, plan, current }) {
               <Icon name="arrow-right" size={17} />
             </a>
           </nav>
-        </StudioDialog>
+        </DialogPanel>
       )}
     </>
   );

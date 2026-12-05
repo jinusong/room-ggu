@@ -4,12 +4,14 @@ import { Icon } from '../ui/icons.js';
 import { TYPES } from '../catalog.js';
 import './tokens.css';
 import './system-page.css';
+import { ComponentCatalogue } from './ComponentCatalogue.jsx';
+import { PatternLibrary, isPatternHash } from './PatternLibrary.jsx';
 
 const ASSET = import.meta.env.BASE_URL;
 const SECTIONS = [
   ['foundations', '기본', '색 · 글자 · 간격 · 아이콘'],
   ['components', '구성요소', '행동 · 입력 · 선택 · 알림'],
-  ['patterns', '룸꾸 패턴', '치수 출처 · 선택과 저장'],
+  ['patterns', '룸꾸 패턴', '공고 · 준비 · 도면'],
 ];
 const COLORS = [
   ['canvas', '화면 바탕', '화면 전체의 바탕'],
@@ -259,6 +261,8 @@ function ComponentExamples() {
       <SectionHeading title="구성요소">
         같은 부품을 쓰고, 상태가 바뀌면 결과를 가까이 알립니다.
       </SectionHeading>
+      <ComponentCatalogue />
+
       <Specimen
         title="행동"
         component="Action"
@@ -575,10 +579,7 @@ function FurnitureExample() {
   ];
 
   return (
-    <section id="patterns" class="sg-main-section">
-      <SectionHeading title="룸꾸 패턴">
-        치수의 출처를 지키고, 고른 대상과 저장 결과를 이어 줍니다.
-      </SectionHeading>
+    <>
       <Specimen
         title="치수의 출처"
         component="Measure"
@@ -785,7 +786,7 @@ function FurnitureExample() {
           <p>고칠 부분과 다음 행동을 가까이 둡니다. 저장에 실패해도 입력한 값을 지우지 않습니다.</p>
         </div>
       </div>
-    </section>
+    </>
   );
 }
 
@@ -806,7 +807,8 @@ export function SystemPage() {
     return () => root.removeEventListener('scroll', updateSection);
   }, []);
   useEffect(() => {
-    const id = location.hash.slice(1);
+    const hash = location.hash.slice(1);
+    const id = isPatternHash(hash) ? 'patterns' : hash;
     if (!SECTIONS.some(([sectionId]) => sectionId === id)) return;
     const frame = requestAnimationFrame(() => {
       pageRef.current.querySelector(`#${id}`)?.scrollIntoView({ block: 'start' });
@@ -837,14 +839,14 @@ export function SystemPage() {
               <span>룸꾸</span> <span>디자인 시스템</span>
             </h1>
             <p class="sg-hero-description">
-              노란 줄자는 직접 확인한 치수, 점선은 확인 전 초안입니다.
+              공고 검색부터 가구 배치까지, 룸꾸의 화면을 만드는 부품과 패턴입니다.
             </p>
             <div class="sg-hero-actions">
-              <Action href="#foundations" variant="primary">
-                기본 살펴보기 <Icon name="arrow-right" size={18} />
+              <Action href="#patterns" variant="primary">
+                패턴 둘러보기 <Icon name="arrow-right" size={18} />
               </Action>
-              <Action href="#patterns" variant="quiet">
-                직접 써 보기
+              <Action href="#components" variant="quiet">
+                구성요소 보기
               </Action>
             </div>
           </div>
@@ -880,7 +882,9 @@ export function SystemPage() {
           <div class="sg-content">
             <Foundations theme={theme} setTheme={setTheme} />
             <ComponentExamples />
-            <FurnitureExample />
+            <PatternLibrary>
+              <FurnitureExample />
+            </PatternLibrary>
             <footer class="sg-footer">
               <a class="sg-brand" href={ASSET}>
                 <span>룸꾸</span>

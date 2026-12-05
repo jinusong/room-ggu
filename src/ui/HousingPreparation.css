@@ -10,53 +10,6 @@
   justify-content: space-between;
   gap: 8px;
 }
-.housing-preparation fieldset {
-  min-width: 0;
-  margin: 16px 0;
-  padding: 0;
-  border: 0;
-}
-.housing-preparation legend {
-  padding: 0 0 4px;
-  font-size: 12px;
-  color: var(--rg-text-muted);
-}
-.housing-preparation label {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-height: var(--rg-control-height);
-  padding: 12px 0;
-  cursor: pointer;
-}
-.housing-preparation input {
-  flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-  margin: 2px 0 0;
-  accent-color: var(--rg-action);
-}
-.housing-preparation label > span {
-  min-width: 0;
-}
-.housing-preparation strong {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.7;
-}
-.housing-preparation small {
-  display: block;
-  margin-top: 4px;
-  color: var(--rg-text-muted);
-  font-size: 12px;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
-.housing-preparation .is-checked strong {
-  text-decoration: line-through;
-  color: var(--rg-text-muted);
-}
 .housing-preparation a {
   display: inline-flex;
   align-items: center;
@@ -69,8 +22,4 @@
 .housing-preparation .housing-preparation-memory {
   margin-bottom: 4px;
   font-size: 12px;
-}
-.housing-preparation input:focus-visible {
-  outline: var(--rg-ring-width) solid var(--rg-focus);
-  outline-offset: 4px;
 }

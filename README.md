@@ -2,7 +2,7 @@
 
 **행복주택에 혼자 입주할 사람이 자기 침대와 책상을 가져갈지 미리 살펴보는 가구 배치 앱.**
 
-팀에서 화면을 만들 때 쓰는 버튼·폼·상태·치수 표기를 직접 조작할 수 있습니다. [디자인 시스템 열기](https://jinusong.github.io/room-ggu/?view=design-system) · [구현과 사용 기준](docs/design-system.md)
+팀에서 화면을 만들 때 쓰는 버튼·폼·상태·치수 표기를 직접 조작할 수 있습니다. [공용 컴포넌트 17개](https://jinusong.github.io/room-ggu/?view=design-system#components) · [사용 패턴 7가지](https://jinusong.github.io/room-ggu/?view=design-system#patterns) · [구현과 사용 기준](docs/design-system.md)
 
 첫 화면에서 LH 행복주택 모집공고를 이름이나 지역으로 찾으세요. 공고 상태와 게시일·마감일은 LH청약플러스의 공식 목록에서 가져옵니다. 매일 오전 7시 17분(한국시간)과 새 버전 배포 때 LH에서 목록을 가져옵니다. 화면에는 마지막으로 확인한 시각이 표시됩니다. [LH 공식 목록](https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026&srchUppAisTpCd=06&srchAisTpCd=10&srchY=Y)
 
