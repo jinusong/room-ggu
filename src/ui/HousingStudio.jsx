@@ -2,12 +2,11 @@ import { useEffect, useState } from 'preact/hooks';
 import { TYPES } from '../catalog.js';
 import { COLORS } from '../data.js';
 import {
-  COMPLEX,
-  NOTICE,
-  CHECKED,
   HOUSING_PLANS,
   studioLink,
   STORAGE_PREFIX,
+  housingStorageKey,
+  planSourceLabel,
 } from '../app/housing-plans.js';
 import {
   addHousingItem,
@@ -25,7 +24,7 @@ import '../styles/housing.css';
 const lastTypeKey = STORAGE_PREFIX + 'last';
 function readPlan(plan) {
   try {
-    const raw = localStorage.getItem(STORAGE_PREFIX + plan.type);
+    const raw = localStorage.getItem(housingStorageKey(plan));
     return { items: restoreHousingItems(plan, raw), raw, saved: true };
   } catch {
     return { items: [], raw: null, saved: false };
@@ -33,7 +32,8 @@ function readPlan(plan) {
 }
 function initialType(plans) {
   try {
-    return plans.find((p) => p.type === localStorage.getItem(lastTypeKey)) || plans[0];
+    const last = localStorage.getItem(lastTypeKey);
+    return plans.find((p) => p.id === last || p.type === last) || plans[0];
   } catch {
     return plans[0];
   }
@@ -93,7 +93,7 @@ const compactQuery = '(max-width: 740px)';
 export function HousingStudio({ initialPlan, plans }) {
   const [plan, setPlan] = useState(() => initialPlan || initialType(plans));
   const [records, setRecords] = useState(() =>
-    Object.fromEntries(HOUSING_PLANS.map((p) => [p.type, readPlan(p)])),
+    Object.fromEntries(HOUSING_PLANS.map((p) => [p.id, readPlan(p)])),
   );
   const [selected, setSelected] = useState(null);
   const [message, setMessage] = useState('');
@@ -113,9 +113,9 @@ export function HousingStudio({ initialPlan, plans }) {
     return () => media.removeEventListener('change', resize);
   }, []);
   useEffect(() => {
-    document.title = '룸꾸 — ' + COMPLEX + ' ' + plan.type + ' 가구 배치';
-  }, [plan.type]);
-  const { items, saved } = records[plan.type];
+    document.title = '룸꾸 — ' + plan.complexName + ' ' + plan.type + ' 가구 배치';
+  }, [plan.id]);
+  const { items, saved } = records[plan.id];
   const item = items.find((i) => i.id === selected);
   const announce = (msg, error = false) => {
     setMessage(msg);
@@ -128,7 +128,7 @@ export function HousingStudio({ initialPlan, plans }) {
     const sync = (e) => {
       if (e.storageArea !== window.localStorage) return;
       for (const p of HOUSING_PLANS) {
-        if (e.key === null || e.key === STORAGE_PREFIX + p.type) updateRecord(p.type, readPlan(p));
+        if (e.key === null || e.key === housingStorageKey(p)) updateRecord(p.id, readPlan(p));
       }
     };
     window.addEventListener('storage', sync);
@@ -136,22 +136,22 @@ export function HousingStudio({ initialPlan, plans }) {
   }, []);
   function choose(next) {
     setPlan(next);
-    history.replaceState(null, '', studioLink(next.type));
+    history.replaceState(null, '', studioLink(next));
     setZoomed(false);
     setSelected(null);
     announce('');
     try {
-      localStorage.setItem(lastTypeKey, next.type);
+      localStorage.setItem(lastTypeKey, next.id);
     } catch {}
   }
   function commit(next) {
-    const key = STORAGE_PREFIX + plan.type,
+    const key = housingStorageKey(plan),
       raw = JSON.stringify(next);
     let persisted = saved;
     if (saved) {
       try {
-        if (localStorage.getItem(key) !== records[plan.type].raw) {
-          updateRecord(plan.type, readPlan(plan));
+        if (localStorage.getItem(key) !== records[plan.id].raw) {
+          updateRecord(plan.id, readPlan(plan));
           setSelected(null);
           announce('다른 창에서 저장한 배치를 불러왔어요. 다시 시도해 주세요.', true);
           return false;
@@ -161,7 +161,7 @@ export function HousingStudio({ initialPlan, plans }) {
         persisted = false;
       }
     }
-    updateRecord(plan.type, { items: next, raw, saved: persisted });
+    updateRecord(plan.id, { items: next, raw, saved: persisted });
     return true;
   }
   function add(type, width, depth) {
@@ -238,24 +238,24 @@ export function HousingStudio({ initialPlan, plans }) {
   );
   return (
     <div class="hp-app hp-studio">
-      <HousingHeader type={plan.type} />
+      <HousingHeader type={plan.type} plan={plan} />
       <main class="hp-desk">
         <div class="hp-property">
           <div>
             <p>
               <Icon name="house" size={15} />
-              행복주택 <i /> 경기 과천시
+              행복주택 <i /> {plan.region}
             </p>
-            <h1>{COMPLEX}</h1>
+            <h1>{plan.complexName}</h1>
           </div>
           <fieldset class="hp-types">
             <legend>주택형 · 전용면적</legend>
             {plans.map((p) => (
-              <label class={p.type === plan.type ? 'chosen' : ''} key={p.type}>
+              <label class={p.id === plan.id ? 'chosen' : ''} key={p.id}>
                 <input
                   type="radio"
                   name="housing-type"
-                  checked={p.type === plan.type}
+                  checked={p.id === plan.id}
                   onChange={() => choose(p)}
                 />
                 <b>{p.type}</b>
@@ -376,16 +376,20 @@ export function HousingStudio({ initialPlan, plans }) {
         <StudioDialog title="도면 정보" onClose={() => setPopup(null)}>
           <div class="hp-info-body">
             <h3>
-              {COMPLEX} · {plan.type}
+              {plan.complexName} · {plan.type}
             </h3>
             <dl>
+              <div>
+                <dt>도면 구분</dt>
+                <dd>{planSourceLabel(plan)}</dd>
+              </div>
               <div>
                 <dt>전용면적</dt>
                 <dd>{plan.area} m²</dd>
               </div>
               <div>
                 <dt>도면 확인일</dt>
-                <dd>{CHECKED}</dd>
+                <dd>{plan.checkedAt}</dd>
               </div>
             </dl>
             <p>
@@ -400,7 +404,7 @@ export function HousingStudio({ initialPlan, plans }) {
             <a href={plan.drawing} target="_blank" rel="noreferrer">
               LH 원본 평면도 ↗
             </a>
-            <a href={NOTICE} target="_blank" rel="noreferrer">
+            <a href={plan.noticeUrl} target="_blank" rel="noreferrer">
               모집공고 ↗
             </a>
           </div>

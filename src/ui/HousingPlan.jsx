@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { TYPES } from '../catalog.js';
 import { planGeometry } from '../app/housing-plans.js';
+import { polylinePath, doorPath } from '../app/housing-plan-schema.js';
 import { horizontalClearances, housingRoom, placementIssue } from '../app/housing-layout.js';
 
 function Box({ box, ...props }) {
@@ -8,20 +9,8 @@ function Box({ box, ...props }) {
 }
 
 function Structure({ plan, zoomed, furnished }) {
-  const {
-    width: w,
-    depth: d,
-    bathStart: bx,
-    bathEnd: by,
-    entryX: ex,
-    entryWidth: ew,
-    kitchenTop: ky,
-    balconyX: ax,
-  } = plan;
-  const { living, kitchen, builtIn, balconyY: ay, passage } = planGeometry(plan);
-  const outline = `M ${ex - 10} 0 H ${w} V ${d} H 0 V ${ky} H ${ex - 10} Z`;
-  const doorY = builtIn ? by - 26 : ky + 87;
-  const entryCabinetWidth = 47;
+  const s = plan.structure;
+  const outline = polylinePath(s.outline, true);
   return (
     <g aria-hidden="true">
       <path
@@ -32,90 +21,87 @@ function Structure({ plan, zoomed, furnished }) {
         transform="translate(-5 5)"
       />
       <path d={outline} fill="#eee5d5" />
-      <Box box={living} fill="url(#hp-wood)" />
-      <rect x="2" y={ay} width={w - 4} height={d - ay} fill="url(#hp-tile)" />
-      <rect x={ex - 8} y="2" width={ew + 10} height={ky} fill="url(#hp-tile)" />
-      <rect x={bx} y="2" width={w - bx - 2} height={by} fill="url(#hp-tile)" />
-      <rect
-        x={bx + entryCabinetWidth}
-        y="2"
-        width={w - bx - entryCabinetWidth - 2}
-        height={builtIn ? 82 : 72}
-        fill="url(#hp-hatch)"
-      />
-      <rect
-        x={bx}
-        y="4"
-        width={entryCabinetWidth}
-        height={ky - 4}
-        fill="#e3dfd3"
-        stroke="#77796c"
-        stroke-width="3"
-      />
-
-      <Box box={kitchen} fill="#e7e5db" stroke="#949287" stroke-width="2" />
-      <rect
-        x={kitchen.x + 9}
-        y={kitchen.y + 57}
-        width={kitchen.w - 18}
-        height="46"
-        rx="7"
-        class="hp-porcelain"
-      />
-      <g fill="none" stroke="#797b70" stroke-width="3">
-        <circle cx={kitchen.x + 30} cy={kitchen.y + 24} r="12" />
-        <circle cx={kitchen.x + 45} cy={kitchen.y + 40} r="6" />
-      </g>
-      <rect x={w - 52} y={by - 69} width="34" height="41" rx="15" class="hp-porcelain" />
-      <rect x={w - 52} y={by - 77} width="34" height="13" rx="2" class="hp-porcelain" />
-      <rect x={w - 70} y={by > 300 ? 95 : 102} width="48" height="28" rx="8" class="hp-porcelain" />
-      {builtIn && <Box box={builtIn} fill="url(#hp-hatch)" stroke="#918a79" stroke-width="2" />}
-      <Box
-        box={passage}
-        fill="#fff"
-        fill-opacity=".23"
-        stroke="#9e9a88"
-        stroke-width="1.6"
-        stroke-dasharray="5 4"
-      />
+      {s.floors.map((v) => (
+        <Box key={v.id} box={v.box} fill={`url(#hp-${v.finish})`} />
+      ))}
+      {s.fixed.map((v) => (
+        <Box
+          key={v.id}
+          box={v.box}
+          fill={
+            v.material === 'hatch'
+              ? 'url(#hp-hatch)'
+              : v.material === 'cabinet'
+                ? '#e3dfd3'
+                : '#e7e5db'
+          }
+          stroke={
+            v.material === 'equipment'
+              ? '#949287'
+              : v.material === 'cabinet'
+                ? '#77796c'
+                : v.border
+                  ? '#918a79'
+                  : undefined
+          }
+          stroke-width={v.material === 'cabinet' ? 3 : 2}
+        />
+      ))}
+      {s.symbols.map((v, i) =>
+        v.kind === 'hob' ? (
+          <circle key={i} cx={v.x} cy={v.y} r={v.r} fill="none" stroke="#797b70" stroke-width="3" />
+        ) : (
+          <Box key={i} box={v.box} rx={v.radius} class="hp-porcelain" />
+        ),
+      )}
+      {s.clearances.map((v) => (
+        <Box
+          key={v.id}
+          box={v.box}
+          fill="#fff"
+          fill-opacity=".23"
+          stroke="#9e9a88"
+          stroke-width="1.6"
+          stroke-dasharray="5 4"
+        />
+      ))}
       <path d={outline} fill="none" stroke="#41413a" stroke-width="12" stroke-linejoin="miter" />
-      <path
-        d={`M ${bx + entryCabinetWidth} 0 V ${ky} H ${bx} V ${doorY - 65} M ${bx} ${doorY} V ${by} H ${w} M 0 ${ay} H ${ax} M ${ax + 145} ${ay} H ${w}`}
-        class="hp-wall"
-      />
-      <path
-        d={`M ${bx} ${doorY} l 61 -19 M ${bx + 61} ${doorY - 19} A 64 64 0 0 0 ${bx} ${doorY - 65}`}
-        class="hp-opening"
-      />
-      <path d={`M ${ex + 8} 0 h ${ew - 18}`} stroke="#e7e9df" stroke-width="13" />
-      <path
-        d={`M ${ex + ew - 10} 0 l -8 -49 M ${ex + ew - 18} -49 Q ${ex + 36} -45 ${ex + 8} 0`}
-        class="hp-opening"
-      />
-      {[ay, d].map((y) => (
-        <g key={y}>
+      {s.walls.map((points, i) => (
+        <path key={i} d={polylinePath(points)} class="hp-wall" />
+      ))}
+      {s.doors.map((door) => (
+        <g key={door.id}>
+          {door.gap && (
+            <path
+              d={polylinePath([door.gap.from, door.gap.to])}
+              stroke="#e7e9df"
+              stroke-width={door.gap.width}
+            />
+          )}
+          <path d={doorPath(door)} class="hp-opening" />
+        </g>
+      ))}
+      {s.windows.map(({ id, x, y, w }) => (
+        <g key={id}>
           <rect
-            x={ax}
+            x={x}
             y={y - 5}
-            width="145"
+            width={w}
             height="10"
             fill="#e2efeb"
             stroke="#69756d"
             stroke-width="2"
           />
-          <path d={`M ${ax + 2} ${y + 1} h 72 v -3 h 69`} class="hp-opening" />
+          <path
+            d={`M ${x + 2} ${y + 1} h ${w / 2 - 0.5} v -3 h ${w / 2 - 3.5}`}
+            class="hp-opening"
+          />
         </g>
       ))}
       <g class="hp-room-label">
-        {[
-          [ex + ew / 2, ky * 0.63, '현관'],
-          [(w + bx) / 2 - 8, by * 0.68, '욕실'],
-          [(kitchen.x + kitchen.w + bx) / 2, ky + 67, '주방'],
-          [w * 0.56, (by + ay) / 2 + 13, '거실·침실'],
-          [w * 0.5, ay + 80, '발코니'],
-        ]
-          .filter(([, , name]) => (name === '거실·침실' ? !furnished : !zoomed))
-          .map(([x, y, name]) => (
+        {s.labels
+          .filter((v) => (v.placement ? !furnished : !zoomed))
+          .map(({ name, x, y }) => (
             <text
               key={name}
               transform={`translate(${x} ${y}) rotate(90)`}

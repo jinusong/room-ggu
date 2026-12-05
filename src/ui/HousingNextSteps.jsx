@@ -20,7 +20,7 @@ export function HousingNextSteps() {
         </p>
         <div>
           {HOUSING_PLANS.map((plan) => (
-            <a key={plan.type} class="btn" href={studioLink(plan.type)}>
+            <a key={plan.id} class="btn" href={studioLink(plan)}>
               {plan.type} · {plan.area}㎡ 가구 놓기 <Icon name="arrow-right" size={16} />
             </a>
           ))}

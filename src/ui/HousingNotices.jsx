@@ -33,9 +33,13 @@ function validNotice(n) {
   );
 }
 function plansFor(notice) {
-  return notice.id === S12_NOTICE_ID
-    ? HOUSING_PLANS.filter((p) => Array.isArray(notice.types) && notice.types.includes(p.type))
-    : [];
+  return HOUSING_PLANS.filter(
+    (p) =>
+      p.sourceKind === 'official-drawing' &&
+      p.noticeId === notice.id &&
+      Array.isArray(notice.types) &&
+      notice.types.includes(p.type),
+  );
 }
 function NoticeMeta({ notice }) {
   return (
@@ -47,7 +51,7 @@ function NoticeMeta({ notice }) {
 }
 function ReadyNotice({ notice }) {
   const plans = plansFor(notice);
-  const preview = plans.some((p) => p.type === '16A');
+  const preview = notice.id === S12_NOTICE_ID && plans.some((p) => p.type === '16A');
   return (
     <article class={preview ? 'hn-ready' : 'hn-ready hn-text-only'}>
       {preview && (
@@ -71,11 +75,7 @@ function ReadyNotice({ notice }) {
         </div>
         <div class="hn-plan-links">
           {plans.map((plan) => (
-            <a
-              key={plan.type}
-              href={studioLink(plan.type)}
-              aria-label={plan.type + ' 가구 배치 시작'}
-            >
+            <a key={plan.id} href={studioLink(plan)} aria-label={plan.type + ' 가구 배치 시작'}>
               <b>{plan.type}</b>
               <span>{plan.area} m²</span>
               <Icon name="arrow-right" size={15} />
@@ -126,7 +126,9 @@ export function HousingNotices({ requested }) {
   if (requested && data) {
     const notice = data.notices.find((n) => n.id === requested.notice);
     const plans = notice ? plansFor(notice) : [];
-    const chosen = plans.find((p) => p.type === requested.type);
+    const chosen = plans.find(
+      (p) => p.type === requested.type && p.variant === (requested.variant || 'default'),
+    );
     if (plans.length && (!requested.type || chosen)) {
       return <HousingStudio initialPlan={chosen} plans={plans} />;
     }

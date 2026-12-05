@@ -6,6 +6,8 @@ Codex와 Claude Code는 이 파일과 `.agents/skills/room-ggu-pipeline/SKILL.md
 
 기본 주소는 LH 행복주택 공고 목록이다. 배포 때 `scripts/sync-housing-notices.mjs`가 공식 공개 목록과 준비된 단지의 공급표를 읽어 `housing-notices.json`을 갱신한다. 로컬에서는 `npm run notices:sync`로 갱신한다. 공식 공고 번호와 공급표의 주택형·전용면적이 등록된 도면과 맞을 때 배치 링크를 노출한다. LH 단지·주택형 도면은 `src/app/housing-plans.js`에 공식 도면 링크, 전용면적, 확인일과 함께 등록한다. 건물 구조는 템플릿에 두고 이동 가능한 가구만 주택형별로 저장한다. `housing-layout.js`는 기존 `ops.js`의 치수 검증·빈자리 찾기와 가구 충돌 계산을 사용한다. 도면에서 추정한 실내 치수는 화면과 자료에 밝혀 둔다.
 
+행복주택 구조 데이터는 `src/app/housing-plan-data.json`, 검증·반전·저장 키는 `housing-plan-schema.js`가 원본이다. `HousingPlan.jsx`에 단지별 욕실·주방 좌표 계산을 다시 넣지 않는다. 고정 설비와 출입구 여유의 충돌 계산도 같은 구조 데이터를 사용한다. 도면 ID는 단지·주택형·변형을 구분하며 기존 과천 저장 키를 보존한다. 체험 템플릿은 공식 공고에 연결하지 않는다. 현재 단일 직사각형 주 배치 구역만 계산하며 다른 단지 등록 시 공급표·면적과 원본 도면을 별도로 검증한다. 비교 기록과 확장 범위는 `docs/housing-template-research.md`를 따른다.
+
 ## 자유 편집기의 제품과 경계
 
 `?editor=free` 또는 기존 모델 설정 링크로 연다. 아래의 상담·집 전체 편집 규칙은 이 화면에 적용한다.
