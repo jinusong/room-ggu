@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { housingPreparationItems, housingResultFocus } from './housing-preparation.js';
+import {
+  housingPreparationItems,
+  housingCommonPreparationItems,
+  housingSavedPreparationItems,
+  housingResultFocus,
+} from './housing-preparation.js';
 
 test('대학생의 재학·취업준비생 경로와 청년 준비 항목을 섞지 않는다', () => {
   const enrolled = housingPreparationItems({
@@ -54,4 +59,70 @@ test('미충족을 미확인보다 먼저 안내하고 원래 판정은 수정�
   const met = housingResultFocus({ status: 'met', checks: [{ status: 'met' }] });
   assert.deepEqual(met.checks, []);
   assert.match(met.detail, /신청할 공고에서 따로/);
+});
+
+test('다시 보기는 모든 유형에서 실제 체크한 원본 항목만 모으며 자격을 추정하지 않는다', () => {
+  const paths = [
+    {},
+    { category: 'student', studentStatus: 'enrolled' },
+    { category: 'student', studentStatus: 'jobseeker' },
+    { category: 'student' },
+    { category: 'youth' },
+  ];
+  const originals = new Map(
+    paths
+      .flatMap((answers) => housingPreparationItems({ ...answers, children: 'yes', car: 'yes' }))
+      .map((item) => [item.id, item]),
+  );
+  assert.equal(originals.size, 14);
+  const checked = Object.fromEntries([...originals.keys()].map((id) => [id, true]));
+  const before = structuredClone(checked);
+  const saved = housingSavedPreparationItems(checked);
+  assert.equal(saved.length, originals.size);
+  assert.equal(new Set(saved.map((item) => item.id)).size, saved.length);
+  for (const item of saved) assert.deepEqual(item, originals.get(item.id));
+  assert.deepEqual(checked, before);
+  assert.deepEqual(
+    housingSavedPreparationItems({ 'student-jobseeker': true, 'youth-status': true }).map(
+      (item) => item.id,
+    ),
+    ['student-jobseeker', 'youth-status'],
+  );
+});
+
+test('다시 보기에서 미체크·알 수 없는 ID·진단 답변과 비정상 체크는 표시하지 않는다', () => {
+  for (const checked of [undefined, null, {}, { notice: false }, { notice: 'true' }, { notice: 1 }])
+    assert.deepEqual(housingSavedPreparationItems(checked), []);
+  assert.deepEqual(
+    housingSavedPreparationItems({
+      notice: true,
+      income: '250',
+      birthDate: '2001-08-28',
+      fake: true,
+    }).map((item) => item.id),
+    ['notice'],
+  );
+});
+
+test('다시 보기에서 편집하는 공통 항목은 실제 공통·입주 준비 원본 다섯 개뿐이다', () => {
+  const common = housingCommonPreparationItems();
+  assert.deepEqual(
+    common.map((item) => item.id),
+    ['notice', 'documents', 'scope', 'furniture', 'drawing'],
+  );
+  for (const answers of [
+    {},
+    { category: 'student', studentStatus: 'enrolled', car: 'yes', children: 'yes' },
+    { category: 'student', studentStatus: 'jobseeker', children: 'no' },
+    { category: 'youth', children: 'no' },
+  ]) {
+    const items = housingPreparationItems(answers);
+    for (const item of common)
+      assert.deepEqual(
+        item,
+        items.find((candidate) => candidate.id === item.id),
+      );
+  }
+  common.pop();
+  assert.equal(housingCommonPreparationItems().length, 5);
 });

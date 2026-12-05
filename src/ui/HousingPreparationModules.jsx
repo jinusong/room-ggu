@@ -1,27 +1,35 @@
 import { useState } from 'preact/hooks';
 import { HOUSING_FEATURES as features } from '../app/housing-features.js';
-import { readProgress, writeProgress, clearProgress } from '../app/housing-progress.js';
+import { readProgress, updateProgress, clearProgress } from '../app/housing-progress.js';
 import { readFurnitureNotes } from '../app/housing-furniture-notes.js';
 import { housingPreparationItems } from '../app/housing-preparation.js';
 import { HousingPreparation } from './HousingPreparation.jsx';
 import { HousingFurnitureNotes } from './HousingFurnitureNotes.jsx';
 import { HousingPreparationMemo } from './HousingPreparationMemo.jsx';
+import { HousingNextSteps } from './HousingNextSteps.jsx';
 import './HousingPreparationModules.css';
 
 // 결과 화면과 확장 기능 사이의 단일 연결점. 기능을 꺼도 판정 함수에는 영향이 없다.
-export function HousingPreparationModules({ answers, result }) {
+export function HousingPreparationModules({ answers, result, headingIds = {} }) {
   const [progress, setProgress] = useState(() =>
     features.preparationChecklist && features.checklistPersistence
       ? readProgress()
       : { checked: {}, saved: false },
   );
   const [furniture, setFurniture] = useState(() =>
-    features.furnitureBridge ? readFurnitureNotes().notes : [],
+    features.furnitureBridge ? readFurnitureNotes() : { notes: [], saved: false },
+  );
+  const [furnitureReady, setFurnitureReady] = useState(
+    () => furniture.saved && furniture.notes.length > 0,
   );
   function check(id, value) {
-    const checked = { ...progress.checked, [id]: value };
-    const saved = features.checklistPersistence && writeProgress(checked);
-    setProgress({ checked, saved });
+    if (!features.checklistPersistence) {
+      setProgress({ checked: { ...progress.checked, [id]: value }, saved: false });
+      return;
+    }
+    const changes = { ...progress.pending, [id]: value };
+    const next = updateProgress(changes, progress.checked);
+    setProgress(next.saved ? next : { ...next, pending: changes });
   }
   function clear() {
     const saved = features.checklistPersistence && clearProgress();
@@ -31,6 +39,7 @@ export function HousingPreparationModules({ answers, result }) {
     <>
       {features.preparationChecklist && (
         <HousingPreparation
+          headingId={headingIds.checklist}
           answers={answers}
           checked={progress.checked}
           onCheck={check}
@@ -48,17 +57,25 @@ export function HousingPreparationModules({ answers, result }) {
         />
       )}
       {features.furnitureBridge && (
-        <HousingFurnitureNotes notes={furniture} onChange={setFurniture} />
+        <HousingFurnitureNotes
+          headingId={headingIds.furniture}
+          notes={furniture.notes}
+          saved={furniture.saved}
+          onChange={(notes, saved) => setFurniture({ notes, saved })}
+          onBridgeReadyChange={setFurnitureReady}
+        />
       )}
       {features.preparationMemo && (
         <HousingPreparationMemo
+          headingId={headingIds.memo}
           referenceDate={answers.referenceDate}
           result={result}
           items={features.preparationChecklist ? housingPreparationItems(answers) : []}
           checked={features.preparationChecklist ? progress.checked : {}}
-          furniture={features.furnitureBridge ? furniture : []}
+          furniture={features.furnitureBridge ? furniture.notes : []}
         />
       )}
+      <HousingNextSteps showPlanLinks={!furnitureReady} />
     </>
   );
 }

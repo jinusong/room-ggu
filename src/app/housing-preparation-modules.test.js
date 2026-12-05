@@ -5,6 +5,7 @@ import {
   HOUSING_PROGRESS_KEY,
   readProgress,
   writeProgress,
+  updateProgress,
   clearProgress,
 } from './housing-progress.js';
 import {
@@ -72,6 +73,25 @@ test('체크 기록에는 허용한 체크 여부만 보관하고 손상·차단
   assert.equal(writeProgress({ notice: true }, denied), false);
   assert.equal(readProgress(denied).saved, false);
   assert.equal(clearProgress(denied), false);
+});
+
+test('한 항목을 바꿀 때 다른 창의 체크를 보존하고 쓰기 차단 중에는 화면의 체크를 이어 쓴다', () => {
+  const storage = memory();
+  const access = () => storage;
+  writeProgress({ 'student-jobseeker': true }, access);
+  assert.deepEqual(updateProgress({ notice: true }, { drawing: true }, access), {
+    saved: true,
+    checked: { 'student-jobseeker': true, notice: true },
+  });
+  storage.setItem = () => {
+    throw Error('blocked');
+  };
+  const first = updateProgress({ scope: true }, readProgress(access).checked, access);
+  const next = updateProgress({ scope: true, documents: true }, first.checked, access);
+  assert.equal(next.saved, false);
+  assert.equal(next.checked.scope, true);
+  assert.equal(next.checked.documents, true);
+  assert.deepEqual(readProgress(access).checked, { 'student-jobseeker': true, notice: true });
 });
 
 test('가구 치수는 정해진 두 종류의 실제 수치만 저장하며 배치 좌표·진단값을 버린다', () => {

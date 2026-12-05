@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { HOUSING_PLANS, NOTICE_LIST, S12_NOTICE_ID, studioLink } from '../app/housing-plans.js';
 import { HousingStudio } from './HousingStudio.jsx';
 import { HousingHeader } from './HousingHeader.jsx';
+import { HousingSavedPreparation } from './HousingSavedPreparation.jsx';
 import { Icon } from './icons.js';
 import '../styles/housing.css';
 import '../styles/housing-notices.css';
@@ -164,6 +165,7 @@ export function HousingNotices({ requested }) {
             LH 공식 목록 ↗
           </a>
         </div>
+        {!requested && <HousingSavedPreparation />}
         {requested && data && (
           <p role="status" class="hn-note">
             이 주소의 배치 도면을 찾을 수 없어요. 아래에서 주택형을 골라 주세요.

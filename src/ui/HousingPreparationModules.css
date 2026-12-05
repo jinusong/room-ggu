@@ -56,6 +56,18 @@
 .housing-result .housing-module-status {
   margin: 12px 0 0;
 }
+.housing-furniture-next {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #d6d1c8;
+}
+.housing-result .housing-furniture-next > p {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.housing-furniture-next .housing-plan-links a {
+  color: #2a2824;
+}
 .housing-preparation-module button,
 .housing-preparation > button {
   color: #2a2824;

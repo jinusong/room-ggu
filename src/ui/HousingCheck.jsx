@@ -13,7 +13,9 @@ import {
 import { Icon } from './icons.js';
 import { housingResultFocus } from '../app/housing-preparation.js';
 import { HousingPreparationModules } from './HousingPreparationModules.jsx';
-import { HousingNextSteps } from './HousingNextSteps.jsx';
+import { HousingSavedPreparation } from './HousingSavedPreparation.jsx';
+import { HOUSING_FEATURES } from '../app/housing-features.js';
+import './HousingJourney.css';
 
 const STEPS = ['기본 조건', '소득·자산', '지역 비교', '진단 결과'];
 const EDIT_FIELDS = {
@@ -29,6 +31,49 @@ const EDIT_FIELDS = {
   자동차: [1, 'car'],
 };
 const STATUS = { met: '입력 기준 충족', fail: '미충족 항목 있음', review: '추가 확인 필요' };
+const PREPARATION_LINKS = [
+  {
+    enabled: HOUSING_FEATURES.preparationChecklist,
+    key: 'checklist',
+    icon: 'list',
+    label: '준비 체크리스트',
+  },
+  {
+    enabled: HOUSING_FEATURES.furnitureBridge,
+    key: 'furniture',
+    icon: 'ruler',
+    label: '가구 치수 메모',
+  },
+  {
+    enabled: HOUSING_FEATURES.preparationMemo,
+    key: 'memo',
+    icon: 'download',
+    label: '입주 준비 메모',
+  },
+].filter((link) => link.enabled);
+
+function PreparationShortcuts({ headingIds }) {
+  if (!PREPARATION_LINKS.length) return null;
+  return (
+    <nav class="housing-prep-shortcuts" aria-label="입주 준비 바로가기">
+      {PREPARATION_LINKS.map(({ key, icon, label }) => (
+        <button
+          key={key}
+          type="button"
+          aria-controls={headingIds[key]}
+          onClick={() => {
+            const target = document.getElementById(headingIds[key]);
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: 'start' });
+          }}
+        >
+          <Icon name={icon} size={16} />
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
 function Select({ label, name, value, onChange, options, help }) {
   return (
     <label class="housing-field">
@@ -113,6 +158,12 @@ function Source() {
 }
 
 export function HousingCheck() {
+  const sectionId = useId();
+  const headingIds = {
+    checklist: sectionId + '-checklist',
+    furniture: sectionId + '-furniture',
+    memo: sectionId + '-memo',
+  };
   const initial = housingSession();
   const [answers, setAnswers] = useState(initial.answers);
   const [step, setStep] = useState(initial.step);
@@ -206,39 +257,43 @@ export function HousingCheck() {
         <span>행복주택 간편 자가진단</span>
         <span class="housing-example">{HOUSING_BASE_YEAR} 기본 기준</span>
       </div>
+      {step === 0 && <HousingSavedPreparation />}
       <nav class="housing-steps" aria-label="자가진단 단계">
-        {STEPS.map((title, i) => (
-          <button
-            type="button"
-            key={title}
-            aria-current={step === i ? 'step' : undefined}
-            disabled={i > step || (i === 2 && !answers.compareRegion)}
-            onClick={() => go(i)}
-          >
-            <span>{i + 1}</span>
-            {title}
-            {i === 2 && <small>선택</small>}
-          </button>
-        ))}
+        {STEPS.map(
+          (title, i) =>
+            (i !== 2 || answers.compareRegion) && (
+              <button
+                type="button"
+                key={title}
+                aria-current={step === i ? 'step' : undefined}
+                disabled={i > step}
+                onClick={() => go(i)}
+              >
+                <span>{i === 3 && !answers.compareRegion ? 3 : i + 1}</span>
+                {title}
+                {i === 2 && <small>선택</small>}
+              </button>
+            ),
+        )}
       </nav>
-      <h3 ref={heading} tabIndex={-1}>
-        {step === 0
-          ? '내 조건부터 확인해 볼까요?'
-          : step === 2
-            ? 'SH 공고의 지역 순위도 살펴볼까요?'
-            : step === 1
-              ? '소득과 자산을 확인해요'
-              : '입력한 조건으로 확인했어요'}
-      </h3>
-      <p class="housing-lead">
-        {step === 0
-          ? '모르는 항목은 건너뛰어도 돼요. 결과에서 확인할 항목을 알려드려요.'
-          : step === 2
-            ? '접수가 끝난 SH 2026년 2차 공고의 예시 비교예요. 2026년 8월 28일 당시의 정보를 선택해 주세요.'
-            : step === 1
-              ? '공고에서 정한 평가 대상의 금액이에요. 현재 통장 잔액이나 실수령액만으로 판단하지 않아요.'
-              : '자가 입력에 따른 참고 결과이며, 당첨이나 최종 신청 자격을 확정하지 않아요.'}
-      </p>
+      {step !== 3 && (
+        <>
+          <h3 ref={heading} tabIndex={-1}>
+            {step === 0
+              ? '내 조건부터 확인해 볼까요?'
+              : step === 2
+                ? 'SH 공고의 지역 순위도 살펴볼까요?'
+                : '소득과 자산을 확인해요'}
+          </h3>
+          <p class="housing-lead">
+            {step === 0
+              ? '모르는 항목은 건너뛰어도 돼요. 결과에서 확인할 항목을 알려드려요.'
+              : step === 2
+                ? '접수가 끝난 SH 2026년 2차 공고의 예시 비교예요. 2026년 8월 28일 당시의 정보를 선택해 주세요.'
+                : '공고에서 정한 평가 대상의 금액이에요. 현재 통장 잔액이나 실수령액만으로 판단하지 않아요.'}
+          </p>
+        </>
+      )}
       {step === 0 && (
         <div class="housing-fields">
           <label class="housing-field">
@@ -413,14 +468,17 @@ export function HousingCheck() {
         </>
       )}
       {result && (
-        <div class="housing-result" aria-live="polite">
+        <div class="housing-result">
           <div class={`housing-verdict is-${result.status}`}>
             <Icon name={result.status === 'met' ? 'check' : 'circle-alert'} />
             <div>
-              <strong>
+              <h3 ref={heading} tabIndex={-1}>
                 {result.status === 'met' ? '입력한 기본 항목은 충족해요' : STATUS[result.status]}
-              </strong>
-              <p>전체 자격은 공고의 나머지 조건과 증빙 심사를 확인해야 해요.</p>
+              </h3>
+              <p>
+                입력한 답변으로 본 기본 조건이에요. 최종 신청 자격은 모집공고와 증빙 심사에서
+                확인해요.
+              </p>
             </div>
           </div>
           <p class="housing-result-basis">
@@ -439,6 +497,7 @@ export function HousingCheck() {
               </div>
             ))}
           </div>
+          <PreparationShortcuts headingIds={headingIds} />
           <section class="housing-result-focus" aria-label="결과 해석과 먼저 확인할 항목">
             <h4>{resultFocus.title}</h4>
             <p>{resultFocus.detail}</p>
@@ -516,8 +575,7 @@ export function HousingCheck() {
               </li>
             ))}
           </ul>
-          <HousingPreparationModules answers={answers} result={result} />
-          <HousingNextSteps />
+          <HousingPreparationModules answers={answers} result={result} headingIds={headingIds} />
           {answers.compareRegion && (
             <p class="housing-note">
               우선공급 배점·자녀 우선선정과 주택형별 모집 대상은 이 결과에 포함되지 않아요. 순위는

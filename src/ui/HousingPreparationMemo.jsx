@@ -2,7 +2,14 @@ import { useState } from 'preact/hooks';
 import { preparationMemo } from '../app/housing-preparation-memo.js';
 import { localToday } from '../app/housing.js';
 
-export function HousingPreparationMemo({ referenceDate, result, items, checked, furniture }) {
+export function HousingPreparationMemo({
+  referenceDate,
+  result,
+  items,
+  checked,
+  furniture,
+  headingId,
+}) {
   const [error, setError] = useState('');
   function download() {
     let url, link;
@@ -31,7 +38,9 @@ export function HousingPreparationMemo({ referenceDate, result, items, checked, 
       class="housing-preparation-memo housing-preparation-module"
       aria-label="입주 준비 메모 내려받기"
     >
-      <h4>입주 준비 메모로 챙겨 두세요</h4>
+      <h4 id={headingId} tabIndex={-1}>
+        입주 준비 메모로 챙겨 두세요
+      </h4>
       <p>
         기본 결과의 항목명·상태와 준비 체크, 저장한 가구 치수를 담아요. 생년월일·소득·자산·지역
         입력값은 담지 않아요.
