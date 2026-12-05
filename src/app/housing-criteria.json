@@ -16,7 +16,8 @@
       "printedPages": [20, 21, 23, 24, 25, 26, 27]
     },
     "lhGuide": {
-      "url": "https://apply.lh.or.kr/lhapply/cm/cntnts/cntntsView.do?cntntsId=1201391&mi=1201663"
+      "url": "https://apply.lh.or.kr/lhapply/cm/cntnts/cntntsView.do?cntntsId=1201391&mi=1201663",
+      "checkedAt": "2026-12-05"
     }
   },
   "baseLimits": {
@@ -109,5 +110,7 @@
     "우선공급 배점 및 경쟁 시 선정 순서",
     "기존 입주 이력·중복신청·예비자 관련 제한",
     "미입력은 추가 확인으로 처리하고 순위·충족을 확정하지 않기"
-  ]
+  ],
+  "baseYear": 2026,
+  "baseCheckedAt": "2026-12-05"
 }

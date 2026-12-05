@@ -13,7 +13,7 @@ async function start() {
     render(<App />, target);
   } else if (params.get('tool') === 'housing') {
     const { HousingCheckPage } = await import('./ui/HousingCheckPage.jsx');
-    document.title = '룸꾸 — SH 행복주택 자가진단';
+    document.title = '룸꾸 — 행복주택 간편 자가진단';
     render(<HousingCheckPage />, target);
   } else {
     const { HousingNotices } = await import('./ui/HousingNotices.jsx');

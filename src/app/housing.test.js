@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ageOnNotice,
+  ageOnDate,
+  parseHousingMoney,
   emptyHousingAnswers,
   evaluateHousing,
   housingSession,
@@ -108,4 +110,41 @@ test('메모리 답변 초기화가 개인정보를 남기지 않는다', () => 
   resetHousingSession();
   assert.equal(housingSession().answers.income, '');
   assert.equal(housingSession().step, 0);
+});
+
+test('간편 진단은 선택한 기준일로 나이를 계산하고 지역은 기본적으로 계산하지 않는다', () => {
+  const a = youth({ birthDate: '2007-10-01' });
+  const before = evaluateHousing(a, { mode: 'basic', referenceDate: '2026-09-30' });
+  const after = evaluateHousing(a, { mode: 'basic', referenceDate: '2026-10-01' });
+  assert.equal(before.status, 'review');
+  assert.equal(after.status, 'met');
+  assert.equal(after.general.skipped, true);
+  assert.equal(after.priority.skipped, true);
+  assert.equal(
+    evaluateHousing(a, { mode: 'basic', referenceDate: '2026-10-01', includeRegion: true }).general
+      .rank,
+    2,
+  );
+});
+
+test('잘못된 기준일과 준비하지 않은 연도에 오래된 금액 기준을 확정 적용하지 않는다', () => {
+  for (const referenceDate of ['', '2026-02-30', '2025-12-31', '2027-01-01']) {
+    const r = evaluateHousing(youth({ income: '99999', assets: '999999' }), {
+      mode: 'basic',
+      referenceDate,
+    });
+    assert.equal(r.status, 'review');
+    assert.equal(r.checks.find((c) => c.label === '월평균 소득').status, 'review');
+    assert.equal(r.checks.find((c) => c.label === '총자산').status, 'review');
+  }
+  assert.equal(ageOnDate('2001-02-29', '2026-12-05'), null);
+  assert.equal(ageOnDate('2001-01-01', '2026-02-30'), null);
+});
+
+test('화면 환산과 판정이 같은 금액 검증을 사용하며 공백과 음수를 0으로 바꾸지 않는다', () => {
+  assert.equal(parseHousingMoney('250'), 2500000);
+  assert.equal(parseHousingMoney('0'), 0);
+  assert.equal(parseHousingMoney('457.6036'), 4576036);
+  for (const value of ['', ' ', '-5', '1e6', '1.12345', 'NaN', 'Infinity'])
+    assert.equal(parseHousingMoney(value), null);
 });
