@@ -95,6 +95,12 @@ try {
         JSON.stringify({ version: 1, notes: [{ type: 'bed', width: 100, depth: 200 }] }),
       );
       window.__housingStorageWrites = [];
+      window.__housingStorageReads = [];
+      const get = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (key) {
+        window.__housingStorageReads.push(key);
+        return get.call(this, key);
+      };
       const set = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key, value) {
         window.__housingStorageWrites.push(key);
@@ -105,12 +111,35 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`http://127.0.0.1:${port}/?tool=housing`);
+    await expect(page.locator('[name=referenceDate]')).toBeVisible();
+    const savedChecks = flags[0] && flags[1];
+    const resume = page.getByRole('button', { name: '내 입주 준비 이어보기' });
+    await expect(resume).toHaveCount(savedChecks || flags[3] ? 1 : 0);
+    if (savedChecks || flags[3]) {
+      await resume.click();
+      const panel = page.getByRole('region', { name: '저장한 입주 준비 기록' });
+      await expect(panel.getByText('모집 대상과 신청 일정 확인')).toHaveCount(savedChecks ? 1 : 0);
+      await expect(panel.getByText('100 × 200 cm')).toHaveCount(flags[3] ? 1 : 0);
+    }
+    const reads = await page.evaluate(() => window.__housingStorageReads);
+    expect(reads.includes('room-ggu-housing-preparation-v1')).toBe(savedChecks);
+    expect(reads.includes('room-ggu-housing-furniture-notes-v1')).toBe(flags[3]);
     await page.getByRole('button', { name: '다음', exact: true }).click();
     await page.getByRole('button', { name: '기본 결과 보기', exact: true }).click();
     await expect(page.locator('.housing-verdict')).toContainText('추가 확인 필요');
     await expect(page.locator('.housing-preparation')).toHaveCount(flags[0] ? 1 : 0);
     await expect(page.locator('.housing-preparation-memo')).toHaveCount(flags[2] ? 1 : 0);
     await expect(page.locator('.housing-furniture-notes')).toHaveCount(flags[3] ? 1 : 0);
+    const jumps = page.getByRole('navigation', { name: '입주 준비 바로가기' });
+    await expect(jumps.getByRole('button', { name: '준비 체크리스트' })).toHaveCount(
+      flags[0] ? 1 : 0,
+    );
+    await expect(jumps.getByRole('button', { name: '입주 준비 메모' })).toHaveCount(
+      flags[2] ? 1 : 0,
+    );
+    await expect(jumps.getByRole('button', { name: '가구 치수 메모' })).toHaveCount(
+      flags[3] ? 1 : 0,
+    );
     if (flags[0]) {
       const box = page.locator('.housing-preparation').getByRole('checkbox').first();
       if (flags[1]) await expect(box).toBeChecked();

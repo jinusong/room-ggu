@@ -5,6 +5,7 @@ import {
   writeFurnitureNotes,
   clearFurnitureNotes,
 } from '../app/housing-furniture-notes.js';
+import { HousingPlanLinks } from './HousingNextSteps.jsx';
 
 function asDraft(notes) {
   return Object.fromEntries(
@@ -14,18 +15,20 @@ function asDraft(notes) {
     }),
   );
 }
-export function HousingFurnitureNotes({ notes, onChange }) {
+export function HousingFurnitureNotes({ notes, saved, onChange, onBridgeReadyChange, headingId }) {
   const [draft, setDraft] = useState(() => asDraft(notes));
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [message, setMessage] = useState('');
   const id = useId();
+  const heading = headingId || id;
   const form = useRef(null);
   const issue = (type, field) => {
     const row = draft[type];
     return (row.width !== '' || row.depth !== '') && furnitureMeasure(row[field]) === null;
   };
   const dirty = JSON.stringify(asDraft(notes)) !== JSON.stringify(draft);
+  const bridgeReady = saved && notes.length > 0 && !dirty;
   function save(e) {
     e.preventDefault();
     setSubmitted(true);
@@ -49,17 +52,20 @@ export function HousingFurnitureNotes({ notes, onChange }) {
       return;
     }
     const saved = writeFurnitureNotes(next);
-    onChange(next);
+    onChange(next, saved);
+    onBridgeReadyChange(saved);
     setDraft(asDraft(next));
     setMessage(
       saved
-        ? '가구 치수를 저장했어요. 지원 도면의 가구 도구에서 불러오세요.'
+        ? '가구 치수를 저장했어요. 아래에서 지원 도면을 고르세요.'
         : '이 브라우저에 저장하지 못했어요. 치수는 이번 화면과 내려받는 메모에만 담아요.',
     );
   }
   return (
-    <section class="housing-furniture-notes housing-preparation-module" aria-labelledby={id}>
-      <h4 id={id}>가져갈 가구 치수 메모</h4>
+    <section class="housing-furniture-notes housing-preparation-module" aria-labelledby={heading}>
+      <h4 id={heading} tabIndex={-1}>
+        가져갈 가구 치수 메모
+      </h4>
       <p>
         침대·책상의 가로와 깊이를 cm로 적어 두세요. 저장한 치수는 지원 도면의 가구 도구에서 불러올
         수 있어요.
@@ -91,10 +97,16 @@ export function HousingFurnitureNotes({ notes, onChange }) {
                       aria-describedby={bad ? `${id}-${key}` : `${id}-help`}
                       onBlur={() => setTouched({ ...touched, [key]: true })}
                       onInput={(e) => {
-                        setDraft({
+                        const next = {
                           ...draft,
                           [type]: { ...draft[type], [field]: e.currentTarget.value },
-                        });
+                        };
+                        setDraft(next);
+                        onBridgeReadyChange(
+                          saved &&
+                            notes.length > 0 &&
+                            JSON.stringify(asDraft(notes)) === JSON.stringify(next),
+                        );
                         setMessage('');
                       }}
                     />
@@ -118,7 +130,8 @@ export function HousingFurnitureNotes({ notes, onChange }) {
             type="button"
             onClick={() => {
               const cleared = clearFurnitureNotes();
-              onChange([]);
+              onChange([], cleared);
+              onBridgeReadyChange(false);
               setDraft(asDraft([]));
               setTouched({});
               setSubmitted(false);
@@ -135,12 +148,22 @@ export function HousingFurnitureNotes({ notes, onChange }) {
         <p class="housing-module-status" role="status">
           {message ||
             (dirty
-              ? '아직 저장하지 않은 치수가 있어요.'
+              ? '아직 저장하지 않은 치수가 있어요. 바꾼 치수는 저장한 뒤 도면에서 불러오세요.'
               : notes.length
-                ? '이 브라우저에 저장한 가구 종류와 치수만 불러왔어요.'
+                ? saved
+                  ? '이 브라우저에 저장한 가구 종류와 치수만 불러왔어요.'
+                  : '치수는 이번 화면과 내려받는 메모에만 담아요. 도면에서는 불러올 수 없어요.'
                 : '아직 저장한 가구 치수가 없어요.')}
         </p>
       </form>
+      {bridgeReady && (
+        <div class="housing-furniture-next">
+          <p>
+            도면의 가구 도구에서 저장한 치수를 불러오세요. 평면도에 놓기를 눌러야 배치에 추가돼요.
+          </p>
+          <HousingPlanLinks />
+        </div>
+      )}
     </section>
   );
 }

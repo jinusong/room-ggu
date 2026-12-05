@@ -3,14 +3,24 @@ import { housingPreparationItems, PREPARATION_CHECKED_AT } from '../app/housing-
 import { HOUSING_NOTICE } from '../app/housing.js';
 import './HousingPreparation.css';
 
-export function HousingPreparation({ answers, checked, onCheck, onClear, clearLabel, memoryNote }) {
+export function HousingPreparation({
+  answers,
+  checked,
+  onCheck,
+  onClear,
+  clearLabel,
+  memoryNote,
+  headingId,
+}) {
   const id = useId();
   const items = housingPreparationItems(answers);
   const count = items.filter((item) => checked[item.id]).length;
   return (
-    <section class="housing-preparation" aria-labelledby={id}>
+    <section class="housing-preparation" aria-labelledby={headingId}>
       <div class="housing-preparation-heading">
-        <h4 id={id}>내 상황에 맞는 준비 체크리스트</h4>
+        <h4 id={headingId} tabIndex={-1}>
+          내 상황에 맞는 준비 체크리스트
+        </h4>
         <span role="status">
           {count} / {items.length} 확인
         </span>

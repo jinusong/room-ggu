@@ -1,0 +1,31 @@
+.housing-prep-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: -12px 0 16px;
+  border-bottom: 1px solid #d6d1c8;
+}
+.housing-prep-shortcuts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  color: #38392f;
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.housing-result h4[tabindex] {
+  scroll-margin-top: 16px;
+}
+.housing-result h4[tabindex]:focus-visible,
+.housing-prep-shortcuts button:focus-visible {
+  outline: 2px solid #625e56;
+  outline-offset: 3px;
+}
