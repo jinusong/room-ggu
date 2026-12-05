@@ -2,46 +2,68 @@ import { useState } from 'preact/hooks';
 import { studioLink } from '../app/housing-plans.js';
 import { Icon } from './icons.js';
 import { StudioDialog } from './HousingLibrary.jsx';
-export function HousingHeader({ type, plan }) {
+import './HousingGuide.css';
+export function HousingHeader({ type, plan, current }) {
   const [open, setOpen] = useState(false);
   const checkLink = type ? studioLink(plan || type) + '&tool=housing' : '?tool=housing';
   return (
     <>
-      <header class="hp-top">
-        <div class="hp-brand">
+      <header
+        class={current ? 'hg-header' : 'hp-top'}
+        id={current ? 'housing-guide-top' : undefined}
+      >
+        <div class={current ? 'hg-brand' : 'hp-brand'}>
           <img src="./room-ggu-icon.png" alt="" width="35" height="35" />
           <b>룸꾸</b>
-          <span>입주 전 가구 배치</span>
+          {!current && <span>입주 전 가구 배치</span>}
         </div>
-        <nav class="hp-top-nav" aria-label="이동">
+        <nav class={current ? 'hg-nav' : 'hp-top-nav'} aria-label="이동">
+          {current && (
+            <>
+              <a
+                href={current === 'notices' ? '#notice-search' : location.pathname}
+                aria-current={current === 'notices' ? 'page' : undefined}
+              >
+                공고 찾기
+              </a>
+              <a
+                href={current === 'check' ? '#housing-guide-top' : checkLink}
+                aria-current={current === 'check' ? 'page' : undefined}
+              >
+                자가진단
+              </a>
+            </>
+          )}
           {type && (
             <a href={location.pathname} class="hp-catalog-back">
               공고 목록
             </a>
           )}
           <button
-            class="hp-more"
+            class={current ? 'hg-tools' : 'hp-more'}
             onClick={(e) => {
               e.currentTarget.focus({ preventScroll: true });
               setOpen(true);
             }}
             aria-haspopup="dialog"
           >
-            <Icon name="layout-grid" size={16} /> 다른 도구
+            <Icon name="layout-grid" size={16} /> <span>다른 도구</span>
           </button>
         </nav>
       </header>
       {open && (
         <StudioDialog title="다른 도구" onClose={() => setOpen(false)}>
           <nav class="hp-tools-menu" aria-label="다른 도구">
-            <a href={checkLink}>
-              <Icon name="house" />
-              <span>
-                <b>행복주택 간편 자가진단</b>
-                <small>공고 선택 없이 기본 조건부터 확인하기</small>
-              </span>
-              <Icon name="arrow-right" size={17} />
-            </a>
+            {current !== 'check' && (
+              <a href={checkLink}>
+                <Icon name="house" />
+                <span>
+                  <b>행복주택 간편 자가진단</b>
+                  <small>공고 선택 없이 기본 조건부터 확인하기</small>
+                </span>
+                <Icon name="arrow-right" size={17} />
+              </a>
+            )}
             <a href="?editor=free">
               <Icon name="layout-grid" />
               <span>

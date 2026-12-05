@@ -16,7 +16,9 @@ async function open(page, editor = false) {
 }
 async function profile(tool) {
   await tool.locator('[name=referenceDate]').fill('2026-12-05');
-  await tool.locator('[name=category]').selectOption('youth');
+  const youth = tool.getByRole('radio', { name: '청년 계층', exact: true });
+  if (await youth.count()) await youth.check();
+  else await tool.getByRole('combobox', { name: /확인할 신청 계층/ }).selectOption('youth');
   await tool.locator('[name=birthDate]').fill('2001-08-28');
   await tool.locator('[name=married]').selectOption('no');
   await tool.locator('[name=ownsHome]').selectOption('no');
@@ -73,7 +75,7 @@ for (const width of [1440, 1024, 900, 390, 320]) {
     await expect(tool.locator('[name=income]')).toBeFocused();
     await tool.getByRole('button', { name: '기본 결과 보기' }).click();
     await tool.getByRole('button', { name: '답변 지우고 다시 시작' }).click();
-    await expect(tool.locator('[name=category]')).toHaveValue('');
+    await expect(tool.getByRole('radio', { checked: true })).toHaveCount(0);
     await tool.getByRole('button', { name: '다음', exact: true }).click();
     await expect(tool.locator('[name=assets]')).toHaveValue('');
     expect(errors).toEqual([]);
@@ -82,13 +84,36 @@ for (const width of [1440, 1024, 900, 390, 320]) {
 
 test('빈 답변은 추가 확인이며 새로고침 후 개인정보를 복원하지 않는다', async ({ page }) => {
   const tool = await open(page);
-  await tool.locator('[name=category]').selectOption('student');
+  await tool.getByRole('radio', { name: '대학생 계층', exact: true }).check();
   await tool.getByRole('button', { name: '다음', exact: true }).click();
   await tool.getByRole('button', { name: '기본 결과 보기' }).click();
   await expect(tool.locator('.housing-verdict')).toContainText('추가 확인 필요');
   await expect(tool.locator('.housing-ranks')).toHaveCount(0);
   await page.reload();
-  await expect(tool.locator('[name=category]')).toHaveValue('');
+  await expect(tool.getByRole('radio', { checked: true })).toHaveCount(0);
+});
+
+test('신청 계층은 두 선택지를 바로 보여 주며 키보드 선택·해제와 답변 수정 초점을 유지한다', async ({
+  page,
+}) => {
+  const tool = await open(page);
+  const category = tool.getByRole('group', { name: '확인할 신청 계층', exact: true });
+  const student = category.getByRole('radio', { name: '대학생 계층', exact: true });
+  const youth = category.getByRole('radio', { name: '청년 계층', exact: true });
+  await expect(student).toBeVisible();
+  await expect(youth).toBeVisible();
+  await student.focus();
+  await student.press('Space');
+  await expect(student).toBeChecked();
+  await student.press('ArrowRight');
+  await expect(youth).toBeChecked();
+  await expect(youth).toBeFocused();
+  await category.getByRole('button', { name: '선택 해제', exact: true }).click();
+  await expect(category.getByRole('radio', { checked: true })).toHaveCount(0);
+  await tool.getByRole('button', { name: '다음', exact: true }).click();
+  await tool.getByRole('button', { name: '기본 결과 보기', exact: true }).click();
+  await tool.getByRole('button', { name: '신청 계층 답변 수정', exact: true }).click();
+  await expect(student).toBeFocused();
 });
 
 test('준비 체크리스트는 유형에 맞게 바뀌고 체크 완료가 자격 판정을 바꾸지 않는다', async ({
@@ -116,7 +141,7 @@ test('준비 체크리스트는 유형에 맞게 바뀌고 체크 완료가 자�
   await boxes.first().uncheck();
   await expect(preparation.getByRole('status')).toHaveText(`${count - 1} / ${count} 확인`);
   await tool.getByRole('button', { name: '1 기본 조건' }).click();
-  await tool.locator('[name=category]').selectOption('student');
+  await tool.getByRole('radio', { name: '대학생 계층', exact: true }).check();
   await tool.locator('[name=studentStatus]').selectOption('jobseeker');
   await tool.getByRole('button', { name: '다음', exact: true }).click();
   await tool.getByRole('button', { name: '기본 결과 보기' }).click();
@@ -167,7 +192,7 @@ test('신청 계층을 바꾸면 다른 평가 범위의 금액을 재사용하�
   await profile(tool);
   await finance(tool);
   await tool.getByRole('button', { name: '1 기본 조건' }).click();
-  await tool.locator('[name=category]').selectOption('student');
+  await tool.getByRole('radio', { name: '대학생 계층', exact: true }).check();
   await tool.getByRole('button', { name: '다음', exact: true }).click();
   await expect(tool.locator('[name=scopeConfirmed]')).toHaveValue('');
   await expect(tool.locator('[name=income]')).toHaveValue('');

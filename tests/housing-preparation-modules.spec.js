@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 async function result(page) {
   await page.goto('/?tool=housing');
   await page.locator('[name=referenceDate]').fill('2026-12-05');
-  await page.locator('[name=category]').selectOption('youth');
+  await page.getByRole('radio', { name: '청년 계층', exact: true }).check();
   await page.locator('[name=birthDate]').fill('2001-08-28');
   await page.getByRole('button', { name: '다음', exact: true }).click();
   await page.locator('[name=income]').fill('250.4321');
@@ -42,7 +42,7 @@ for (const width of [1440, 1024, 900, 390, 320])
       await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })),
     ).not.toMatch(/250\.4321|1234\.5678|2001-08-28/);
     await page.reload();
-    await expect(page.locator('[name=category]')).toHaveValue('');
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
     await result(page);
     await expect(checklist.getByRole('checkbox').first()).toBeChecked();
     await expect(notes.getByRole('spinbutton', { name: '침대 가로 (cm)' })).toHaveValue('100');
