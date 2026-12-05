@@ -2,9 +2,9 @@ import { useState } from 'preact/hooks';
 import { studioLink } from '../app/housing-plans.js';
 import { Icon } from './icons.js';
 import { StudioDialog } from './HousingLibrary.jsx';
-export function HousingHeader({ type }) {
+export function HousingHeader({ type, plan }) {
   const [open, setOpen] = useState(false);
-  const checkLink = type ? studioLink(type) + '&tool=housing' : '?tool=housing';
+  const checkLink = type ? studioLink(plan || type) + '&tool=housing' : '?tool=housing';
   return (
     <>
       <header class="hp-top">

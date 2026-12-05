@@ -20,6 +20,36 @@ const stored = (page, type) =>
     type,
   );
 
+test('공통 템플릿 전환 뒤에도 기존 저장 배치와 옛 주택형 선택 값을 복원한다', async ({ page }) => {
+  const legacy = {
+    id: 'legacy-bed',
+    type: 'bed',
+    name: '침대',
+    dims: [100, 55, 200],
+    sources: ['배치 입력값', '유형 기본값', '배치 입력값'],
+    color: '#b29a80',
+    x: 0.69,
+    z: 0.0675,
+    angle: 270,
+  };
+  await page.goto('/');
+  await page.evaluate((bed) => {
+    localStorage.setItem('room-ggu-housing-s12-v1-16A', JSON.stringify([bed]));
+    localStorage.setItem('room-ggu-housing-s12-v1-last', '16A');
+  }, legacy);
+  await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
+  await expect(item(page, 'bed')).toHaveCount(1);
+  expect(await stored(page, '16A')).toEqual([legacy]);
+  await page.getByRole('button', { name: '도면 정보' }).click();
+  await expect(page.getByRole('dialog', { name: '도면 정보' })).toContainText('공식 도면 기반');
+  await page.keyboard.press('Escape');
+  await choose(page, '26A');
+  await choose(page, '16A');
+  await page.reload();
+  await expect(item(page, 'bed')).toHaveCount(1);
+  expect(await stored(page, '16A')).toEqual([legacy]);
+});
+
 test('행복주택에서 가구를 놓고 돌린 뒤 주택형별 배치를 다시 연다', async ({ page }) => {
   const errors = [],
     models = [];

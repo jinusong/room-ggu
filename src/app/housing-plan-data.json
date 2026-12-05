@@ -1,0 +1,553 @@
+[
+  {
+    "id": "gwacheon-s12:16A:default",
+    "complexId": "gwacheon-s12",
+    "complexName": "과천지식정보타운 S12블록",
+    "region": "경기 과천시",
+    "noticeId": "2015122300020960",
+    "type": "16A",
+    "variant": "default",
+    "area": 16.98,
+    "width": 362,
+    "depth": 718,
+    "drawing": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69101639",
+    "checkedAt": "2026.11.30",
+    "sourceKind": "official-drawing",
+    "family": "studio-open",
+    "storageKey": "room-ggu-housing-s12-v1-16A",
+    "structure": {
+      "outline": [
+        [70, 0],
+        [362, 0],
+        [362, 718],
+        [0, 718],
+        [0, 160],
+        [70, 160]
+      ],
+      "placement": {
+        "x": 12,
+        "y": 277.5,
+        "w": 338,
+        "d": 286.5
+      },
+      "floors": [
+        {
+          "id": "living",
+          "finish": "wood",
+          "box": {
+            "x": 12,
+            "y": 277.5,
+            "w": 338,
+            "d": 286.5
+          }
+        },
+        {
+          "id": "balcony",
+          "finish": "tile",
+          "box": {
+            "x": 2,
+            "y": 576,
+            "w": 358,
+            "d": 142
+          }
+        },
+        {
+          "id": "entry",
+          "finish": "tile",
+          "box": {
+            "x": 72,
+            "y": 2,
+            "w": 112,
+            "d": 160
+          }
+        },
+        {
+          "id": "bathroom",
+          "finish": "tile",
+          "box": {
+            "x": 190.5,
+            "y": 2,
+            "w": 169.5,
+            "d": 265.5
+          }
+        }
+      ],
+      "fixed": [
+        {
+          "id": "kitchen",
+          "name": "주방 설비",
+          "material": "equipment",
+          "collision": true,
+          "box": {
+            "x": 12,
+            "y": 172,
+            "w": 62,
+            "d": 229
+          }
+        },
+        {
+          "id": "shaft",
+          "name": "설비 공간",
+          "material": "hatch",
+          "collision": false,
+          "box": {
+            "x": 237.5,
+            "y": 2,
+            "w": 122.5,
+            "d": 82
+          }
+        },
+        {
+          "id": "entry-cabinet",
+          "name": "현관 수납",
+          "material": "cabinet",
+          "collision": false,
+          "box": {
+            "x": 190.5,
+            "y": 4,
+            "w": 47,
+            "d": 156
+          }
+        },
+        {
+          "id": "built-in",
+          "name": "붙박이 가구",
+          "material": "hatch",
+          "collision": true,
+          "box": {
+            "x": 190.5,
+            "y": 277.5,
+            "w": 159.5,
+            "d": 68
+          },
+          "border": true
+        }
+      ],
+      "symbols": [
+        {
+          "kind": "basin",
+          "box": {
+            "x": 21,
+            "y": 229,
+            "w": 44,
+            "d": 46
+          },
+          "radius": 7
+        },
+        {
+          "kind": "hob",
+          "x": 42,
+          "y": 196,
+          "r": 12
+        },
+        {
+          "kind": "hob",
+          "x": 57,
+          "y": 212,
+          "r": 6
+        },
+        {
+          "kind": "basin",
+          "box": {
+            "x": 310,
+            "y": 196.5,
+            "w": 34,
+            "d": 41
+          },
+          "radius": 15
+        },
+        {
+          "kind": "basin",
+          "box": {
+            "x": 310,
+            "y": 188.5,
+            "w": 34,
+            "d": 13
+          },
+          "radius": 2
+        },
+        {
+          "kind": "basin",
+          "box": {
+            "x": 292,
+            "y": 102,
+            "w": 48,
+            "d": 28
+          },
+          "radius": 8
+        }
+      ],
+      "walls": [
+        [
+          [237.5, 0],
+          [237.5, 160],
+          [190.5, 160],
+          [190.5, 174.5]
+        ],
+        [
+          [190.5, 239.5],
+          [190.5, 265.5],
+          [362, 265.5]
+        ],
+        [
+          [0, 576],
+          [74, 576]
+        ],
+        [
+          [219, 576],
+          [362, 576]
+        ]
+      ],
+      "doors": [
+        {
+          "id": "bathroom",
+          "hinge": [190.5, 239.5],
+          "leaf": [251.5, 220.5],
+          "arc": {
+            "radius": 64,
+            "sweep": 0,
+            "end": [190.5, 174.5]
+          }
+        },
+        {
+          "id": "entry",
+          "hinge": [172, 0],
+          "leaf": [164, -49],
+          "arc": {
+            "control": [116, -45],
+            "end": [88, 0]
+          },
+          "gap": {
+            "from": [88, 0],
+            "to": [172, 0],
+            "width": 13
+          }
+        }
+      ],
+      "windows": [
+        {
+          "id": "balcony-inner",
+          "x": 74,
+          "y": 576,
+          "w": 145
+        },
+        {
+          "id": "balcony-outer",
+          "x": 74,
+          "y": 718,
+          "w": 145
+        }
+      ],
+      "clearances": [
+        {
+          "id": "balcony",
+          "name": "발코니 출입구",
+          "box": {
+            "x": 74,
+            "y": 512,
+            "w": 145,
+            "d": 52
+          }
+        }
+      ],
+      "labels": [
+        {
+          "name": "현관",
+          "x": 131,
+          "y": 100.8
+        },
+        {
+          "name": "욕실",
+          "x": 268.25,
+          "y": 180.54000000000002
+        },
+        {
+          "name": "주방",
+          "x": 132.25,
+          "y": 227
+        },
+        {
+          "name": "거실·침실",
+          "x": 202.72000000000003,
+          "y": 433.75,
+          "placement": true
+        },
+        {
+          "name": "발코니",
+          "x": 181,
+          "y": 656
+        }
+      ]
+    },
+    "noticeUrl": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?aisTpCd=10&ccrCnntSysDsCd=03&mi=1026&panId=2015122300020960&uppAisTpCd=06"
+  },
+  {
+    "id": "gwacheon-s12:26A:default",
+    "complexId": "gwacheon-s12",
+    "complexName": "과천지식정보타운 S12블록",
+    "region": "경기 과천시",
+    "noticeId": "2015122300020960",
+    "type": "26A",
+    "variant": "default",
+    "area": 26.89,
+    "width": 402,
+    "depth": 928,
+    "drawing": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69101641",
+    "checkedAt": "2026.11.30",
+    "sourceKind": "official-drawing",
+    "family": "studio-open",
+    "storageKey": "room-ggu-housing-s12-v1-26A",
+    "structure": {
+      "outline": [
+        [98, 0],
+        [402, 0],
+        [402, 928],
+        [0, 928],
+        [0, 156],
+        [98, 156]
+      ],
+      "placement": {
+        "x": 12,
+        "y": 327.5,
+        "w": 378,
+        "d": 446.5
+      },
+      "floors": [
+        {
+          "id": "living",
+          "finish": "wood",
+          "box": {
+            "x": 12,
+            "y": 327.5,
+            "w": 378,
+            "d": 446.5
+          }
+        },
+        {
+          "id": "balcony",
+          "finish": "tile",
+          "box": {
+            "x": 2,
+            "y": 786,
+            "w": 398,
+            "d": 142
+          }
+        },
+        {
+          "id": "entry",
+          "finish": "tile",
+          "box": {
+            "x": 100,
+            "y": 2,
+            "w": 125,
+            "d": 156
+          }
+        },
+        {
+          "id": "bathroom",
+          "finish": "tile",
+          "box": {
+            "x": 230.5,
+            "y": 2,
+            "w": 169.5,
+            "d": 315.5
+          }
+        }
+      ],
+      "fixed": [
+        {
+          "id": "kitchen",
+          "name": "주방 설비",
+          "material": "equipment",
+          "collision": true,
+          "box": {
+            "x": 12,
+            "y": 168,
+            "w": 62,
+            "d": 215
+          }
+        },
+        {
+          "id": "shaft",
+          "name": "설비 공간",
+          "material": "hatch",
+          "collision": false,
+          "box": {
+            "x": 277.5,
+            "y": 2,
+            "w": 122.5,
+            "d": 72
+          }
+        },
+        {
+          "id": "entry-cabinet",
+          "name": "현관 수납",
+          "material": "cabinet",
+          "collision": false,
+          "box": {
+            "x": 230.5,
+            "y": 4,
+            "w": 47,
+            "d": 152
+          }
+        }
+      ],
+      "symbols": [
+        {
+          "kind": "basin",
+          "box": {
+            "x": 21,
+            "y": 225,
+            "w": 44,
+            "d": 46
+          },
+          "radius": 7
+        },
+        {
+          "kind": "hob",
+          "x": 42,
+          "y": 192,
+          "r": 12
+        },
+        {
+          "kind": "hob",
+          "x": 57,
+          "y": 208,
+          "r": 6
+        },
+        {
+          "kind": "basin",
+          "box": {
+            "x": 350,
+            "y": 246.5,
+            "w": 34,
+            "d": 41
+          },
+          "radius": 15
+        },
+        {
+          "kind": "basin",
+          "box": {
+            "x": 350,
+            "y": 238.5,
+            "w": 34,
+            "d": 13
+          },
+          "radius": 2
+        },
+        {
+          "kind": "basin",
+          "box": {
+            "x": 332,
+            "y": 95,
+            "w": 48,
+            "d": 28
+          },
+          "radius": 8
+        }
+      ],
+      "walls": [
+        [
+          [277.5, 0],
+          [277.5, 156],
+          [230.5, 156],
+          [230.5, 178]
+        ],
+        [
+          [230.5, 243],
+          [230.5, 315.5],
+          [402, 315.5]
+        ],
+        [
+          [0, 786],
+          [76, 786]
+        ],
+        [
+          [221, 786],
+          [402, 786]
+        ]
+      ],
+      "doors": [
+        {
+          "id": "bathroom",
+          "hinge": [230.5, 243],
+          "leaf": [291.5, 224],
+          "arc": {
+            "radius": 64,
+            "sweep": 0,
+            "end": [230.5, 178]
+          }
+        },
+        {
+          "id": "entry",
+          "hinge": [213, 0],
+          "leaf": [205, -49],
+          "arc": {
+            "control": [144, -45],
+            "end": [116, 0]
+          },
+          "gap": {
+            "from": [116, 0],
+            "to": [213, 0],
+            "width": 13
+          }
+        }
+      ],
+      "windows": [
+        {
+          "id": "balcony-inner",
+          "x": 76,
+          "y": 786,
+          "w": 145
+        },
+        {
+          "id": "balcony-outer",
+          "x": 76,
+          "y": 928,
+          "w": 145
+        }
+      ],
+      "clearances": [
+        {
+          "id": "balcony",
+          "name": "발코니 출입구",
+          "box": {
+            "x": 76,
+            "y": 722,
+            "w": 145,
+            "d": 52
+          }
+        }
+      ],
+      "labels": [
+        {
+          "name": "현관",
+          "x": 165.5,
+          "y": 98.28
+        },
+        {
+          "name": "욕실",
+          "x": 308.25,
+          "y": 214.54000000000002
+        },
+        {
+          "name": "주방",
+          "x": 152.25,
+          "y": 223
+        },
+        {
+          "name": "거실·침실",
+          "x": 225.12000000000003,
+          "y": 563.75,
+          "placement": true
+        },
+        {
+          "name": "발코니",
+          "x": 201,
+          "y": 866
+        }
+      ]
+    },
+    "noticeUrl": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?aisTpCd=10&ccrCnntSysDsCd=03&mi=1026&panId=2015122300020960&uppAisTpCd=06"
+  }
+]

@@ -23,6 +23,7 @@ async function start() {
         ? {
             notice: params.get('notice'),
             type: params.get('type'),
+            variant: params.get('variant') || 'default',
           }
         : null;
     render(<HousingNotices requested={requested} />, target);

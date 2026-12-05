@@ -5,22 +5,16 @@ import { FURNITURE, planGeometry } from './housing-plans.js';
 
 // 배치 연산은 기존 편집기와 같은 m 좌표·cm 치수를 쓴다. 원점은 거실/침실 안쪽의 중심이다.
 export function housingRoom(plan) {
-  const { living, kitchen, builtIn, passage } = planGeometry(plan);
+  const { living, obstacles: fixed } = planGeometry(plan);
   const origin = { x: living.x + living.w / 2, y: living.y + living.d / 2 };
-  const obstacles = [
-    [kitchen, '주방 설비'],
-    [builtIn, '붙박이 가구'],
-    [passage, '발코니 출입구'],
-  ]
-    .filter(([box]) => box)
-    .map(([box, name]) => ({
-      type: 'cabinet',
-      name,
-      angle: 0,
-      dims: [box.w, 100, box.d],
-      x: (box.x + box.w / 2 - origin.x) / 100,
-      z: (box.y + box.d / 2 - origin.y) / 100,
-    }));
+  const obstacles = fixed.map(({ box, name }) => ({
+    type: 'cabinet',
+    name,
+    angle: 0,
+    dims: [box.w, 100, box.d],
+    x: (box.x + box.w / 2 - origin.x) / 100,
+    z: (box.y + box.d / 2 - origin.y) / 100,
+  }));
   return { origin, obstacles, room: { w: living.w / 100, d: living.d / 100, h: Infinity } };
 }
 
