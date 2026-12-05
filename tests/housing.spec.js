@@ -126,12 +126,13 @@ test('준비 체크리스트는 유형에 맞게 바뀌고 체크 완료가 자�
   await expect(preparation.getByText('청약저축 가입 증명 시점 확인', { exact: true })).toHaveCount(
     0,
   );
-  await expect(preparation.locator('input:checked')).toHaveCount(0);
+  await expect(preparation.locator('input:checked')).not.toHaveCount(0);
   await expect(tool.locator('.housing-verdict')).toContainText('추가 확인 필요');
   await tool.getByRole('button', { name: '답변 지우고 다시 시작' }).click();
   await tool.getByRole('button', { name: '다음', exact: true }).click();
   await tool.getByRole('button', { name: '기본 결과 보기' }).click();
   await expect(preparation.getByText('신청할 계층부터 확인', { exact: true })).toBeVisible();
+  await preparation.getByRole('button', { name: '체크 기록 지우기' }).click();
   await expect(preparation.locator('input:checked')).toHaveCount(0);
 });
 

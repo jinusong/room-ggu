@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { TYPES } from '../catalog.js';
 import { FURNITURE } from '../app/housing-plans.js';
 import { Icon } from './icons.js';
+import { HOUSING_FEATURES } from '../app/housing-features.js';
+import { HousingFurnitureImport } from './HousingFurnitureImport.jsx';
 
 export function StudioDialog({ title, sheet, onClose, children }) {
   const ref = useRef(null);
@@ -85,6 +87,14 @@ export function HousingLibrary({
           놓은 가구 <b>{items.length}</b>
         </button>
       </div>
+      {HOUSING_FEATURES.furnitureBridge && (
+        <HousingFurnitureImport
+          onUse={(note) => {
+            setDraft(note);
+            onTab('add');
+          }}
+        />
+      )}
       {isAdding ? (
         <form
           class="hp-form"

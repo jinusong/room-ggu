@@ -13,6 +13,7 @@
     "skills:check": "node scripts/check-skills.mjs",
     "verify": "npm run skills:check && npm run check && npm test && npm run build",
     "test:e2e": "playwright test",
+    "test:housing-features": "node scripts/check-housing-features.mjs",
     "format": "prettier --write src tests",
     "format:check": "prettier --check src tests",
     "test:models": "node eval/chat/full-qa.mjs",
