@@ -1,7 +1,7 @@
 .housing-preparation {
   margin: 24px 0;
   padding-block: 24px;
-  border-block: 1px solid #d6d1c8;
+  border-block: 1px solid var(--rg-border);
 }
 .housing-preparation-heading {
   display: flex;
@@ -9,11 +9,6 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
-}
-.housing-preparation-heading span {
-  font-size: 12px;
-  color: #625e56;
-  font-variant-numeric: tabular-nums;
 }
 .housing-preparation fieldset {
   min-width: 0;
@@ -24,13 +19,13 @@
 .housing-preparation legend {
   padding: 0 0 4px;
   font-size: 12px;
-  color: #625e56;
+  color: var(--rg-text-muted);
 }
 .housing-preparation label {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  min-height: 44px;
+  min-height: var(--rg-control-height);
   padding: 12px 0;
   cursor: pointer;
 }
@@ -39,7 +34,7 @@
   width: 20px;
   height: 20px;
   margin: 2px 0 0;
-  accent-color: #2a2824;
+  accent-color: var(--rg-action);
 }
 .housing-preparation label > span {
   min-width: 0;
@@ -53,21 +48,21 @@
 .housing-preparation small {
   display: block;
   margin-top: 4px;
-  color: #625e56;
+  color: var(--rg-text-muted);
   font-size: 12px;
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
 .housing-preparation .is-checked strong {
   text-decoration: line-through;
-  color: #625e56;
+  color: var(--rg-text-muted);
 }
 .housing-preparation a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--rg-control-height);
   font-size: 12px;
-  color: #2a2824;
+  color: var(--rg-action);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -76,6 +71,6 @@
   font-size: 12px;
 }
 .housing-preparation input:focus-visible {
-  outline: 2px solid #2a2824;
+  outline: var(--rg-ring-width) solid var(--rg-focus);
   outline-offset: 4px;
 }

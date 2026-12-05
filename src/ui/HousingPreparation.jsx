@@ -1,6 +1,7 @@
 import { useId } from 'preact/hooks';
 import { housingPreparationItems, PREPARATION_CHECKED_AT } from '../app/housing-preparation.js';
 import { HOUSING_NOTICE } from '../app/housing.js';
+import { Action, StatusTag } from '../design/components.jsx';
 import './HousingPreparation.css';
 
 export function HousingPreparation({
@@ -21,9 +22,9 @@ export function HousingPreparation({
         <h4 id={headingId} tabIndex={-1}>
           내 상황에 맞는 준비 체크리스트
         </h4>
-        <span role="status">
+        <StatusTag role="status" tone={count === items.length ? 'success' : 'neutral'}>
           {count} / {items.length} 확인
-        </span>
+        </StatusTag>
       </div>
       <p>공고와 이사 준비를 위한 메모예요. 필수 제출서류 목록은 신청할 공고를 따르세요.</p>
       {['공고 확인', '증빙 준비', '입주 준비'].map((group) => (
@@ -53,9 +54,9 @@ export function HousingPreparation({
         </p>
       )}
       <p class="housing-preparation-memory">{memoryNote}</p>
-      <button type="button" class="btn" onClick={onClear}>
+      <Action variant="quiet" onClick={onClear}>
         {clearLabel}
-      </button>
+      </Action>
       <a href={HOUSING_NOTICE.sources.lhGuide.url} target="_blank" rel="noreferrer">
         LH 기본 자격 안내 ↗
       </a>

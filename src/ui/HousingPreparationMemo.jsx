@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { preparationMemo } from '../app/housing-preparation-memo.js';
+import { Action, Notice } from '../design/components.jsx';
 import { localToday } from '../app/housing.js';
 
 export function HousingPreparationMemo({
@@ -45,13 +46,17 @@ export function HousingPreparationMemo({
         기본 결과의 항목명·상태와 준비 체크, 저장한 가구 치수를 담아요. 생년월일·소득·자산·지역
         입력값은 담지 않아요.
       </p>
-      <button type="button" class="btn" onClick={download}>
+      <Action variant="secondary" onClick={download}>
         준비 메모 내려받기
-      </button>
+      </Action>
       <p class="housing-module-status">
         HTML 파일로 저장해요. 파일을 열어 브라우저에서 인쇄하거나 PDF로 저장하세요.
       </p>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <Notice tone="danger" role="alert">
+          {error}
+        </Notice>
+      )}
     </section>
   );
 }

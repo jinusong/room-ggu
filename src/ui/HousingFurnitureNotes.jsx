@@ -6,6 +6,7 @@ import {
   clearFurnitureNotes,
 } from '../app/housing-furniture-notes.js';
 import { HousingPlanLinks } from './HousingNextSteps.jsx';
+import { Action, Field } from '../design/components.jsx';
 
 function asDraft(notes) {
   return Object.fromEntries(
@@ -82,51 +83,52 @@ export function HousingFurnitureNotes({ notes, saved, onChange, onBridgeReadyCha
                 const key = `${type}-${field}`,
                   bad = (submitted || touched[key]) && issue(type, field);
                 return (
-                  <label key={field}>
-                    <span>{field === 'width' ? '가로' : '깊이'} (cm)</span>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      min="1"
-                      max="1500"
-                      step="0.1"
-                      name={key}
-                      aria-label={`${name} ${field === 'width' ? '가로' : '깊이'} (cm)`}
-                      value={draft[type][field]}
-                      aria-invalid={bad || undefined}
-                      aria-describedby={bad ? `${id}-${key}` : `${id}-help`}
-                      onBlur={() => setTouched({ ...touched, [key]: true })}
-                      onInput={(e) => {
-                        const next = {
-                          ...draft,
-                          [type]: { ...draft[type], [field]: e.currentTarget.value },
-                        };
-                        setDraft(next);
-                        onBridgeReadyChange(
-                          saved &&
-                            notes.length > 0 &&
-                            JSON.stringify(asDraft(notes)) === JSON.stringify(next),
-                        );
-                        setMessage('');
-                      }}
-                    />
-                    {bad && (
-                      <small id={`${id}-${key}`}>
-                        1~1500cm로 입력하세요. 소수점은 한 자리까지예요.
-                      </small>
+                  <Field
+                    key={field}
+                    label={`${field === 'width' ? '가로' : '깊이'} (cm)`}
+                    error={bad ? '1~1500cm로 입력하세요. 소수점은 한 자리까지예요.' : undefined}
+                  >
+                    {({ id: fieldId, describedBy, invalid }) => (
+                      <input
+                        id={fieldId}
+                        type="number"
+                        inputMode="decimal"
+                        min="1"
+                        max="1500"
+                        step="0.1"
+                        name={key}
+                        aria-label={`${name} ${field === 'width' ? '가로' : '깊이'} (cm)`}
+                        value={draft[type][field]}
+                        aria-invalid={invalid}
+                        aria-describedby={[`${id}-help`, describedBy].filter(Boolean).join(' ')}
+                        onBlur={() => setTouched({ ...touched, [key]: true })}
+                        onInput={(e) => {
+                          const next = {
+                            ...draft,
+                            [type]: { ...draft[type], [field]: e.currentTarget.value },
+                          };
+                          setDraft(next);
+                          onBridgeReadyChange(
+                            saved &&
+                              notes.length > 0 &&
+                              JSON.stringify(asDraft(notes)) === JSON.stringify(next),
+                          );
+                          setMessage('');
+                        }}
+                      />
                     )}
-                  </label>
+                  </Field>
                 );
               })}
             </div>
           </fieldset>
         ))}
         <div class="housing-module-actions">
-          <button class="btn" type="submit">
+          <Action variant="primary" type="submit">
             가구 치수 저장
-          </button>
-          <button
-            class="btn"
+          </Action>
+          <Action
+            variant="quiet"
             type="button"
             onClick={() => {
               const cleared = clearFurnitureNotes();
@@ -143,7 +145,7 @@ export function HousingFurnitureNotes({ notes, saved, onChange, onBridgeReadyCha
             }}
           >
             치수 메모 지우기
-          </button>
+          </Action>
         </div>
         <p class="housing-module-status" role="status">
           {message ||

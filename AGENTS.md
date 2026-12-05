@@ -49,6 +49,8 @@ Codex와 Claude Code는 이 파일과 `.agents/skills/room-ggu-pipeline/SKILL.md
 
 ## 개발과 검증
 
+- 공고·자가진단·도면·자유 편집기의 UI를 고칠 때는 [디자인 시스템](docs/design-system.md)과 `src/design/`의 실제 부품부터 확인한다. 공용 부품의 상태를 바꾸면 제품에 쓰이는 자리와 `?view=design-system` 예시를 함께 검증한다.
+
 - 구현, 디자인, 기획 작업에는 공용 `room-ggu-pipeline` 스킬을 따른다. 이 스킬이 `answer-me-with-html`(기획 페이지), `open-design`(상태, 접근성, 모션 규칙), `unslop`(UI 점검), `humanize-korean`(한글 문구), `humanizer`(영문)을 순서대로 잇는다. 디자인 기준은 `docs/design-direction.md`다.
 - 설치: `npm ci`. 개발: `npm run dev`. 검증: `npm run verify`. 브라우저 테스트: `npm run test:e2e`(Chrome). Firefox와 WebKit은 `BROWSER=firefox npm run test:e2e`, `BROWSER=webkit npm run test:e2e`. 배포 빌드: `npm run build`.
 - 화면 변경은 데스크톱(1440×900, 대화 열이 좁아지는 1024와 900)과 모바일(390×844, 320×640)에서 실제 흐름을 확인한다. WebGL이 없거나 저장소가 막혀도 2D, 대화, 배치는 써야 한다.

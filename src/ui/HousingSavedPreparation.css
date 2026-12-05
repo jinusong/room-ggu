@@ -1,44 +1,38 @@
 .housing-saved-preparation {
   margin: 20px 0;
-  border-block: 1px solid #d6d1c8;
-  color: #2a2824;
+  padding-inline: var(--rg-space-4);
+  border: 1px solid var(--rg-border);
+  border-inline-start: 4px solid var(--rg-action);
+  border-radius: var(--rg-radius-md);
+  background: var(--rg-surface);
+  color: var(--rg-text);
 }
 .housing-saved-preparation .housing-saved-toggle {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 12px;
   width: 100%;
-  min-height: 48px;
-  padding: 12px 0;
-  border: 0;
-  background: none;
-  color: inherit;
+  min-height: 52px;
+  padding-inline: 0;
   text-align: left;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
 }
 .housing-saved-toggle > svg {
   flex: 0 0 auto;
 }
 .housing-saved-content {
-  padding-top: 8px;
+  padding-top: var(--rg-space-2);
   padding-bottom: 20px;
 }
 .housing-saved-preparation .housing-saved-content p,
 .housing-saved-preparation .housing-saved-feedback {
   margin: 0 0 12px;
-  color: #625e56;
-  font-size: 12px;
+  color: var(--rg-text-muted);
+  font-size: var(--rg-type-caption);
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
 .housing-saved-group + .housing-saved-group {
-  margin-top: 24px;
-  padding-top: 8px;
-  border-top: 1px solid #d6d1c8;
+  margin-top: var(--rg-space-6);
+  padding-top: var(--rg-space-2);
+  border-top: 1px solid var(--rg-border);
 }
 .housing-saved-preparation .housing-saved-common {
   min-width: 0;
@@ -48,14 +42,14 @@
 }
 .housing-saved-common legend {
   padding: 0;
-  margin-bottom: 8px;
-  font-size: 13px;
+  margin-bottom: var(--rg-space-2);
+  font-size: var(--rg-type-caption);
   font-weight: 500;
 }
 .housing-saved-common label {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--rg-space-3);
   min-height: 44px;
   padding: 12px 0;
   cursor: pointer;
@@ -65,20 +59,18 @@
   width: 20px;
   height: 20px;
   margin: 2px 0 0;
-  accent-color: #2a2824;
+  accent-color: var(--rg-text);
 }
 .housing-saved-common strong {
   display: block;
-  font-size: 13px;
+  font-size: var(--rg-type-caption);
+  font-weight: 500;
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
-.housing-saved-common strong {
-  font-weight: 500;
-}
 .housing-saved-preparation h4 {
   margin: 16px 0 8px;
-  font-size: 13px;
+  font-size: var(--rg-type-caption);
   font-weight: 500;
   line-height: 1.7;
 }
@@ -88,18 +80,9 @@
 }
 .housing-saved-preparation li {
   margin: 8px 0;
-  font-size: 13px;
+  font-size: var(--rg-type-caption);
   line-height: 1.7;
   overflow-wrap: anywhere;
-}
-.housing-saved-measure {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  font-family: 'JetBrains Mono', monospace;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: #f2ce58;
-  color: #2a2824;
 }
 .housing-saved-preparation .housing-saved-furniture-list {
   padding: 0;
@@ -113,46 +96,18 @@
   gap: 8px 12px;
   padding: 8px 0;
 }
-.housing-saved-preparation .housing-saved-clear {
-  min-height: 44px;
-  padding: 8px 0;
-  border: 0;
-  background: none;
-  color: #625e56;
-  text-align: left;
-  font: inherit;
-  font-size: 12px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
 .housing-saved-group .housing-plan-links {
-  padding-top: 12px;
-  border-top: 1px solid #d6d1c8;
-}
-.housing-saved-preparation .btn {
-  min-height: 44px;
-  height: auto;
-  padding: 8px 12px;
-  border: 1px solid #bfb8ac;
-  border-radius: 10px;
-  background: #fffdf8;
-  color: #2a2824;
-  font: inherit;
-  font-size: 13px;
-  white-space: normal;
-}
-.housing-saved-preparation .btn:hover {
-  background: #efede7;
+  padding-top: var(--rg-space-3);
+  border-top: 1px solid var(--rg-border);
 }
 .housing-saved-preparation :focus-visible,
 .housing-saved-feedback:focus {
-  outline: 2px solid #2a2824;
-  outline-offset: 4px;
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
 }
 .housing-saved-preparation .housing-saved-feedback:empty {
   margin: 0;
 }
 .housing-saved-preparation .housing-saved-feedback.is-error {
-  color: #963f2d;
+  color: var(--rg-danger);
 }

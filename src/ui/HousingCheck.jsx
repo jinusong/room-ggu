@@ -15,6 +15,7 @@ import { housingResultFocus } from '../app/housing-preparation.js';
 import { HousingPreparationModules } from './HousingPreparationModules.jsx';
 import { HousingSavedPreparation } from './HousingSavedPreparation.jsx';
 import { HOUSING_FEATURES } from '../app/housing-features.js';
+import { Action, Choice, Field, StatusTag } from '../design/components.jsx';
 import './HousingJourney.css';
 
 const STEPS = ['기본 조건', '소득·자산', '지역 비교', '진단 결과'];
@@ -75,25 +76,30 @@ function PreparationShortcuts({ headingIds }) {
   );
 }
 function Select({ label, name, value, onChange, options, help }) {
-  const helpId = useId();
   return (
-    <label class={`housing-field${name === 'category' ? ' housing-category-field' : ''}`}>
-      <span>{label}</span>
-      <select
-        name={name}
-        value={value}
-        aria-describedby={help ? helpId : undefined}
-        onChange={(e) => onChange(e.currentTarget.value)}
-      >
-        <option value="">선택해 주세요</option>
-        {options.map(([v, text]) => (
-          <option key={v} value={v}>
-            {text}
-          </option>
-        ))}
-      </select>
-      {help && <small id={helpId}>{help}</small>}
-    </label>
+    <Field
+      class={`housing-field${name === 'category' ? ' housing-category-field' : ''}`}
+      label={label}
+      help={help}
+    >
+      {({ id, describedBy, invalid }) => (
+        <select
+          id={id}
+          name={name}
+          value={value}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
+          onChange={(e) => onChange(e.currentTarget.value)}
+        >
+          <option value="">선택해 주세요</option>
+          {options.map(([v, text]) => (
+            <option key={v} value={v}>
+              {text}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
   );
 }
 const YES_NO = [
@@ -103,37 +109,40 @@ const YES_NO = [
 ];
 function Money({ label, name, value, onChange, help }) {
   const [touched, setTouched] = useState(false);
-  const id = useId();
   const amount = parseHousingMoney(value);
   const invalid = touched && value !== '' && amount === null;
   return (
-    <label class="housing-field">
-      <span>{label}</span>
-      <div class="housing-money">
-        <input
-          name={name}
-          type="number"
-          inputMode="decimal"
-          min="0"
-          max="100000000"
-          step="0.0001"
-          value={value}
-          aria-invalid={invalid || undefined}
-          aria-describedby={id}
-          onBlur={() => setTouched(true)}
-          placeholder="모르면 비워두세요"
-          onInput={(e) => onChange(e.currentTarget.value)}
-        />
-        <span>만원</span>
-      </div>
-      <small id={id} class={invalid ? 'housing-input-error' : ''}>
-        {invalid
+    <Field
+      class="housing-field"
+      label={label}
+      error={
+        invalid
           ? '0 이상의 금액을 만원 단위로 입력해 주세요. 소수점은 네 자리까지 입력해요.'
-          : amount !== null
-            ? `${amount.toLocaleString('ko-KR')}원으로 비교해요.`
-            : help}
-      </small>
-    </label>
+          : undefined
+      }
+      help={amount !== null ? `${amount.toLocaleString('ko-KR')}원으로 비교해요.` : help}
+    >
+      {({ id, describedBy, invalid: fieldInvalid }) => (
+        <div class="housing-money">
+          <input
+            id={id}
+            name={name}
+            type="number"
+            inputMode="decimal"
+            min="0"
+            max="100000000"
+            step="0.0001"
+            value={value}
+            aria-invalid={fieldInvalid}
+            aria-describedby={describedBy}
+            onBlur={() => setTouched(true)}
+            placeholder="모르면 비워두세요"
+            onInput={(e) => onChange(e.currentTarget.value)}
+          />
+          <span>만원</span>
+        </div>
+      )}
+    </Field>
   );
 }
 function Source() {
@@ -348,32 +357,27 @@ export function HousingCheck({ standalone = false }) {
                     ['student', '대학생 계층', '재학·입학·복학 예정, 취업준비생'],
                     ['youth', '청년 계층', '나이·소득 등 청년 기준 확인'],
                   ].map(([value, label, detail]) => (
-                    <label key={value} class={answers.category === value ? 'is-selected' : ''}>
-                      <input
-                        type="radio"
-                        name="category"
-                        value={value}
-                        checked={answers.category === value}
-                        aria-labelledby={`${sectionId}-${value}-label`}
-                        aria-describedby={`${sectionId}-${value}-help`}
-                        onChange={() => update('category', value)}
-                      />
-                      <span>
-                        <strong id={`${sectionId}-${value}-label`}>{label}</strong>
-                        <small id={`${sectionId}-${value}-help`}>{detail}</small>
-                      </span>
-                    </label>
+                    <Choice
+                      key={value}
+                      name="category"
+                      value={value}
+                      label={label}
+                      description={detail}
+                      checked={answers.category === value}
+                      onChange={() => update('category', value)}
+                    />
                   ))}
                 </div>
                 <div class="housing-category-help">
                   <p>두 계층에 해당하면 답변을 바꿔 각각 확인해 보세요.</p>
-                  <button
+                  <Action
+                    variant="quiet"
                     type="button"
                     disabled={!answers.category}
                     onClick={() => update('category', '')}
                   >
                     선택 해제
-                  </button>
+                  </Action>
                 </div>
               </fieldset>
             ) : (
@@ -393,32 +397,41 @@ export function HousingCheck({ standalone = false }) {
                 ['jobseeker', '졸업·중퇴 후 취업준비생'],
                 ['unknown', '기타 / 잘 모르겠어요'],
               ])}
-            <label class="housing-field">
-              <span>기본 조건을 확인할 기준일</span>
-              <input
-                name="referenceDate"
-                type="date"
-                value={answers.referenceDate}
-                onInput={(e) => update('referenceDate', e.currentTarget.value)}
-              />
-              <small>
-                기본값은 오늘이에요. 실제 신청할 때는 모집공고일로 바꿔 주세요. {HOUSING_BASE_YEAR}
-                년 기준을 지원해요.
-              </small>
-            </label>
-            {!student && (
-              <label class="housing-field">
-                <span>생년월일</span>
+            <Field
+              class="housing-field"
+              label="기본 조건을 확인할 기준일"
+              help={`기본값은 오늘이에요. 실제 신청할 때는 모집공고일로 바꿔 주세요. ${HOUSING_BASE_YEAR}년 기준을 지원해요.`}
+            >
+              {({ id, describedBy }) => (
                 <input
-                  name="birthDate"
+                  id={id}
+                  name="referenceDate"
                   type="date"
-                  min="1900-01-01"
-                  max={answers.referenceDate || undefined}
-                  value={answers.birthDate}
-                  onInput={(e) => update('birthDate', e.currentTarget.value)}
+                  value={answers.referenceDate}
+                  aria-describedby={describedBy}
+                  onInput={(e) => update('referenceDate', e.currentTarget.value)}
                 />
-                <small>위에서 선택한 기준일로 만 나이를 계산해요.</small>
-              </label>
+              )}
+            </Field>
+            {!student && (
+              <Field
+                class="housing-field"
+                label="생년월일"
+                help="위에서 선택한 기준일로 만 나이를 계산해요."
+              >
+                {({ id, describedBy }) => (
+                  <input
+                    id={id}
+                    name="birthDate"
+                    type="date"
+                    min="1900-01-01"
+                    max={answers.referenceDate || undefined}
+                    value={answers.birthDate}
+                    aria-describedby={describedBy}
+                    onInput={(e) => update('birthDate', e.currentTarget.value)}
+                  />
+                )}
+              </Field>
             )}
             {select('married', '기준일에 혼인 중이었나요?')}
             {select(
@@ -633,9 +646,9 @@ export function HousingCheck({ standalone = false }) {
                 </div>
               </>
             ) : (
-              <button type="button" class="btn housing-region-link" onClick={openRegion}>
+              <Action variant="secondary" class="housing-region-link" onClick={openRegion}>
                 SH 지역 순위도 비교해 보기 <Icon name="arrow-right" size={16} />
-              </button>
+              </Action>
             )}
             {standalone && <h3 class="housing-result-section-title">항목별 확인 결과</h3>}
             <ul class="housing-checklist">
@@ -643,7 +656,13 @@ export function HousingCheck({ standalone = false }) {
                 <li key={c.label}>
                   <div>
                     <strong>{c.label}</strong>
-                    <span class={`housing-status is-${c.status}`}>{STATUS[c.status]}</span>
+                    <StatusTag
+                      tone={
+                        c.status === 'met' ? 'success' : c.status === 'fail' ? 'danger' : 'warning'
+                      }
+                    >
+                      {STATUS[c.status]}
+                    </StatusTag>
                   </div>
                   <p>{c.detail}</p>
                   {c.status !== 'met' && EDIT_FIELDS[c.label] && (
@@ -675,45 +694,50 @@ export function HousingCheck({ standalone = false }) {
                 당첨 가능성 점수가 아니에요.
               </p>
             )}
-            <a class="btn" href={notice.sources.lhGuide.url} target="_blank" rel="noreferrer">
+            <Action
+              variant="secondary"
+              href={notice.sources.lhGuide.url}
+              target="_blank"
+              rel="noreferrer"
+            >
               공식 기본 자격 안내 확인 <Icon name="arrow-right" size={16} />
-            </a>
+            </Action>
           </div>
         )}
         <div class="housing-navigation">
           {step > 0 && (
-            <button
+            <Action
+              variant="secondary"
               type="button"
-              class="btn"
               onClick={() => go(step === 3 ? 1 : step === 2 ? 1 : 0)}
             >
               {step === 3 ? '답변 수정' : '이전'}
-            </button>
+            </Action>
           )}
           {step === 0 && (
-            <button type="button" class="btn primary" onClick={() => go(1)}>
+            <Action variant="primary" onClick={() => go(1)}>
               다음 <Icon name="arrow-right" size={16} />
-            </button>
+            </Action>
           )}
           {step === 1 && (
             <>
-              <button type="button" class="btn" onClick={openRegion}>
+              <Action variant="secondary" onClick={openRegion}>
                 지역 순위도 확인
-              </button>
-              <button type="button" class="btn primary" onClick={() => go(3)}>
+              </Action>
+              <Action variant="primary" onClick={() => go(3)}>
                 기본 결과 보기 <Icon name="arrow-right" size={16} />
-              </button>
+              </Action>
             </>
           )}
           {step === 2 && (
-            <button type="button" class="btn primary" onClick={() => go(3)}>
+            <Action variant="primary" onClick={() => go(3)}>
               진단 결과 보기 <Icon name="arrow-right" size={16} />
-            </button>
+            </Action>
           )}
           {step === 3 && (
-            <button
+            <Action
+              variant="quiet"
               type="button"
-              class="btn"
               onClick={() => {
                 const fresh = resetHousingSession();
                 moved.current = true;
@@ -722,7 +746,7 @@ export function HousingCheck({ standalone = false }) {
               }}
             >
               답변 지우고 다시 시작
-            </button>
+            </Action>
           )}
         </div>
         {step === 0 && <HousingSavedPreparation />}
