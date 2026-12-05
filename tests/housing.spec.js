@@ -48,7 +48,7 @@ for (const width of [1440, 1024, 900, 390, 320]) {
     await expect(tool.locator('.housing-ranks')).toHaveCount(0);
     await expect(tool.locator('.housing-result-basis')).toContainText('2026-12-05');
     if (width === 1440 || width === 390)
-      await page.screenshot({ path: `/tmp/room-ggu-simple-result-${width}.png` });
+      await page.screenshot({ path: `/tmp/room-ggu-simple-result-${width}.png`, fullPage: true });
     await tool.getByRole('button', { name: 'SH 지역 순위도 비교해 보기' }).click();
     await tool.locator('[name=residence]').selectOption('서울특별시');
     await tool.locator('[name=residenceDistrict]').selectOption('마포구');
@@ -89,6 +89,76 @@ test('빈 답변은 추가 확인이며 새로고침 후 개인정보를 복원�
   await expect(tool.locator('.housing-ranks')).toHaveCount(0);
   await page.reload();
   await expect(tool.locator('[name=category]')).toHaveValue('');
+});
+
+test('준비 체크리스트는 유형에 맞게 바뀌고 체크 완료가 자격 판정을 바꾸지 않는다', async ({
+  page,
+}) => {
+  const tool = await open(page);
+  await profile(tool);
+  await finance(tool);
+  await tool.getByRole('button', { name: '기본 결과 보기' }).click();
+  const preparation = tool.locator('.housing-preparation');
+  await expect(
+    preparation.getByText('청약저축 가입 증명 시점 확인', { exact: true }),
+  ).toBeVisible();
+  const boxes = preparation.getByRole('checkbox');
+  const count = await boxes.count();
+  await boxes.first().focus();
+  await page.keyboard.press('Space');
+  await expect(boxes.first()).toBeChecked();
+  for (let i = 1; i < count; i++) await boxes.nth(i).check();
+  await expect(preparation.getByRole('status')).toHaveText(`${count} / ${count} 확인`);
+  await expect(
+    preparation.getByText(/체크 완료는 신청 자격이나 서류 심사 완료를 뜻하지 않아요/),
+  ).toBeVisible();
+  await expect(tool.locator('.housing-verdict')).toContainText('입력한 기본 항목은 충족해요');
+  await boxes.first().uncheck();
+  await expect(preparation.getByRole('status')).toHaveText(`${count - 1} / ${count} 확인`);
+  await tool.getByRole('button', { name: '1 기본 조건' }).click();
+  await tool.locator('[name=category]').selectOption('student');
+  await tool.locator('[name=studentStatus]').selectOption('jobseeker');
+  await tool.getByRole('button', { name: '다음', exact: true }).click();
+  await tool.getByRole('button', { name: '기본 결과 보기' }).click();
+  await expect(
+    preparation.getByText('취업준비생 상세 조건과 증빙 확인', { exact: true }),
+  ).toBeVisible();
+  await expect(preparation.getByText('청약저축 가입 증명 시점 확인', { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(preparation.locator('input:checked')).toHaveCount(0);
+  await expect(tool.locator('.housing-verdict')).toContainText('추가 확인 필요');
+  await tool.getByRole('button', { name: '답변 지우고 다시 시작' }).click();
+  await tool.getByRole('button', { name: '다음', exact: true }).click();
+  await tool.getByRole('button', { name: '기본 결과 보기' }).click();
+  await expect(preparation.getByText('신청할 계층부터 확인', { exact: true })).toBeVisible();
+  await expect(preparation.locator('input:checked')).toHaveCount(0);
+});
+
+test('미충족 근거에서 답변으로 돌아가고 공고·지원 도면은 개인정보 없이 연결한다', async ({
+  page,
+}) => {
+  const tool = await open(page);
+  await profile(tool);
+  await finance(tool);
+  await tool.locator('[name=income]').fill('9999');
+  await tool.getByRole('button', { name: '기본 결과 보기' }).click();
+  const focus = tool.getByRole('region', { name: '결과 해석과 먼저 확인할 항목' });
+  await expect(focus.getByRole('button').first()).toContainText('월평균 소득');
+  await focus.getByRole('button', { name: /월평균 소득/ }).click();
+  await expect(tool.locator('[name=income]')).toBeFocused();
+  await tool.getByRole('button', { name: '기본 결과 보기' }).click();
+  const next = tool.getByRole('region', { name: '공고와 가구 배치로 이어가기' });
+  await expect(next.getByRole('link', { name: '공고 찾아보기' })).toHaveAttribute('href', '/');
+  await next.getByText('지원 도면에서 가구 배치 체험하기', { exact: true }).click();
+  await expect(next.getByText(/접수 종료된 공고의 지원 도면/)).toBeVisible();
+  await next.getByRole('link', { name: '16A · 16.98㎡ 가구 놓기' }).click();
+  await expect(page.locator('.hp-board')).toBeVisible();
+  expect(page.url()).toContain('type=16A');
+  expect(page.url()).not.toMatch(/9999|income|birthDate/);
+  expect(
+    await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })),
+  ).not.toMatch(/9999|3456\.789|2001-08-28/);
 });
 
 test('신청 계층을 바꾸면 다른 평가 범위의 금액을 재사용하지 않는다', async ({ page }) => {
