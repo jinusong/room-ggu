@@ -91,13 +91,16 @@ export function parsePreparedNotice(html) {
   )
     throw Error('가구 배치에 연결한 LH 공고와 공급표를 확인해 주세요.');
   const rows = table.find('tbody tr').toArray();
-  const types = HOUSING_PLANS.filter((plan) =>
-    rows.some((r) => {
-      const type = clean($(r).children('th').text()).match(/^([0-9]+[A-Z]+)형/);
-      return (
-        type?.[1] === plan.type && Number(clean($(r).children('td').first().text())) === plan.area
-      );
-    }),
+  const types = HOUSING_PLANS.filter(
+    (plan) =>
+      plan.sourceKind === 'official-drawing' &&
+      plan.noticeId === S12_NOTICE_ID &&
+      rows.some((r) => {
+        const type = clean($(r).children('th').text()).match(/^([0-9]+[A-Z]+)형/);
+        return (
+          type?.[1] === plan.type && Number(clean($(r).children('td').first().text())) === plan.area
+        );
+      }),
   ).map((p) => p.type);
   const end = clean($('#sta_acpDt').text()).split('~').at(-1).trim();
   const region = $('li.w100')
