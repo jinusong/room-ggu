@@ -11,6 +11,10 @@ import {
   evaluateHousing,
 } from '../app/housing.js';
 import { Icon } from './icons.js';
+import { HOUSING_FEATURES } from '../app/housing-features.js';
+import { housingResultFocus } from '../app/housing-preparation.js';
+import { HousingPreparation } from './HousingPreparation.jsx';
+import { HousingNextSteps } from './HousingNextSteps.jsx';
 
 const STEPS = ['기본 조건', '소득·자산', '지역 비교', '진단 결과'];
 const EDIT_FIELDS = {
@@ -188,6 +192,7 @@ export function HousingCheck() {
         })
       : null;
   const incomeLimit = notice.baseLimits.incomeMonthlyByAssessedHouseholdSize[answers.householdSize];
+  const resultFocus = result && housingResultFocus(result);
   const openRegion = () => {
     const next = { ...answers, compareRegion: true };
     moved.current = true;
@@ -435,6 +440,29 @@ export function HousingCheck() {
               </div>
             ))}
           </div>
+          <section class="housing-result-focus" aria-label="결과 해석과 먼저 확인할 항목">
+            <h4>{resultFocus.title}</h4>
+            <p>{resultFocus.detail}</p>
+            {resultFocus.checks.length > 0 && (
+              <ul>
+                {resultFocus.checks.map((check) => (
+                  <li key={check.label}>
+                    {EDIT_FIELDS[check.label] ? (
+                      <button type="button" onClick={() => go(...EDIT_FIELDS[check.label])}>
+                        <span>{check.label}</span>
+                        <span>
+                          {check.status === 'fail' ? '미충족' : '추가 확인'}{' '}
+                          <Icon name="arrow-right" size={14} />
+                        </span>
+                      </button>
+                    ) : (
+                      <span>{check.label} · 추가 확인</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
           {answers.compareRegion ? (
             <>
               <p class="housing-note">
@@ -489,6 +517,8 @@ export function HousingCheck() {
               </li>
             ))}
           </ul>
+          {HOUSING_FEATURES.preparationChecklist && <HousingPreparation answers={answers} />}
+          <HousingNextSteps />
           {answers.compareRegion && (
             <p class="housing-note">
               우선공급 배점·자녀 우선선정과 주택형별 모집 대상은 이 결과에 포함되지 않아요. 순위는

@@ -4466,3 +4466,78 @@ button.avatar-tag {
 .housing-field input[aria-invalid='true'] {
   border-color: #963f2d;
 }
+
+.housing-result h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.housing-result-focus {
+  margin: 24px 0;
+}
+.housing-result-focus ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.housing-result-focus li {
+  border-bottom: 1px solid #ded9cf;
+  font-size: 13px;
+}
+.housing-result-focus button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  padding: 8px 0;
+  background: transparent;
+  color: #2a2824;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.housing-result-focus button > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  color: #625e56;
+  font-size: 12px;
+}
+.housing-next {
+  margin: 24px 0;
+}
+.housing-next a {
+  color: #2a2824;
+}
+.housing-next .housing-catalog-action {
+  background: #2a2824;
+  color: #fffdf8;
+  border-color: #2a2824;
+}
+.housing-plan-links {
+  margin-top: 12px;
+}
+.housing-plan-links summary {
+  min-height: 44px;
+  padding: 12px 0;
+  font-size: 13px;
+  line-height: 1.7;
+  cursor: pointer;
+}
+.housing-plan-links > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.housing-result-focus button:focus-visible,
+.housing-plan-links summary:focus-visible,
+.housing-next a:focus-visible {
+  outline: 2px solid #2a2824;
+  outline-offset: 4px;
+}

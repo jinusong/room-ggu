@@ -8,7 +8,7 @@
 
 [데스크톱 배치 화면](docs/screenshots/housing-layout-1440.png) · [휴대폰 배치 화면](docs/screenshots/housing-layout-390.png)
 
-**행복주택 간편 자가진단**은 상단의 **다른 도구**에서 엽니다. 공고를 고르지 않아도 2026년 대학생·청년 기본 조건을 먼저 확인하고, 원하는 경우에만 접수가 끝난 SH 공고의 지역 순위를 예시로 비교합니다. 자가진단에는 API 신청이나 계정 연결이 필요하지 않습니다. [자가진단 열기](https://jinusong.github.io/room-ggu/?tool=housing) · [자가진단 범위](docs/housing-self-check.md)
+**행복주택 간편 자가진단**은 상단의 **다른 도구**에서 엽니다. 공고를 고르지 않아도 2026년 대학생·청년 기본 조건을 먼저 확인하고, 원하는 경우에만 접수가 끝난 SH 공고의 지역 순위를 예시로 비교합니다. 결과에서 먼저 확인할 항목과 유형별 준비 체크리스트를 살펴본 뒤 공고 목록·지원 도면의 가구 배치로 이동합니다. 체크리스트는 별도 설정으로 켜고 끌 수 있으며 자격 판정에 영향을 주지 않습니다. 자가진단에는 API 신청이나 계정 연결이 필요하지 않습니다. [자가진단 열기](https://jinusong.github.io/room-ggu/?tool=housing) · [자가진단 범위](docs/housing-self-check.md)
 
 ## 자유 편집기
 
