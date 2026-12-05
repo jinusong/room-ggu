@@ -4158,50 +4158,6 @@ button.avatar-tag {
   font-size: 11px;
   white-space: nowrap;
 }
-.housing-steps {
-  display: flex;
-  gap: 4px;
-  margin: 20px 0;
-  border-bottom: 1px solid #d6d1c8;
-  padding-bottom: 12px;
-}
-.housing-steps button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  gap: 6px;
-  min-height: 44px;
-  padding: 4px;
-  border: 0;
-  background: transparent;
-  color: #625e56;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.housing-steps button span {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid #c3bcb0;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.housing-steps button[aria-current] {
-  color: #2a2824;
-  font-weight: 600;
-}
-.housing-steps button[aria-current] span {
-  color: #fffdf8;
-  background: #2a2824;
-  border-color: #2a2824;
-}
-.housing-steps button:disabled {
-  cursor: default;
-  color: #777168;
-}
 .housing-check h3 {
   margin: 0 0 8px;
   font-size: 20px;
@@ -4402,11 +4358,6 @@ button.avatar-tag {
     grid-template-columns: 1fr;
     gap: 4px;
   }
-  .housing-steps button {
-    flex-direction: column;
-    gap: 4px;
-    font-size: 11px;
-  }
   .housing-entry small {
     display: none;
   }
@@ -4416,10 +4367,6 @@ button.avatar-tag {
 }
 
 /* 간편 진단 결과: 기본 확인과 선택적 지역 비교를 구분한다. */
-.housing-steps button > small {
-  font-size: 10px;
-  font-weight: 400;
-}
 .housing-counts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -3,7 +3,9 @@ import { HOUSING_PLANS, NOTICE_LIST, S12_NOTICE_ID, studioLink } from '../app/ho
 import { HousingStudio } from './HousingStudio.jsx';
 import { HousingHeader } from './HousingHeader.jsx';
 import { HousingSavedPreparation } from './HousingSavedPreparation.jsx';
-import { Action, FilterButton, Notice, StatusTag } from '../design/components.jsx';
+import { Action, Notice, StatusTag } from '../design/components.jsx';
+import { PlanComparison } from './PlanComparison.jsx';
+import { NoticeSearch, NoNoticeMatches } from './NoticeSearch.jsx';
 import { Icon } from './icons.js';
 import '../styles/housing.css';
 import '../styles/housing-notices.css';
@@ -86,6 +88,7 @@ function ReadyNotice({ notice }) {
             </a>
           ))}
         </div>
+        <PlanComparison plans={plans} />
       </div>
     </article>
   );
@@ -178,46 +181,17 @@ export function HousingNotices({ requested }) {
           </div>
         </section>
         <section class="hn-directory" aria-labelledby="hn-directory-title">
-          <div class="hn-directory-head">
-            <h2 id="hn-directory-title">행복주택 모집공고</h2>
-            <label class="hn-search">
-              <Icon name="search" size={19} />
-              <input
-                id="notice-search"
-                ref={searchInput}
-                type="search"
-                aria-label="공고명 또는 지역 검색"
-                placeholder="공고명 또는 지역 검색"
-                value={query}
-                onInput={(e) => setQuery(e.currentTarget.value)}
-              />
-            </label>
-          </div>
-          <div class="hn-directory-options">
-            <div class="hn-filters" role="group" aria-label="공고 목록 범위">
-              <FilterButton
-                type="button"
-                ref={allNotices}
-                selected={!withPlanOnly}
-                onClick={() => setWithPlanOnly(false)}
-              >
-                전체 공고
-              </FilterButton>
-              <FilterButton
-                type="button"
-                selected={withPlanOnly}
-                onClick={() => setWithPlanOnly(true)}
-              >
-                <Icon name="ruler" size={15} />
-                도면 있는 공고
-              </FilterButton>
-            </div>
-            {data && (
-              <span class="hn-count" role="status">
-                {visible.length}건
-              </span>
-            )}
-          </div>
+          <NoticeSearch
+            query={query}
+            setQuery={setQuery}
+            withPlanOnly={withPlanOnly}
+            setWithPlanOnly={setWithPlanOnly}
+            count={data && visible.length}
+            searchInput={searchInput}
+            allNotices={allNotices}
+            inputId="notice-search"
+            heading={<h2 id="hn-directory-title">행복주택 모집공고</h2>}
+          />
           <div class="hn-source">
             {data && <span>확인 {checkedDate.format(new Date(data.checkedAt))} (한국시간)</span>}
             <a href={NOTICE_LIST} target="_blank" rel="noreferrer">
@@ -281,37 +255,18 @@ export function HousingNotices({ requested }) {
                   ))}
                 </ul>
               ) : (
-                <Notice class="hn-state" tone="neutral" role="status">
-                  <p>
-                    {query
-                      ? '검색 결과가 없어요.'
-                      : withPlanOnly
-                        ? '도면 있는 공고가 없어요.'
-                        : '표시할 공고가 없어요.'}
-                  </p>
-                  {query && (
-                    <Action
-                      variant="secondary"
-                      onClick={() => {
-                        setQuery('');
-                        searchInput.current?.focus();
-                      }}
-                    >
-                      검색어 지우기
-                    </Action>
-                  )}
-                  {withPlanOnly && (
-                    <Action
-                      variant="quiet"
-                      onClick={() => {
-                        setWithPlanOnly(false);
-                        allNotices.current?.focus();
-                      }}
-                    >
-                      전체 공고 보기
-                    </Action>
-                  )}
-                </Notice>
+                <NoNoticeMatches
+                  query={query}
+                  withPlanOnly={withPlanOnly}
+                  clearQuery={() => {
+                    setQuery('');
+                    searchInput.current?.focus();
+                  }}
+                  clearScope={() => {
+                    setWithPlanOnly(false);
+                    allNotices.current?.focus();
+                  }}
+                />
               )}
             </>
           )}

@@ -18,6 +18,8 @@ test('제품 CSS에서 사용하는 룸꾸 디자인 토큰에 정의가 있다'
 });
 
 test('공용 부품의 색은 테마와 대비 규칙이 적용되는 토큰에서 가져온다', () => {
-  const css = readFileSync(new URL('design/components.css', source), 'utf8');
-  assert.doesNotMatch(css, /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/i);
+  for (const path of ['design/components.css', 'design/task-components.css']) {
+    const css = readFileSync(new URL(path, source), 'utf8');
+    assert.doesNotMatch(css, /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/i);
+  }
 });

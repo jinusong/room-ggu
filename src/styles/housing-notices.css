@@ -45,9 +45,6 @@
 }
 .hn-hero-actions,
 .hn-hero-actions a,
-.hn-search,
-.hn-filters,
-.hn-filters button,
 .hn-source,
 .hn-directory-head,
 .hn-directory-options,
@@ -87,44 +84,10 @@
   line-height: 1.25;
   letter-spacing: -0.055em;
 }
-.hn-search {
-  gap: 10px;
-  background: var(--rg-surface);
-  border: 1px solid var(--rg-control-border);
-  color: var(--rg-text-muted);
-  border-radius: var(--rg-radius-md);
-  padding: 0 14px;
-  width: min(100%, 320px);
-}
-.hn-search:focus-within {
-  outline: var(--rg-ring-width) solid var(--rg-focus);
-  outline-offset: var(--rg-ring-offset);
-}
-.hn-search input {
-  flex: 1;
-  min-width: 0;
-  min-height: 46px;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: var(--rg-type-body);
-  color: var(--rg-text);
-  scroll-margin-top: 18px;
-}
-.hn-search input::placeholder {
-  color: var(--rg-text-muted);
-}
-.hn-search input:focus-visible {
-  outline: 0;
-}
 .hn-directory-options {
   justify-content: space-between;
   gap: var(--rg-space-2);
   margin-top: 20px;
-}
-.hn-filters {
-  gap: 7px;
-  flex-wrap: wrap;
 }
 .hn-count {
   font-size: var(--rg-type-label);
@@ -285,7 +248,7 @@
     align-items: stretch;
     gap: 12px;
   }
-  .hn-search {
+  .hn-directory-head .rg-search {
     width: 100%;
   }
   .hn-directory-options {

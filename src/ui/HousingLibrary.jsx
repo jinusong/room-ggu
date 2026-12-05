@@ -1,51 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { TYPES } from '../catalog.js';
 import { FURNITURE } from '../app/housing-plans.js';
 import { Icon } from './icons.js';
 import { HOUSING_FEATURES } from '../app/housing-features.js';
 import { HousingFurnitureImport } from './HousingFurnitureImport.jsx';
 import { Action, Field, FilterButton, Measure, Notice } from '../design/components.jsx';
-
-export function StudioDialog({ title, sheet, onClose, children }) {
-  const ref = useRef(null);
-  useLayoutEffect(() => {
-    const dialog = ref.current;
-    dialog.showModal();
-    return () => {
-      if (dialog.open) dialog.close();
-    };
-  }, []);
-  return (
-    <dialog
-      class={'hp-dialog' + (sheet ? ' hp-sheet' : '')}
-      ref={ref}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target !== ref.current) return;
-        const rect = ref.current.getBoundingClientRect();
-        if (
-          e.clientX < rect.left ||
-          e.clientX > rect.right ||
-          e.clientY < rect.top ||
-          e.clientY > rect.bottom
-        )
-          onClose();
-      }}
-    >
-      <div class="hp-dialog-head">
-        <h2>{title}</h2>
-        <button type="button" aria-label="닫기" onClick={onClose}>
-          <Icon name="x" />
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
 
 export function furnitureDraft(type = 'bed') {
   const [width, , depth] = TYPES[type].presets[0].dims;

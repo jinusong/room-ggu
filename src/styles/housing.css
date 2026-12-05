@@ -760,60 +760,6 @@
 .hp-storage {
   gap: 4px;
 }
-.hp-dialog {
-  position: fixed;
-  width: min(calc(100% - 28px), 430px);
-  max-height: 86dvh;
-  overflow: auto;
-  background: var(--hp-sheet);
-  border: 1px solid var(--hp-line);
-  border-radius: 12px;
-  padding: 0;
-  box-shadow: 0 15px 48px #20251c38;
-}
-.hp-dialog::backdrop {
-  background: #23291f60;
-}
-.hp-dialog-head {
-  min-height: 62px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--hp-line);
-  padding: 0 18px;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--hp-sheet);
-}
-.hp-dialog-head button {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-}
-.hp-info-body {
-  padding: 20px;
-}
-.hp-info-body h3 {
-  font-size: 18px;
-}
-.hp-info-body dl div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid var(--hp-line);
-  padding: 6px 0;
-}
-.hp-info-body dt,
-.hp-info-body p {
-  color: var(--hp-muted);
-  font-size: 14px;
-}
-.hp-info-body p {
-  margin: 10px 0;
-}
-.hp-info-body a,
 .hp-check-link {
   display: inline-flex;
   align-items: center;
@@ -1024,18 +970,6 @@
     justify-content: center;
     gap: 6px;
     font-size: 14px;
-  }
-  .hp-sheet {
-    inset: auto 0 0;
-    margin: 0 auto;
-    width: 100%;
-    max-width: 600px;
-    max-height: min(89dvh, 690px);
-    border-radius: 15px 15px 0 0;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .hp-sheet .hp-dialog-head {
-    min-height: 46px;
   }
   .hp-sheet .hp-lib-switch button {
     min-height: 44px;
