@@ -11,9 +11,8 @@ import {
   evaluateHousing,
 } from '../app/housing.js';
 import { Icon } from './icons.js';
-import { HOUSING_FEATURES } from '../app/housing-features.js';
 import { housingResultFocus } from '../app/housing-preparation.js';
-import { HousingPreparation } from './HousingPreparation.jsx';
+import { HousingPreparationModules } from './HousingPreparationModules.jsx';
 import { HousingNextSteps } from './HousingNextSteps.jsx';
 
 const STEPS = ['기본 조건', '소득·자산', '지역 비교', '진단 결과'];
@@ -517,7 +516,7 @@ export function HousingCheck() {
               </li>
             ))}
           </ul>
-          {HOUSING_FEATURES.preparationChecklist && <HousingPreparation answers={answers} />}
+          <HousingPreparationModules answers={answers} result={result} />
           <HousingNextSteps />
           {answers.compareRegion && (
             <p class="housing-note">
