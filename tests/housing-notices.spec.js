@@ -1,6 +1,27 @@
 import { test, expect } from '@playwright/test';
 import { S12_NOTICE_ID } from '../src/app/housing-plans.js';
 
+test('공고 검색과 도면 필터를 함께 쓰고 빈 결과에서 검색으로 돌아간다', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await page.locator('.hn-hero').getByRole('link', { name: '공고 찾기' }).click();
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeFocused();
+  const drawings = page.getByRole('button', { name: '도면 있는 공고' });
+  await drawings.click();
+  await expect(drawings).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('link', { name: '16A 가구 배치 시작' })).toBeVisible();
+  await expect(page.locator('.hn-list-link')).toHaveCount(0);
+  await search.fill('도면없는검색결과');
+  await page.getByRole('button', { name: '검색어 지우기' }).click();
+  await expect(search).toBeFocused();
+  await expect(drawings).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '전체 공고', exact: true }).click();
+  await expect(page.locator('.hn-list-link').first()).toBeVisible();
+  await page.locator('.hn-hero').getByRole('link', { name: '자가진단 시작' }).click();
+  await expect(page.getByRole('heading', { name: '행복주택 간편 자가진단' })).toBeVisible();
+});
+
 test('공고 검색 결과는 준비된 도면과 LH 원본을 구분한다', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '행복주택 모집공고' })).toBeVisible();

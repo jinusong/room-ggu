@@ -203,7 +203,7 @@ test('가구 배치에서 별도 SH 공고 자가진단을 열고 원래 배치�
   await page.getByRole('button', { name: '다른 도구' }).click();
   await page.getByRole('link', { name: /행복주택 간편 자가진단/ }).click();
   await expect(page.getByRole('heading', { name: '행복주택 간편 자가진단' })).toBeVisible();
-  await expect(page.locator('[name=category]')).toBeVisible();
+  await expect(page.getByRole('group', { name: '확인할 신청 계층', exact: true })).toBeVisible();
   await page.getByRole('link', { name: /가구 배치로 돌아가기/ }).click();
   await expect(page.getByRole('heading', { name: '26A 평면도' })).toBeVisible();
   await expect(item(page, 'bed')).toHaveCount(1);

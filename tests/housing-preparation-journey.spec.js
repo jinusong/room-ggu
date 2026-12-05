@@ -8,7 +8,9 @@ const resumeButton = (page) =>
 async function result(page, category = 'youth') {
   await page.goto('/?tool=housing');
   await page.locator('[name=referenceDate]').fill('2026-12-05');
-  await page.locator('[name=category]').selectOption(category);
+  await page
+    .getByRole('radio', { name: category === 'student' ? '대학생 계층' : '청년 계층', exact: true })
+    .check();
   if (category === 'student') await page.locator('[name=studentStatus]').selectOption('enrolled');
   else await page.locator('[name=birthDate]').fill('2001-08-28');
   await page.getByRole('button', { name: '다음', exact: true }).click();
@@ -48,7 +50,7 @@ test('첫 방문과 빈·무효 저장에는 준비 이어보기를 만들지 �
   });
   await page.reload();
   await expect(resumeButton(page)).toHaveCount(0);
-  await expect(page.locator('[name=category]')).toHaveValue('');
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -80,7 +82,8 @@ test('학생 준비 기록은 공고 목록과 새 진단에서 열고 답변 �
 
   await page.goto('/?tool=housing');
   await expect(resumeButton(page)).toHaveAttribute('aria-expanded', 'false');
-  for (const name of ['category', 'birthDate', 'married', 'ownsHome'])
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+  for (const name of ['birthDate', 'married', 'ownsHome'])
     await expect(page.locator(`[name=${name}]`)).toHaveValue('');
   expect(
     await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })),
@@ -115,6 +118,7 @@ for (const width of [320, 390, 1440])
     await expect(page.locator('.housing-verdict').getByRole('heading')).toBeFocused();
     const shortcuts = page.getByRole('navigation', { name: '입주 준비 바로가기' });
     await expect(shortcuts.getByRole('button')).toHaveCount(3);
+    await expect(shortcuts.getByRole('button').first()).toBeInViewport();
     await shortcuts.getByRole('button').first().focus();
     for (const index of [1, 2]) {
       await page.keyboard.press('Tab');
@@ -166,7 +170,7 @@ test('다시 연 공통 체크는 다른 창에서 기록한 항목과 함께 �
   await resumeButton(page).click();
   await expect(documents).toBeChecked();
   await expect(panel.getByText('취업준비생 상세 조건과 증빙 확인', { exact: true })).toBeVisible();
-  await expect(page.locator('[name=category]')).toHaveValue('');
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
   await other.close();
 });
 

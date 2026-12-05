@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { HOUSING_PLANS, NOTICE_LIST, S12_NOTICE_ID, studioLink } from '../app/housing-plans.js';
 import { HousingStudio } from './HousingStudio.jsx';
 import { HousingHeader } from './HousingHeader.jsx';
@@ -11,8 +11,8 @@ const shortDate = (s) => s.replaceAll('-', '.');
 const checkedDate = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
   year: 'numeric',
-  month: 'long',
-  day: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
   hour: '2-digit',
   minute: '2-digit',
   hour12: false,
@@ -78,7 +78,7 @@ function ReadyNotice({ notice }) {
           {plans.map((plan) => (
             <a key={plan.id} href={studioLink(plan)} aria-label={plan.type + ' 가구 배치 시작'}>
               <b>{plan.type}</b>
-              <span>{plan.area} m²</span>
+              <span>{plan.area} m² 배치</span>
               <Icon name="arrow-right" size={15} />
             </a>
           ))}
@@ -88,10 +88,13 @@ function ReadyNotice({ notice }) {
   );
 }
 export function HousingNotices({ requested }) {
+  const searchInput = useRef(null);
+  const allNotices = useRef(null);
   const [data, setData] = useState(null),
     [failed, setFailed] = useState(false),
     [attempt, retry] = useState(0),
-    [query, setQuery] = useState('');
+    [query, setQuery] = useState(''),
+    [withPlanOnly, setWithPlanOnly] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -137,110 +140,171 @@ export function HousingNotices({ requested }) {
   const matches = (data?.notices || []).filter((n) =>
     (n.title + ' ' + n.region).includes(query.trim()),
   );
-  const ready = matches.filter((n) => plansFor(n).length),
-    others = matches.filter((n) => !plansFor(n).length);
+  const ready = matches.filter((n) => plansFor(n).length);
+  const visible = withPlanOnly ? ready : matches;
   return (
-    <div class="hp-app hp-studio hn-page">
-      <HousingHeader />
+    <div class="hp-app hp-studio hg-guide hn-page">
+      <HousingHeader current="notices" />
       <main class="hn-main">
-        <div class="hn-heading">
-          <div>
-            <h1>행복주택 모집공고</h1>
-            <p>입주할 공고를 찾고, 주택형을 골라 내 가구를 놓아 보세요.</p>
-          </div>
-          <label class="hn-search">
-            <Icon name="search" size={18} />
-            <input
-              type="search"
-              aria-label="공고명 또는 지역 검색"
-              placeholder="공고명 또는 지역 검색"
-              value={query}
-              onInput={(e) => setQuery(e.currentTarget.value)}
-            />
-          </label>
-        </div>
-        <div class="hn-source">
-          {data && (
-            <span>목록 확인 · {checkedDate.format(new Date(data.checkedAt))} (한국시간)</span>
-          )}
-          <a href={NOTICE_LIST} target="_blank" rel="noreferrer">
-            LH 공식 목록 ↗
-          </a>
-        </div>
         {!requested && <HousingSavedPreparation />}
-        {requested && data && (
-          <p role="status" class="hn-note">
-            이 주소의 배치 도면을 찾을 수 없어요. 아래에서 주택형을 골라 주세요.
-          </p>
-        )}
-        {failed ? (
-          <div class="hn-state" role="alert">
-            <p>공고 목록을 불러오지 못했어요.</p>
-            <button
-              onClick={() => {
-                setFailed(false);
-                retry(attempt + 1);
-              }}
-            >
-              다시 불러오기
-            </button>
+        <section class="hn-hero" aria-labelledby="hn-title">
+          <div class="hn-hero-copy">
+            <h1 id="hn-title">
+              행복주택
+              <br />
+              입주 준비
+            </h1>
+            <p>대학생·청년 기본 자격을 미리 확인해요.</p>
+            <div class="hn-hero-actions">
+              <a class="hn-action" href="?tool=housing">
+                자가진단 시작 <Icon name="arrow-right" size={17} />
+              </a>
+              <a class="hn-catalog-link" href="#notice-search">
+                공고 찾기 <Icon name="chevron-down" size={15} />
+              </a>
+            </div>
           </div>
-        ) : !data ? (
-          <p class="hn-state" role="status">
-            LH 공고 목록을 불러오는 중이에요.
-          </p>
-        ) : (
-          <>
-            {Date.now() - Date.parse(data.checkedAt) > 86400000 && (
-              <p class="hn-help">
-                목록 확인 후 하루가 지났어요. 현재 접수 상태는 LH 원문에서 확인하세요.
-              </p>
+          <div class="hn-hero-art">
+            <img
+              src="./housing-room-model.webp"
+              alt=""
+              width="900"
+              height="600"
+              fetchpriority="high"
+            />
+          </div>
+        </section>
+        <section class="hn-directory" aria-labelledby="hn-directory-title">
+          <div class="hn-directory-head">
+            <h2 id="hn-directory-title">행복주택 모집공고</h2>
+            <label class="hn-search">
+              <Icon name="search" size={19} />
+              <input
+                id="notice-search"
+                ref={searchInput}
+                type="search"
+                aria-label="공고명 또는 지역 검색"
+                placeholder="공고명 또는 지역 검색"
+                value={query}
+                onInput={(e) => setQuery(e.currentTarget.value)}
+              />
+            </label>
+          </div>
+          <div class="hn-directory-options">
+            <div class="hn-filters" role="group" aria-label="공고 목록 범위">
+              <button
+                type="button"
+                ref={allNotices}
+                aria-pressed={!withPlanOnly}
+                onClick={() => setWithPlanOnly(false)}
+              >
+                전체 공고
+              </button>
+              <button
+                type="button"
+                aria-pressed={withPlanOnly}
+                onClick={() => setWithPlanOnly(true)}
+              >
+                <Icon name="ruler" size={15} />
+                도면 있는 공고
+              </button>
+            </div>
+            {data && (
+              <span class="hn-count" role="status">
+                {visible.length}건
+              </span>
             )}
-            {ready.length > 0 && (
-              <section class="hn-section">
-                <h2>가구 배치 가능한 공고</h2>
-                {ready.map((n) => (
-                  <ReadyNotice notice={n} key={n.id} />
-                ))}
-              </section>
-            )}
-            {others.length > 0 && (
-              <section class="hn-section">
-                <h2>
-                  LH 공고 원문 <small>{others.length}건</small>
-                </h2>
-                <p class="hn-help">
-                  아래 공고는 아직 배치 도면이 없어요. 공고명을 누르면 LH 원문이 열려요.
-                </p>
+          </div>
+          <div class="hn-source">
+            {data && <span>확인 {checkedDate.format(new Date(data.checkedAt))} (한국시간)</span>}
+            <a href={NOTICE_LIST} target="_blank" rel="noreferrer">
+              LH 공식 목록 ↗
+            </a>
+          </div>
+          {requested && data && (
+            <p role="status" class="hn-note">
+              이 주소의 배치 도면을 찾을 수 없어요. 아래에서 주택형을 골라 주세요.
+            </p>
+          )}
+          {failed ? (
+            <div class="hn-state" role="alert">
+              <p>공고 목록을 불러오지 못했어요.</p>
+              <button
+                onClick={() => {
+                  setFailed(false);
+                  retry(attempt + 1);
+                }}
+              >
+                다시 불러오기
+              </button>
+            </div>
+          ) : !data ? (
+            <p class="hn-state" role="status">
+              LH 공고 목록을 불러오는 중이에요.
+            </p>
+          ) : (
+            <>
+              {Date.now() - Date.parse(data.checkedAt) > 86400000 && (
+                <p class="hn-help">확인한 지 하루가 지났어요. 접수 상태는 LH 원문을 확인하세요.</p>
+              )}
+              {visible.length > 0 ? (
                 <ul class="hn-list">
-                  {others.map((n) => (
+                  {visible.map((n) => (
                     <li key={n.id}>
-                      <a href={n.url} target="_blank" rel="noreferrer">
-                        <div>
-                          <NoticeMeta notice={n} />
-                          <strong>{n.title}</strong>
-                        </div>
-                        <div class="hn-dates">
-                          <span>게시 {shortDate(n.posted)}</span>
-                          {n.deadline && <span>마감 {shortDate(n.deadline)}</span>}
-                        </div>
-                        <span class="hn-out" aria-hidden="true">
-                          ↗
-                        </span>
-                      </a>
+                      {plansFor(n).length ? (
+                        <ReadyNotice notice={n} />
+                      ) : (
+                        <a class="hn-list-link" href={n.url} target="_blank" rel="noreferrer">
+                          <div class="hn-entry">
+                            <NoticeMeta notice={n} />
+                            <strong>{n.title}</strong>
+                          </div>
+                          <div class="hn-dates">
+                            <span>게시 {shortDate(n.posted)}</span>
+                            {n.deadline && <span>마감 {shortDate(n.deadline)}</span>}
+                          </div>
+                          <span class="hn-out" aria-hidden="true">
+                            ↗
+                          </span>
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ul>
-              </section>
-            )}
-            {!matches.length && (
-              <div class="hn-state" role="status">
-                <p>{query ? '검색 결과가 없어요.' : '표시할 공고가 없어요.'}</p>
-                {query && <button onClick={() => setQuery('')}>검색어 지우기</button>}
-              </div>
-            )}
-          </>
-        )}
+              ) : (
+                <div class="hn-state" role="status">
+                  <p>
+                    {query
+                      ? '검색 결과가 없어요.'
+                      : withPlanOnly
+                        ? '도면 있는 공고가 없어요.'
+                        : '표시할 공고가 없어요.'}
+                  </p>
+                  {query && (
+                    <button
+                      onClick={() => {
+                        setQuery('');
+                        searchInput.current?.focus();
+                      }}
+                    >
+                      검색어 지우기
+                    </button>
+                  )}
+                  {withPlanOnly && (
+                    <button
+                      onClick={() => {
+                        setWithPlanOnly(false);
+                        allNotices.current?.focus();
+                      }}
+                    >
+                      전체 공고 보기
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </section>
       </main>
     </div>
   );

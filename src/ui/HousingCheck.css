@@ -1,0 +1,796 @@
+/* Standalone eligibility guide. The editor's compact diagnostic keeps its own layout. */
+.hg-guide .hp-check-page {
+  width: 100%;
+  max-width: 1184px;
+  margin: 0 auto;
+  padding: 20px 32px 64px;
+}
+.hg-guide .hp-check-page > .hp-check-link {
+  margin: 0 0 20px;
+  color: var(--hg-muted, #58677a);
+  font-size: 13px;
+}
+.hg-guide .housing-check.is-standalone {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  align-items: start;
+  gap: 48px;
+  color: var(--hg-ink, #18283c);
+}
+.hg-guide .housing-check-rail {
+  position: sticky;
+  top: 28px;
+}
+.hg-guide .housing-check-intro .housing-check-eyebrow {
+  margin: 0 0 12px;
+  color: var(--hg-accent, #254bb3);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hg-guide .hp-check-page .housing-check-intro h1 {
+  margin: 0;
+  max-width: 240px;
+  color: var(--hg-ink, #18283c);
+  font-size: 32px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  word-break: keep-all;
+}
+.hg-guide .housing-check-intro > p:last-child {
+  margin: 16px 0 0;
+  color: var(--hg-muted, #58677a);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.hg-guide .housing-steps {
+  flex-direction: column;
+  gap: 4px;
+  margin: 32px 0;
+  padding: 0;
+  border: 0;
+}
+.hg-guide .housing-steps button {
+  position: relative;
+  flex: none;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--hg-muted, #58677a);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+.hg-guide .housing-steps button span {
+  width: 28px;
+  height: 28px;
+  border-color: #8b98aa;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hg-guide .housing-steps button[aria-current] {
+  background: var(--hg-tint, #e8effb);
+  color: var(--hg-accent, #254bb3);
+  font-weight: 600;
+}
+.hg-guide .housing-steps button[aria-current] span {
+  color: #fff;
+  border-color: var(--hg-accent, #254bb3);
+  background: var(--hg-accent, #254bb3);
+}
+.hg-guide .housing-steps button:disabled {
+  opacity: 1;
+  color: #697688;
+}
+.hg-guide .housing-steps button:not(:disabled):not([aria-current]):hover {
+  background: #edf0f4;
+}
+.hg-guide .housing-steps button > small {
+  margin-left: auto;
+  font-size: 11px;
+}
+.hg-guide .housing-check-context {
+  padding-top: 24px;
+  border-top: 1px solid var(--hg-line, #d7dfe9);
+  color: var(--hg-muted, #58677a);
+  font-size: 12px;
+  line-height: 1.75;
+}
+.hg-guide .housing-check-context > span {
+  color: var(--hg-ink, #18283c);
+  font-weight: 600;
+}
+.hg-guide .housing-check-context p {
+  margin: 8px 0 12px;
+}
+.hg-guide .housing-check-context a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--hg-accent, #254bb3);
+  text-underline-offset: 4px;
+}
+.hg-guide .housing-check-sheet {
+  min-width: 0;
+  padding: 40px;
+  border: 1px solid var(--hg-line, #d7dfe9);
+  border-radius: 12px;
+  background: #fff;
+}
+.hg-guide .housing-stage-caption {
+  margin: 0 0 12px;
+  color: var(--hg-accent, #254bb3);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.hg-guide .housing-check .housing-stage-title {
+  margin: 0 0 12px;
+  color: var(--hg-ink, #18283c);
+  font-size: clamp(26px, 2.4vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 24px;
+}
+.hg-guide .housing-lead,
+.hg-guide .housing-note,
+.hg-guide .housing-result p {
+  color: var(--hg-muted, #58677a);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.hg-guide .housing-lead {
+  max-width: 520px;
+  margin: 0 0 28px;
+}
+.hg-guide .housing-fields {
+  gap: 24px;
+  margin: 28px 0;
+}
+.hg-guide .housing-field {
+  gap: 8px;
+  font-size: 14px;
+}
+.hg-guide .housing-field > span {
+  color: var(--hg-ink, #18283c);
+  font-weight: 500;
+}
+.hg-guide .housing-field input,
+.hg-guide .housing-field select,
+.hg-guide .housing-note-dimensions input {
+  min-height: 48px;
+  border: 1px solid #8592a4;
+  border-radius: 6px;
+  padding: 12px;
+  background: #fff;
+  color: var(--hg-ink, #18283c);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.hg-guide .housing-field input:hover,
+.hg-guide .housing-field select:hover,
+.hg-guide .housing-note-dimensions input:hover {
+  border-color: var(--hg-ink, #18283c);
+}
+.hg-guide .housing-field input::placeholder {
+  color: #657389;
+  opacity: 1;
+}
+.hg-guide .housing-field small,
+.hg-guide .housing-money > span {
+  color: var(--hg-muted, #58677a);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.hg-guide .housing-category-field {
+  grid-column: 1 / -1;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--hg-line, #d7dfe9);
+}
+.hg-guide .housing-category-field select {
+  min-height: 52px;
+  border-color: var(--hg-accent, #254bb3);
+  background: #f8faff;
+  font-size: 16px;
+}
+.hg-guide .housing-category-choice {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 20px;
+  border: 0;
+  border-bottom: 1px solid var(--hg-line, #d7dfe9);
+}
+.hg-guide .housing-category-choice legend {
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.hg-guide .housing-category-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.hg-guide .housing-category-options label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 108px;
+  padding: 20px 16px;
+  border: 1px solid #8592a4;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.hg-guide .housing-category-options label:hover {
+  border-color: var(--hg-accent, #254bb3);
+  background: #f8faff;
+}
+.hg-guide .housing-category-options label.is-selected {
+  border-color: var(--hg-accent, #254bb3);
+  background: var(--hg-tint, #e8effb);
+  box-shadow: inset 0 0 0 1px var(--hg-accent, #254bb3);
+}
+.hg-guide .housing-category-options input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--hg-accent, #254bb3);
+}
+.hg-guide .housing-category-options strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.hg-guide .housing-category-options small {
+  display: block;
+  margin-top: 8px;
+  color: var(--hg-muted, #58677a);
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.hg-guide .housing-category-help {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+.hg-guide .housing-category-help p {
+  margin: 0;
+  color: var(--hg-muted, #58677a);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.hg-guide .housing-category-help button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 8px 0 8px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--hg-accent, #254bb3);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.hg-guide .housing-category-help button:disabled {
+  color: #697688;
+  text-decoration: none;
+  cursor: default;
+}
+.hg-guide .housing-note {
+  padding: 16px;
+  border: 0;
+  border-left: 3px solid var(--hg-accent, #254bb3);
+  border-radius: 0 6px 6px 0;
+  background: var(--hg-tint, #e8effb);
+}
+.hg-guide .housing-source {
+  border-color: var(--hg-line, #d7dfe9);
+  color: var(--hg-muted, #58677a);
+  font-size: 12px;
+}
+.hg-guide .housing-source summary {
+  color: var(--hg-ink, #18283c);
+  font-size: 13px;
+}
+.hg-guide .housing-source a,
+.hg-guide .housing-check a:not(.btn) {
+  color: var(--hg-accent, #254bb3);
+}
+.hg-guide .housing-scope-help {
+  padding: 0 16px;
+  border: 1px solid var(--hg-line, #d7dfe9);
+  border-radius: 6px;
+}
+.hg-guide .housing-navigation {
+  align-items: center;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--hg-line, #d7dfe9);
+}
+.hg-guide .housing-check .btn {
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  height: auto;
+  padding: 10px 16px;
+  border: 1px solid #8592a4;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--hg-ink, #18283c);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-decoration: none;
+}
+.hg-guide .housing-check .btn:hover {
+  background: #f0f3f8;
+}
+.hg-guide .housing-navigation .primary,
+.hg-guide .housing-next .housing-catalog-action {
+  min-width: 136px;
+  border-color: var(--hg-accent, #254bb3);
+  background: var(--hg-accent, #254bb3);
+  color: #fff;
+}
+.hg-guide .housing-navigation .primary:hover,
+.hg-guide .housing-next .housing-catalog-action:hover {
+  background: #1d3d98;
+  border-color: #1d3d98;
+}
+.hg-guide .housing-privacy {
+  margin: 20px 0;
+  color: var(--hg-muted, #58677a);
+  font-size: 12px;
+}
+.hg-guide .housing-verdict {
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 0 0 28px;
+  border: 0;
+  border-bottom: 1px solid var(--hg-line, #d7dfe9);
+  border-radius: 0;
+  background: transparent;
+}
+.hg-guide .housing-verdict > svg {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin-top: 4px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--hg-tint, #e8effb);
+  color: var(--hg-accent, #254bb3);
+}
+.hg-guide .housing-verdict.is-fail > svg {
+  background: #fff0ed;
+  color: #a13b2a;
+}
+.hg-guide .housing-verdict.is-review > svg {
+  background: #f8f1df;
+  color: #7b5c16;
+}
+.hg-guide .housing-verdict .housing-stage-caption {
+  margin: 0 0 8px;
+  color: var(--hg-accent, #254bb3);
+  font-size: 13px;
+}
+.hg-guide .housing-verdict .housing-stage-title {
+  font-size: 28px;
+}
+.hg-guide .housing-verdict p:last-child {
+  margin: 12px 0 0;
+}
+.hg-guide .housing-result .housing-result-basis {
+  margin: 0;
+  font-size: 12px;
+}
+.hg-guide .housing-counts {
+  gap: 0;
+  padding: 20px 0;
+  margin: 16px 0 24px;
+  border-top: 0;
+  border-color: var(--hg-line, #d7dfe9);
+}
+.hg-guide .housing-counts > div {
+  gap: 8px;
+}
+.hg-guide .housing-counts > div + div {
+  padding-left: 20px;
+  border-color: var(--hg-line, #d7dfe9);
+}
+.hg-guide .housing-counts span,
+.hg-guide .housing-counts small {
+  color: var(--hg-muted, #58677a);
+}
+.hg-guide .housing-counts strong {
+  color: var(--hg-ink, #18283c);
+  font-size: 32px;
+}
+.hg-guide .housing-prep-shortcuts {
+  gap: 8px 20px;
+  margin: 12px 0 24px;
+  border-color: var(--hg-line, #d7dfe9);
+}
+.hg-guide .housing-prep-shortcuts button {
+  color: var(--hg-accent, #254bb3);
+  font-size: 13px;
+}
+.hg-guide .housing-result-focus {
+  margin: 24px 0;
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--hg-tint, #e8effb);
+}
+.hg-guide .housing-result h3,
+.hg-guide .housing-result h4 {
+  color: var(--hg-ink, #18283c);
+  font-weight: 600;
+}
+.hg-guide .housing-result h3:not(.housing-stage-title),
+.hg-guide .housing-result h4 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.hg-guide .housing-result-focus > p {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.hg-guide .housing-result-focus li {
+  border-color: #c7d5ed;
+}
+.hg-guide .housing-result-focus button,
+.hg-guide .housing-result-focus button > span:last-child {
+  color: var(--hg-accent, #254bb3);
+}
+.hg-guide .housing-result-focus li:last-child {
+  border: 0;
+}
+.hg-guide .housing-checklist {
+  margin-bottom: 32px;
+}
+.hg-guide .housing-checklist li {
+  padding: 16px 0;
+  border-color: var(--hg-line, #d7dfe9);
+}
+.hg-guide .housing-checklist strong {
+  font-size: 14px;
+}
+.hg-guide .housing-checklist p {
+  font-size: 13px;
+}
+.hg-guide .housing-status {
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #f4f1e8;
+  color: #6f561c;
+  font-size: 11px;
+}
+.hg-guide .housing-status.is-met {
+  background: #eaf2ee;
+  color: #365c48;
+}
+.hg-guide .housing-status.is-fail {
+  background: #fbece8;
+  color: #9b3d2d;
+}
+.hg-guide .housing-check .housing-edit-answer {
+  color: var(--hg-accent, #254bb3);
+}
+.hg-guide .housing-ranks {
+  gap: 24px;
+}
+.hg-guide .housing-ranks section {
+  border-color: var(--hg-line, #d7dfe9);
+}
+.hg-guide .housing-ranks section > span,
+.hg-guide .housing-ranks small {
+  color: var(--hg-muted, #58677a);
+}
+.hg-guide .housing-preparation-area {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 2px solid var(--hg-ink, #18283c);
+}
+.hg-guide .housing-preparation {
+  margin: 20px 0 32px;
+  padding: 0 0 28px;
+  border-top: 0;
+  border-color: var(--hg-line, #d7dfe9);
+}
+.hg-guide .housing-preparation-heading {
+  gap: 8px 16px;
+  align-items: center;
+}
+.hg-guide .housing-preparation-heading span {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--hg-tint, #e8effb);
+  color: var(--hg-accent, #254bb3);
+}
+.hg-guide .housing-preparation fieldset {
+  margin: 24px 0;
+}
+.hg-guide .housing-preparation legend {
+  padding-bottom: 8px;
+  color: var(--hg-ink, #18283c);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hg-guide .housing-preparation label {
+  padding: 12px 0;
+  border-bottom: 1px solid #edf0f4;
+}
+.hg-guide .housing-preparation input,
+.hg-guide .housing-saved-common input {
+  accent-color: var(--hg-accent, #254bb3);
+}
+.hg-guide .housing-preparation strong {
+  font-size: 14px;
+}
+.hg-guide .housing-preparation small,
+.hg-guide .housing-preparation legend,
+.hg-guide .housing-preparation .housing-preparation-memory,
+.hg-guide .housing-saved-preparation .housing-saved-content p,
+.hg-guide .housing-result .housing-module-status,
+.hg-guide .housing-note-dimensions small {
+  color: var(--hg-muted, #58677a);
+}
+.hg-guide .housing-preparation-module,
+.hg-guide .housing-furniture-next {
+  border-color: var(--hg-line, #d7dfe9);
+}
+.hg-guide .housing-furniture-notes fieldset {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid var(--hg-line, #d7dfe9);
+  border-radius: 8px;
+  background: #f7f9fc;
+}
+.hg-guide .housing-furniture-notes legend {
+  padding: 0 8px;
+  margin: 0;
+  color: var(--hg-ink, #18283c);
+}
+.hg-guide .housing-note-dimensions {
+  gap: 16px;
+}
+.hg-guide .housing-preparation-memo {
+  padding: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: #f5f4f0;
+}
+.hg-guide .housing-saved-preparation {
+  padding-inline: 16px;
+  border: 1px solid var(--hg-line, #d7dfe9);
+  border-radius: 8px;
+  background: #f7f9fc;
+  color: var(--hg-ink, #18283c);
+}
+.hg-guide .housing-saved-measure {
+  background: var(--hg-tint, #e8effb);
+  color: var(--hg-ink, #18283c);
+}
+.hg-guide .housing-check :focus-visible,
+.hg-guide .housing-check .housing-stage-title:focus-visible,
+.hg-guide .housing-check .housing-result-focus button:focus-visible,
+.hg-guide .housing-check .housing-plan-links summary:focus-visible,
+.hg-guide .housing-check .housing-next a:focus-visible {
+  outline: 3px solid var(--hg-accent, #254bb3);
+  outline-offset: 3px;
+}
+.hg-guide .housing-field .housing-input-error {
+  color: #a13b2a;
+}
+.hg-guide .housing-field input[aria-invalid='true'],
+.hg-guide .housing-note-dimensions input[aria-invalid='true'] {
+  border-color: #a13b2a;
+}
+@media (max-width: 1100px) {
+  .hg-guide .housing-check.is-standalone {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 32px;
+  }
+  .hg-guide .housing-check-sheet {
+    padding: 32px;
+  }
+}
+@media (max-width: 800px) {
+  .hg-guide .hp-check-page {
+    max-width: 680px;
+    padding: 8px 20px 40px;
+  }
+  .hg-guide .hp-check-page > .hp-check-link {
+    margin-bottom: 12px;
+  }
+  .hg-guide .hp-check-page > .hp-check-link:not(.is-plan-return) {
+    display: none;
+  }
+  .hg-guide .housing-check.is-standalone {
+    display: block;
+  }
+  .hg-guide .housing-check-rail {
+    position: static;
+  }
+  .hg-guide .housing-check-intro .housing-check-eyebrow,
+  .hg-guide .housing-check-intro > p:last-child,
+  .hg-guide .housing-check-context {
+    display: none;
+  }
+  .hg-guide .hp-check-page .housing-check-intro h1 {
+    max-width: none;
+    font-size: 23px;
+    line-height: 1.4;
+  }
+  .hg-guide .housing-steps {
+    flex-direction: row;
+    gap: 0;
+    margin: 16px 0 20px;
+    border-bottom: 1px solid var(--hg-line, #d7dfe9);
+  }
+  .hg-guide .housing-steps button {
+    flex: 1;
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 4px 16px;
+    border-radius: 0;
+    font-size: 12px;
+  }
+  .hg-guide .housing-steps button span {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+  .hg-guide .housing-steps button[aria-current] {
+    background: transparent;
+    box-shadow: 0 2px 0 var(--hg-accent, #254bb3);
+  }
+  .hg-guide .housing-steps button > small {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    font-size: 10px;
+    text-align: center;
+  }
+  .hg-guide .housing-steps:has(button:nth-child(4)) button {
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    min-height: 72px;
+  }
+  .hg-guide .housing-check-sheet {
+    padding: 28px;
+  }
+}
+@media (max-width: 480px) {
+  .hg-guide .hp-check-page {
+    padding-inline: 16px;
+  }
+  .hg-guide .housing-check-sheet {
+    padding: 24px 20px;
+    border-radius: 8px;
+  }
+  .hg-guide .housing-stage-caption {
+    display: none;
+  }
+  .hg-guide .housing-check .housing-stage-title {
+    margin-bottom: 12px;
+    font-size: 25px;
+    line-height: 1.4;
+  }
+  .hg-guide .housing-lead {
+    margin-bottom: 24px;
+    font-size: 13px;
+  }
+  .hg-guide .housing-fields {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin: 24px 0;
+  }
+  .hg-guide .housing-category-field {
+    padding-bottom: 24px;
+  }
+  .hg-guide .housing-category-options {
+    gap: 8px;
+  }
+  .hg-guide .housing-category-options label {
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+  }
+  .hg-guide .housing-category-options strong {
+    font-size: 15px;
+  }
+  .hg-guide .housing-category-options small {
+    margin-top: 4px;
+  }
+  .hg-guide .housing-category-help {
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .hg-guide .housing-category-help button {
+    margin-top: -8px;
+  }
+  .hg-guide .housing-field input,
+  .hg-guide .housing-field select,
+  .hg-guide .housing-note-dimensions input {
+    font-size: 16px;
+  }
+  .hg-guide .housing-navigation {
+    gap: 8px;
+    margin-top: 28px;
+    padding-top: 20px;
+  }
+  .hg-guide .housing-navigation .primary {
+    flex: 1;
+  }
+  .hg-guide .housing-verdict {
+    gap: 12px;
+    padding-bottom: 20px;
+  }
+  .hg-guide .housing-verdict > svg {
+    width: 28px;
+    height: 28px;
+    padding: 4px;
+  }
+  .hg-guide .housing-check .housing-verdict .housing-stage-title {
+    font-size: 24px;
+  }
+  .hg-guide .housing-counts > div + div {
+    padding-left: 12px;
+  }
+  .hg-guide .housing-counts {
+    margin-top: 0;
+    padding-block: 12px;
+  }
+  .hg-guide .housing-counts strong {
+    font-size: 28px;
+  }
+  .hg-guide .housing-prep-shortcuts {
+    gap: 0 12px;
+  }
+  .hg-guide .housing-prep-shortcuts button {
+    font-size: 12px;
+  }
+  .hg-guide .housing-result-focus {
+    padding: 16px;
+  }
+  .hg-guide .housing-result-focus button {
+    gap: 8px;
+  }
+  .hg-guide .housing-ranks {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .hg-guide .housing-preparation-memo {
+    padding: 20px 16px;
+  }
+  .hg-guide .housing-furniture-notes fieldset {
+    padding: 12px;
+  }
+  .hg-guide .housing-note-dimensions {
+    gap: 12px;
+  }
+}
