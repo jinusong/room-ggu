@@ -8,15 +8,9 @@ import { PreparationItems } from '../ui/PreparationItems.jsx';
 import { PlanComparison } from '../ui/PlanComparison.jsx';
 import { PlanInfoDialog } from '../ui/PlanInfoDialog.jsx';
 import { housingCommonPreparationItems } from '../app/housing-preparation.js';
-import { HOUSING_PLANS, S12_NOTICE_ID } from '../app/housing-plans.js';
+import { S12_DEFAULT_PLANS as PLANS } from '../app/housing-plans.js';
 import './pattern-library.css';
 
-const PLANS = HOUSING_PLANS.filter(
-  (plan) =>
-    plan.noticeId === S12_NOTICE_ID &&
-    plan.sourceKind === 'official-drawing' &&
-    plan.variant === 'default',
-);
 const PATTERNS = [
   { id: 'measure', name: '치수 기록', icon: 'ruler', parts: 'Measure · Choice' },
   {
