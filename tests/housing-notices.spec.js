@@ -3,7 +3,7 @@ import { S12_NOTICE_ID } from '../src/app/housing-plans.js';
 
 test('공고 검색과 도면 필터를 함께 쓰고 빈 결과에서 검색으로 돌아간다', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await page.locator('.hn-hero').getByRole('link', { name: '공고 찾기' }).click();
   const search = page.getByRole('searchbox');
   await expect(search).toBeFocused();
@@ -23,7 +23,7 @@ test('공고 검색과 도면 필터를 함께 쓰고 빈 결과에서 검색으
 });
 
 test('공고 검색 결과는 준비된 도면과 LH 원본을 구분한다', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await expect(page.getByRole('heading', { name: '행복주택 모집공고' })).toBeVisible();
   const search = page.getByRole('searchbox');
   await search.fill('검색결과없음-12345');
@@ -67,7 +67,7 @@ test('다른 공고의 동일 주택형은 과천 도면을 열지 않는다', a
 test('공고 파일을 불러오지 못하면 LH 원문과 재시도를 제공한다', async ({ page }) => {
   const match = '**/housing-notices.json';
   await page.route(match, (route) => route.fulfill({ status: 503, body: 'unavailable' }));
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('link', { name: /LH 공식 목록/ })).toBeVisible();
   await page.unroute(match);

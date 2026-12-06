@@ -2,6 +2,7 @@ import { COMPLEX, S12_DEFAULT_PLANS as examplePlans, studioLink } from '../app/h
 import { Action } from '../design/components.jsx';
 import { FitLink } from './FitLink.jsx';
 import { Icon } from './icons.js';
+import { HOUSING_HOME } from '../app/navigation.js';
 
 export function HousingPlanLinks() {
   return (
@@ -33,7 +34,7 @@ export function HousingNextSteps({ showPlanLinks = true }) {
           ? '관심 공고의 자격을 확인한 뒤, 도면이 준비된 주택형에서는 침대와 책상 자리를 미리 살펴보세요.'
           : '신청 자격과 주택형별 모집 대상은 해당 공고에서 확인하세요.'}
       </p>
-      <Action class="housing-catalog-action" variant="secondary" href={location.pathname}>
+      <Action class="housing-catalog-action" variant="secondary" href={HOUSING_HOME}>
         공고 찾아보기 <Icon name="arrow-right" size={16} />
       </Action>
       {showPlanLinks && <HousingPlanLinks />}

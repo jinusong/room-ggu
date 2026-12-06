@@ -32,7 +32,7 @@ test('공통 템플릿 전환 뒤에도 기존 저장 배치와 옛 주택형 �
     z: 0.0675,
     angle: 270,
   };
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await page.evaluate((bed) => {
     localStorage.setItem('room-ggu-housing-s12-v1-16A', JSON.stringify([bed]));
     localStorage.setItem('room-ggu-housing-s12-v1-last', '16A');
@@ -57,7 +57,7 @@ test('행복주택에서 가구를 놓고 돌린 뒤 주택형별 배치를 다�
   page.on('request', (r) => {
     if (/huggingface|mlc-ai.github.io|ai-worker/.test(r.url())) models.push(r.url());
   });
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
   await expect(page.getByRole('heading', { name: '16A 평면도' })).toBeVisible();
   await checkDrawing(page, '69101639');
@@ -102,7 +102,7 @@ test('작은 화면에서 도면과 가구 입력 사이를 오가고 저장소 
       throw Error('storage blocked');
     };
   });
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
   const dock = page.getByRole('button', { name: '가구 추가', exact: true });
   await expect(dock).toBeInViewport({ ratio: 1 });
@@ -135,7 +135,7 @@ test('작은 화면에서 도면과 가구 입력 사이를 오가고 저장소 
 });
 
 test('도면에서 가구를 이동하고 벽 밖으로 놓으면 이전 위치를 지킨다', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
   await choose(page, '26A');
   await choose(page, '의자');
@@ -167,7 +167,7 @@ test.describe('터치로 가구 옮기기', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
   test('휴대폰 스크롤이 가구 드래그를 취소하지 않는다', async ({ page, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'Chrome 터치 입력으로 검증');
-    await page.goto('/');
+    await page.goto('/?view=housing');
     await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
     await choose(page, '26A');
     await page.getByRole('button', { name: '가구 추가', exact: true }).tap();
@@ -196,7 +196,7 @@ test.describe('터치로 가구 옮기기', () => {
 });
 
 test('가구 배치에서 별도 SH 공고 자가진단을 열고 원래 배치로 돌아간다', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
   await choose(page, '26A');
   await add(page).click();

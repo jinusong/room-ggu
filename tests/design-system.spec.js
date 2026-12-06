@@ -88,7 +88,7 @@ test('작은 화면에서 가이드의 실제 입력 오류와 포커스를 복�
 test('공고와 실제 도면이 같은 행동 토큰을 쓰고 직접 입력한 치수만 출처가 바뀐다', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/?view=housing');
   const start = page.getByRole('link', { name: '자가진단 시작' });
   await expect(start).toHaveClass(/rg-action/);
   await page.getByRole('button', { name: '도면 있는 공고' }).click();

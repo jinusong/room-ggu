@@ -16,7 +16,7 @@ async function pair(page) {
 }
 
 test('공고에서 열고 같은 축척으로 비교한 뒤 각 가구의 단독 자리도 바꿔 본다', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await page.getByRole('button', { name: '도면 있는 공고' }).click();
   await page.locator('summary').filter({ hasText: '주택형 비교' }).click();
   await page.getByRole('link', { name: '내 가구로 두 주택형 비교' }).click();
@@ -116,7 +116,7 @@ test('모바일에서 저장소를 차단해도 비교하고 저장 실패를 �
       },
     });
   });
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await page.getByRole('button', { name: '다른 도구' }).click();
   await page.getByRole('link', { name: /내 가구로 주택형 비교/ }).click();
   await expect(page.getByText(/직접 입력해서 비교하세요/)).toBeVisible();
