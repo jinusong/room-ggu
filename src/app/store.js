@@ -1551,6 +1551,42 @@ const designBase = (state = app.state) =>
 export function designStale() {
   return !!app.design && app.design.base !== designBase();
 }
+export function applyHouseTemplate(id) {
+  let next;
+  try {
+    next = ops.buildHouseTemplate(id);
+  } catch (e) {
+    return e.message;
+  }
+  cancelModel();
+  finishSceneGesture(true);
+  finishWindowGesture(true);
+  snapshot();
+  Object.assign(app.state, floorplanView(next));
+  app.selected = null;
+  app.draft = null;
+  app.queue = [];
+  app.design = null;
+  app.target = { type: 'room' };
+  app.photo = null;
+  endPhotoRead();
+  app.photoError = '';
+  Object.assign(app.view, {
+    preview: null,
+    door: null,
+    doorList: false,
+    roomEditor: false,
+    addSide: null,
+    ghostRoom: null,
+    avatarBar: false,
+    menu: null,
+    threeRoom: false,
+  });
+  event('배치 연습용 집 크기 템플릿을 적용했어요. 방과 문을 고치거나 실행 취소로 되돌려 보세요.');
+  persist();
+  emit();
+  return null;
+}
 export function applyDesign() {
   const d = app.design;
   if (!d || d.applied) return '적용할 새 초안이 없어요. 원하는 구성을 다시 말해 주세요.';
@@ -1707,6 +1743,8 @@ export function cancelModel() {
 
 // ---------- 직접 연 도구와 버튼 동작 ----------
 const TOOL_TEXT = {
+  'house-templates':
+    '행복주택 면적대를 참고한 배치 연습용 구조예요. 미리 본 뒤 현재 배치에 적용해 주세요.',
   housing:
     '선택한 공고를 기준으로 기본 조건과 지역 순위를 확인해요. 답변은 대화에 저장하지 않아요.',
   recommendations: '가구를 어디에 쓸지 알려 주세요.',
@@ -1732,6 +1770,7 @@ const TOOL_TEXT = {
   photo: '가구 사진을 올려 주세요.',
 };
 const TOOL_LABEL = {
+  'house-templates': '집 크기 템플릿',
   housing: '행복주택 자가진단',
   avatar: '내 키로 크기 비교',
   floorplan: '집 전체 보기',

@@ -13,6 +13,7 @@ const STARTER_ICONS = {
   finishes: 'paint-roller',
   avatar: 'person-standing',
   floorplan: 'house',
+  'house-templates': 'layout-grid',
 };
 
 // 상담은 룸꾸의 인사로 시작한다. 대화가 비어 있을 때는 시작점과 예시 문장을 답 고르기처럼 붙이고,
@@ -77,6 +78,16 @@ function Greeting({ mobile, full }) {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              class="housing-entry"
+              onClick={() => store.openTool('house-templates')}
+            >
+              <Icon name="layout-grid" size={18} />
+              <span>집 크기 템플릿</span>
+              <small>16~44㎡급 연습용 6종</small>
+              <Icon name="arrow-right" size={16} />
+            </button>
             <button
               type="button"
               class="housing-entry"

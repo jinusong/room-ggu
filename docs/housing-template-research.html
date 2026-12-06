@@ -2,7 +2,7 @@
 <html lang="ko" data-theme="paper" data-mode="auto" data-style="80">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-COhqkbaPOF+O1MeXzrrqyxS5JHiLZTzpFZpBTV1Hy4A=' 'sha256-lPqFPx9oza8AmRj6iqQLqEVdDcwxhxzQ3yQnVhy8ZDM='; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cwXs65975+hxPNioix2j1qkQRYkbhKdmpIHq5wdMDKs=' 'sha256-lPqFPx9oza8AmRj6iqQLqEVdDcwxhxzQ3yQnVhy8ZDM='; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="Answer me with HTML 0.5.11">
 <title>행복주택 도면 템플릿 공통화</title>
@@ -927,6 +927,36 @@ table.am-mark { background: none; }
 @media print { .am-remark-pop { display: none !important; } }
 
 
+/* New-version button and popover (src/render.js adds this file only to a page that has the button). The popover sits under the
+   toolbar and stays hidden unless open, so a browser without native popovers never shows it. */
+.am-btn--update { color: var(--ok); border-color: var(--ok); white-space: nowrap; }
+.am-update { display: none; }
+.am-update:popover-open {
+  display: block; position: fixed; inset-block: 52px auto; inset-inline: auto 12px; margin: 0; width: min(380px, calc(100vw - 24px));
+  padding: 14px 16px; font-size: var(--am-fs-text); color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: 0 12px 40px rgba(0,0,0,.25);
+}
+.am-update p { margin: 0 0 8px; }
+.am-update-title { font-weight: 600; color: var(--ok); }
+.am-update-label { color: var(--ink-2); font-size: var(--am-fs-small); }
+.am-update-notes { margin: 0 0 12px; padding-inline-start: 18px; }
+.am-update-notes li { margin: 2px 0; }
+.am-update-notes code { font-size: var(--am-fs-small); }
+.am-update-row { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.am-update-row > :first-child {
+  flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: var(--am-fs-small); padding: 6px 8px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.am-update a { color: var(--accent); font-size: var(--am-fs-small); }
+/* A phone has no room for the words: the button keeps only its dot, and its aria-label still names the version. */
+@media (max-width: 760px) {
+  .am-btn--update .am-update-text { display: none; }
+}
+@media print {
+  .am-update { display: none !important; }
+}
+
+
 html[data-theme="blueprint"] .am-frame { border: 1px solid var(--line); padding: 30px; }
 html[data-theme="blueprint"] .am-frame::before {
   content: ""; position: absolute; inset: 18px; border: 1px solid var(--line); pointer-events: none;
@@ -955,6 +985,7 @@ html[data-theme="paper"] .am-md table { font-family: var(--font-sans); }
 </head>
 <body>
 <div class="am-toolbar" data-am-root-lang="ko" data-am-root-theme="paper" data-am-root-mode="auto" data-am-root-style="80">
+<button class="am-btn am-btn--update" type="button" data-am="update" popovertarget="am-update" aria-label="New version 0.6.4" hidden>● <span class="am-update-text">New version <bdi>0.6.4</bdi></span></button>
 <label class="am-pick">Theme<select data-am="theme"><option value="blueprint">Blueprint</option><option value="shadcn">Cards</option><option value="paper" selected>Paper</option></select></label>
 <label class="am-pick">Mode<select data-am="mode"><option value="auto" selected>Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
 <button class="am-btn" type="button" data-am="scale-down" data-min="0.8" data-max="1.5" data-step="0.05" aria-label="Smaller text" title="Smaller text" hidden>A−</button><button class="am-btn" type="button" data-am="scale-up" data-min="0.8" data-max="1.5" data-step="0.05" aria-label="Larger text" title="Larger text" hidden>A+</button>
@@ -962,10 +993,21 @@ html[data-theme="paper"] .am-md table { font-family: var(--font-sans); }
 <button class="am-btn am-btn--remark" type="button" data-am="remark" data-ui="{&quot;button&quot;:&quot;Remark&quot;,&quot;need&quot;:&quot;Pick a tag to save&quot;,&quot;hint&quot;:&quot;Optional note&quot;,&quot;save&quot;:&quot;Save&quot;,&quot;remove&quot;:&quot;Remove&quot;,&quot;clear&quot;:&quot;Clear all remarks&quot;,&quot;clearConfirm&quot;:&quot;Click again to clear {n}&quot;,&quot;section&quot;:&quot;Remarks&quot;,&quot;kinds&quot;:{&quot;suggestion&quot;:&quot;suggestion&quot;,&quot;keep&quot;:&quot;keep&quot;,&quot;question&quot;:&quot;question&quot;,&quot;concern&quot;:&quot;concern&quot;}}">Remark</button>
 <button class="am-btn" type="button" data-am="copy" data-done="Copied ✓">Copy source</button>
 </div>
+<div class="am-update" id="am-update" popover>
+<p class="am-update-title">New version <bdi>0.6.4</bdi></p>
+<p>You have <bdi>0.5.11</bdi>. Found when this page was made.</p>
+<p class="am-update-label">What&#39;s new:</p>
+<ul class="am-update-notes"><li>steps without code: one explanation per step beside the diagram</li><li>Click an item or its explanation and both light up; arrows move</li><li>A stacked steps diagram is centred again on narrow screens</li></ul>
+<p class="am-update-label">Run in a terminal:</p>
+<div class="am-update-row"><code dir="ltr">npx skills update answer-me-with-html -y</code><button class="am-btn" type="button" data-am="copy-text" data-text="npx skills update answer-me-with-html -y" data-done="Copied ✓">Copy</button></div>
+<p class="am-update-label">Or tell your agent:</p>
+<div class="am-update-row"><span>Update answer-me-with-html</span><button class="am-btn" type="button" data-am="copy-text" data-text="Update answer-me-with-html" data-done="Copied ✓">Copy</button></div>
+<a href="https://github.com/QingYunA/answer-me-with-html/releases" target="_blank" rel="noopener">See what&#39;s new</a>
+</div>
 <main class="am-doc">
-<header class="am-head"><p class="am-colophon">Generated by <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">Answer me with HTML</a> 0.5.11 · 2026-12-05 11:27 · <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">★ Star on GitHub</a></p><h1>행복주택 도면 템플릿 공통화</h1><p class="am-sub">다른 단지의 공식 도면 네 개를 비교하고, 기존 배치를 보존한 채 구조 데이터를 분리했다.</p></header>
+<header class="am-head"><p class="am-colophon">Generated by <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">Answer me with HTML</a> 0.5.11 · 2026-12-06 23:26 · <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">★ Star on GitHub</a></p><h1>행복주택 도면 템플릿 공통화</h1><p class="am-sub">다른 단지의 공식 도면 네 개를 비교하고, 기존 배치를 보존한 채 구조 데이터를 분리했다.</p></header>
 <div class="am-doc-layout am-doc-layout--rail-end">
-<nav class="am-toc" aria-label="Contents" data-side="end" data-flow="in"><details class="am-outline"><summary aria-label="Contents"><span class="am-ticks" aria-hidden="true"><i class="am-tick" data-id="A" data-title="A · 확인한 결론"></i><i class="am-tick" data-id="B" data-title="B · 다른 단지 공식 도면 네 개"></i><i class="am-tick" data-id="C" data-title="C · 이번에 구현한 구조"></i><i class="am-tick" data-id="D" data-title="D · 기존 배치 보존"></i><i class="am-tick" data-id="E" data-title="E · 다음 단지를 추가할 때"></i></span></summary><ol class="am-outline-list"><li><a href="#panel-A">A · 확인한 결론</a></li><li><a href="#panel-B">B · 다른 단지 공식 도면 네 개</a></li><li><a href="#panel-C">C · 이번에 구현한 구조</a></li><li><a href="#panel-D">D · 기존 배치 보존</a></li><li><a href="#panel-E">E · 다음 단지를 추가할 때</a></li></ol></details></nav>
+<nav class="am-toc" aria-label="Contents" data-side="end" data-flow="in"><details class="am-outline"><summary aria-label="Contents"><span class="am-ticks" aria-hidden="true"><i class="am-tick" data-id="A" data-title="A · 확인한 결론"></i><i class="am-tick" data-id="B" data-title="B · 다른 단지 공식 도면 네 개"></i><i class="am-tick" data-id="C" data-title="C · 이번에 구현한 구조"></i><i class="am-tick" data-id="D" data-title="D · 기존 배치 보존"></i><i class="am-tick" data-id="E" data-title="E · 다음 단지를 추가할 때"></i><i class="am-tick" data-id="F" data-title="F · 2026-12-06 · 자유 편집기의 연습용 6종"></i></span></summary><ol class="am-outline-list"><li><a href="#panel-A">A · 확인한 결론</a></li><li><a href="#panel-B">B · 다른 단지 공식 도면 네 개</a></li><li><a href="#panel-C">C · 이번에 구현한 구조</a></li><li><a href="#panel-D">D · 기존 배치 보존</a></li><li><a href="#panel-E">E · 다음 단지를 추가할 때</a></li><li><a href="#panel-F">F · 2026-12-06 · 자유 편집기의 연습용 6종</a></li></ol></details></nav>
 <div class="am-doc-body">
 <section class="am-panel" id="panel-A">
 <header class="am-panel-head"><span class="am-panel-id">A</span><h2>확인한 결론</h2></header>
@@ -1037,6 +1079,11 @@ html[data-theme="paper"] .am-md table { font-family: var(--font-sans); }
 <p>현재 배치 계산은 <strong>직사각형의 주 배치 구역 하나</strong>를 사용한다. 중간 문을 넘어 이동하는 여러 방·불규칙 배치 구역·수직 방향 창과 설비 기호의 회전 등은 추가 설계가 필요하다. 공통 형식이 생겼다고 모든 구조를 바로 지원한다고 표시하지 않는다.</p>
 </div></div>
 </section>
+<section class="am-panel" id="panel-F">
+<header class="am-panel-head"><span class="am-panel-id">F</span><h2>2026-12-06 · 자유 편집기의 연습용 6종</h2></header>
+<div class="am-panel-body"><div class="am-md"><p>방 꾸미기의 <strong>집 크기 템플릿</strong>에 16·21·26·29·36·44㎡급 가정 구조를 별도로 추가했다. 실제 단지 도면이 아니며 방 바닥 합계를 각 면적에 맞춘 배치 연습용이다. 벽 두께·발코니 등을 생략하고 모든 방과 문을 편집한다. 공식 공고와 연결되는 등록 도면은 기존 과천 S12 16A·26A 두 개를 유지한다. 구현과 의미는 <a href="house-size-templates.md">집 크기 템플릿</a>에 정리했다.</p>
+</div></div>
+</section>
 </div>
 </div>
 </main>
@@ -1092,6 +1139,10 @@ theme: paper
 4. 공고 공급표와 해당 단지·주택형·면적이 일치하는지 검증하는 수집 경로를 추가한 뒤에만 공고 목록에서 연결한다. 현재 자동 수집의 준비 도면 공급표 검증은 과천 S12 한 단지에 한정된다.
 
 현재 배치 계산은 **직사각형의 주 배치 구역 하나**를 사용한다. 중간 문을 넘어 이동하는 여러 방·불규칙 배치 구역·수직 방향 창과 설비 기호의 회전 등은 추가 설계가 필요하다. 공통 형식이 생겼다고 모든 구조를 바로 지원한다고 표시하지 않는다.
+
+## 2026-12-06 · 자유 편집기의 연습용 6종
+
+방 꾸미기의 **집 크기 템플릿**에 16·21·26·29·36·44㎡급 가정 구조를 별도로 추가했다. 실제 단지 도면이 아니며 방 바닥 합계를 각 면적에 맞춘 배치 연습용이다. 벽 두께·발코니 등을 생략하고 모든 방과 문을 편집한다. 공식 공고와 연결되는 등록 도면은 기존 과천 S12 16A·26A 두 개를 유지한다. 구현과 의미는 [집 크기 템플릿](house-size-templates.md)에 정리했다.
 </textarea>
 <script>
 (() => {
@@ -2714,6 +2765,32 @@ if (panels.length > 1) {
   document.addEventListener('pointerdown', (e) => { if (box.open && !nav.contains(e.target)) setOpen(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.open && !nav.contains(e.target)) setOpen(false); });
 })();
+})();
+// Pages with a new-version button only: src/render.js adds this script after the page script.
+// The button shows where the browser has native popovers (they open and close the popover with no script). A page that am serve
+// sends to another device has no button (src/serve.js), so this script does not look at the address.
+(() => {
+  const button = document.querySelector('[data-am="update"]');
+  if (!button || !Object.hasOwn(HTMLElement.prototype, 'popover')) return;
+  button.hidden = false;
+  // Each copy button copies its data-text and reads data-done for a moment, then comes back to the label it started from. That
+  // label is read once, here: a second click inside the moment would otherwise read the copied label off the button and restore
+  // that instead, and the label would never come back. The moment starts again on each click: the timer of the previous one is
+  // left to fire and does nothing.
+  for (const copy of document.querySelectorAll('[data-am="copy-text"]')) {
+    const idle = copy.textContent;
+    let clicks = 0;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(copy.dataset.text);
+      } catch {
+        return;
+      }
+      copy.textContent = copy.dataset.done;
+      const mine = ++clicks;
+      setTimeout(() => { if (mine === clicks) copy.textContent = idle; }, 1400);
+    });
+  }
 })();
 </script>
 </body>

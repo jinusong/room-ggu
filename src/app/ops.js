@@ -1,3 +1,4 @@
+import { HOUSE_TEMPLATES, TEMPLATE_SOURCE } from './house-templates.js';
 import { normalizeAngle } from '../angles.js';
 import {
   validateWindows,
@@ -1298,4 +1299,40 @@ export function addWindow(state, wall = 'back') {
 export function removeWindow(state, id) {
   if (!(state.room.windows || []).some((w) => w.id === id)) throw Error('창문을 찾지 못했어요.');
   state.room = { ...state.room, windows: state.room.windows.filter((w) => w.id !== id) };
+}
+
+// 선택은 상태를 바꾸지 않는다. 적용할 때만 검증된 별도 상태를 만든다.
+export function buildHouseTemplate(id) {
+  const template = HOUSE_TEMPLATES.find((t) => t.id === id);
+  if (!template) throw Error('사용할 집 크기를 다시 골라 주세요.');
+  const next = freshState();
+  next.floorplan = { positions: {} };
+  const list = template.rooms.map((r) => {
+    const roomId = newId();
+    next.floorplan.positions[roomId] = { x: r.x + r.w / 2, z: r.z + r.d / 2 };
+    return {
+      roomId,
+      name: r.name,
+      items: [],
+      room: {
+        ...makeRoom(r.type),
+        w: r.w,
+        d: r.d,
+        h: 2.4,
+        sources: { w: TEMPLATE_SOURCE, d: TEMPLATE_SOURCE, h: TEMPLATE_SOURCE },
+      },
+    };
+  });
+  Object.assign(next, list[0], {
+    otherRooms: list.slice(1),
+    roomOrder: list.map((r) => r.roomId),
+    scope: 'house',
+    view: '2d',
+  });
+  const allowed = new Set(
+    template.links.map(([a, b]) => [list[a].roomId, list[b].roomId].sort().join()),
+  );
+  for (const link of connections(list, next.floorplan))
+    if (!allowed.has([...link.ids].sort().join())) setDoor(next, ...link.ids, { closed: true });
+  return validateState(next);
 }
