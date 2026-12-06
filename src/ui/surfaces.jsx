@@ -1,3 +1,4 @@
+import { HouseTemplates } from './HouseTemplates.jsx';
 import {
   MODEL_USAGE,
   modelEvidence,
@@ -1817,6 +1818,7 @@ function OtherSpace({ room, onMove }) {
 }
 
 const BODIES = {
+  'house-templates': HouseTemplates,
   housing: HousingCheck,
   design: Design,
   avatar: Avatar,

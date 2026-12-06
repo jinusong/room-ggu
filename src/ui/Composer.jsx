@@ -25,6 +25,7 @@ const TOOL_GROUPS = [
   [
     ['avatar', '내 키로 비교', 'person-standing'],
     ['floorplan', '집 전체 보기', 'house'],
+    ['house-templates', '집 크기 템플릿', 'layout-grid'],
   ],
   [
     ['housing', '행복주택 자가진단', 'house'],
