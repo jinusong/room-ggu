@@ -1558,6 +1558,27 @@ export function applyHouseTemplate(id) {
   } catch (e) {
     return e.message;
   }
+  return applyEditorLayout(
+    next,
+    '배치 연습용 집 크기 템플릿을 적용했어요. 방과 문을 고치거나 실행 취소로 되돌려 보세요.',
+  );
+}
+export function applyHousingPlan(id, items) {
+  let next;
+  try {
+    next = ops.buildHousingPlan(id, items);
+  } catch (e) {
+    return e.message;
+  }
+  const result = applyEditorLayout(
+    next,
+    '공식 도면을 참고한 편집용 집과 가구를 불러왔어요. 벽·문·설비는 단순화한 초안이고, 높이는 2.4m 가정이에요. 면적 합계에는 발코니가 포함돼요. 실행 취소로 이전 배치를 복구해요.',
+    { three: true },
+  );
+  if (innerWidth < DESKTOP_WIDTH) setSheet('peek');
+  return result;
+}
+function applyEditorLayout(next, message, { three = app.view.three } = {}) {
   cancelModel();
   finishSceneGesture(true);
   finishWindowGesture(true);
@@ -1581,8 +1602,9 @@ export function applyHouseTemplate(id) {
     avatarBar: false,
     menu: null,
     threeRoom: false,
+    three,
   });
-  event('배치 연습용 집 크기 템플릿을 적용했어요. 방과 문을 고치거나 실행 취소로 되돌려 보세요.');
+  event(message);
   persist();
   emit();
   return null;

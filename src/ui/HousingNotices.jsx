@@ -93,7 +93,7 @@ function ReadyNotice({ notice }) {
     </article>
   );
 }
-export function HousingNotices({ requested }) {
+export function HousingNotices({ requested, onOpenEditor }) {
   const searchInput = useRef(null);
   const allNotices = useRef(null);
   const [data, setData] = useState(null),
@@ -140,7 +140,7 @@ export function HousingNotices({ requested }) {
       (p) => p.type === requested.type && p.variant === (requested.variant || 'default'),
     );
     if (plans.length && (!requested.type || chosen)) {
-      return <HousingStudio initialPlan={chosen} plans={plans} />;
+      return <HousingStudio initialPlan={chosen} plans={plans} onOpenEditor={onOpenEditor} />;
     }
   }
   const matches = (data?.notices || []).filter((n) =>

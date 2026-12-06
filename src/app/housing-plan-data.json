@@ -277,6 +277,83 @@
           "x": 181,
           "y": 656
         }
+      ],
+      "editorRooms": [
+        {
+          "id": "living",
+          "name": "거실·침실",
+          "type": "studio",
+          "box": {
+            "x": 12,
+            "y": 277.5,
+            "w": 338,
+            "d": 286.5
+          }
+        },
+        {
+          "id": "kitchen",
+          "name": "주방",
+          "type": "kitchen",
+          "box": {
+            "x": 12,
+            "y": 160,
+            "w": 178.5,
+            "d": 117.5
+          }
+        },
+        {
+          "id": "entry",
+          "name": "현관",
+          "type": "studio",
+          "box": {
+            "x": 72,
+            "y": 0,
+            "w": 118.5,
+            "d": 160
+          }
+        },
+        {
+          "id": "bathroom",
+          "name": "욕실",
+          "type": "bathroom",
+          "box": {
+            "x": 190.5,
+            "y": 0,
+            "w": 159.5,
+            "d": 277.5
+          }
+        },
+        {
+          "id": "balcony",
+          "name": "발코니",
+          "type": "studio",
+          "box": {
+            "x": 12,
+            "y": 564.0,
+            "w": 338,
+            "d": 142
+          }
+        }
+      ],
+      "editorLinks": [
+        {
+          "rooms": ["living", "kitchen"],
+          "width": 0.9,
+          "offset": 0.31
+        },
+        {
+          "rooms": ["kitchen", "entry"],
+          "width": 0.8
+        },
+        {
+          "rooms": ["kitchen", "bathroom"],
+          "width": 0.65,
+          "offset": -0.1175
+        },
+        {
+          "rooms": ["living", "balcony"],
+          "width": 1.2
+        }
       ]
     },
     "noticeUrl": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?aisTpCd=10&ccrCnntSysDsCd=03&mi=1026&panId=2015122300020960&uppAisTpCd=06"
@@ -545,6 +622,83 @@
           "name": "발코니",
           "x": 201,
           "y": 866
+        }
+      ],
+      "editorRooms": [
+        {
+          "id": "living",
+          "name": "거실·침실",
+          "type": "studio",
+          "box": {
+            "x": 12,
+            "y": 327.5,
+            "w": 378,
+            "d": 446.5
+          }
+        },
+        {
+          "id": "kitchen",
+          "name": "주방",
+          "type": "kitchen",
+          "box": {
+            "x": 12,
+            "y": 156,
+            "w": 218.5,
+            "d": 171.5
+          }
+        },
+        {
+          "id": "entry",
+          "name": "현관",
+          "type": "studio",
+          "box": {
+            "x": 100,
+            "y": 0,
+            "w": 130.5,
+            "d": 156
+          }
+        },
+        {
+          "id": "bathroom",
+          "name": "욕실",
+          "type": "bathroom",
+          "box": {
+            "x": 230.5,
+            "y": 0,
+            "w": 159.5,
+            "d": 327.5
+          }
+        },
+        {
+          "id": "balcony",
+          "name": "발코니",
+          "type": "studio",
+          "box": {
+            "x": 12,
+            "y": 774.0,
+            "w": 378,
+            "d": 142
+          }
+        }
+      ],
+      "editorLinks": [
+        {
+          "rooms": ["living", "kitchen"],
+          "width": 0.9,
+          "offset": 0.31
+        },
+        {
+          "rooms": ["kitchen", "entry"],
+          "width": 0.8
+        },
+        {
+          "rooms": ["kitchen", "bathroom"],
+          "width": 0.65,
+          "offset": -0.3125
+        },
+        {
+          "rooms": ["living", "balcony"],
+          "width": 1.2
         }
       ]
     },
