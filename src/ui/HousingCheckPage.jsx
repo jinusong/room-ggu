@@ -1,4 +1,5 @@
 import { HOUSING_PLANS, studioLink } from '../app/housing-plans.js';
+import { HOUSING_HOME } from '../app/navigation.js';
 import { HousingCheck } from './HousingCheck.jsx';
 import { HousingHeader } from './HousingHeader.jsx';
 import '../styles/housing.css';
@@ -19,7 +20,7 @@ export function HousingCheckPage() {
       <main class="hp-check-page">
         <a
           class={`hp-check-link${plan ? ' is-plan-return' : ''}`}
-          href={plan ? studioLink(plan) : location.pathname}
+          href={plan ? studioLink(plan) : HOUSING_HOME}
         >
           {plan ? '← 가구 배치로 돌아가기' : '← 공고 목록으로 돌아가기'}
         </a>

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { studioLink } from '../app/housing-plans.js';
+import { ROOM_HOME, HOUSING_HOME } from '../app/navigation.js';
 import { HOUSING_FEATURES } from '../app/housing-features.js';
 import { Icon } from './icons.js';
 import { DialogPanel } from '../design/task-components.jsx';
@@ -13,16 +14,21 @@ export function HousingHeader({ type, plan, current }) {
         class={current ? 'hg-header' : 'hp-top'}
         id={current ? 'housing-guide-top' : undefined}
       >
-        <div class={current ? 'hg-brand' : 'hp-brand'}>
+        <a
+          class={current ? 'hg-brand' : 'hp-brand'}
+          href={ROOM_HOME}
+          aria-label="룸꾸 · 방 꾸미기로 돌아가기"
+          style={{ color: 'inherit', textDecoration: 'none', minHeight: 44 }}
+        >
           <img src="./room-ggu-icon.png" alt="" width="35" height="35" />
           <b>룸꾸</b>
           {!current && <span>입주 전 가구 배치</span>}
-        </div>
+        </a>
         <nav class={current ? 'hg-nav' : 'hp-top-nav'} aria-label="이동">
           {current && (
             <>
               <a
-                href={current === 'notices' ? '#notice-search' : location.pathname}
+                href={current === 'notices' ? '#notice-search' : HOUSING_HOME}
                 aria-current={current === 'notices' ? 'page' : undefined}
               >
                 공고 찾기
@@ -36,7 +42,7 @@ export function HousingHeader({ type, plan, current }) {
             </>
           )}
           {type && (
-            <a href={location.pathname} class="hp-catalog-back">
+            <a href={HOUSING_HOME} class="hp-catalog-back">
               공고 목록
             </a>
           )}

@@ -68,7 +68,7 @@ test('학생 준비 기록은 공고 목록과 새 진단에서 열고 답변 �
   await notes.getByRole('button', { name: '가구 치수 저장', exact: true }).click();
   await expect(notes.getByRole('status')).toContainText('저장했어요');
 
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await expect(resumeButton(page)).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.housing-saved-content')).toBeHidden();
   await resumeButton(page).focus();

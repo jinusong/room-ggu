@@ -175,7 +175,10 @@ test('미충족 근거에서 답변으로 돌아가고 공고·지원 도면은 
   await expect(tool.locator('[name=income]')).toBeFocused();
   await tool.getByRole('button', { name: '기본 결과 보기' }).click();
   const next = tool.getByRole('region', { name: '공고와 가구 배치로 이어가기' });
-  await expect(next.getByRole('link', { name: '공고 찾아보기' })).toHaveAttribute('href', '/');
+  await expect(next.getByRole('link', { name: '공고 찾아보기' })).toHaveAttribute(
+    'href',
+    '?view=housing',
+  );
   await next.getByText('지원 도면에서 가구 배치 체험하기', { exact: true }).click();
   await expect(next.getByText(/접수 종료된 공고의 지원 도면/)).toBeVisible();
   await next.getByRole('link', { name: '16A · 16.98㎡ 가구 놓기' }).click();

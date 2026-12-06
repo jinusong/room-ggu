@@ -72,7 +72,7 @@ test('남은 항목을 키보드로 모두 체크하고 원래 목록에서 되�
 
 test('작은 화면에서 비교표의 도면으로 가고 상세 시트를 키보드로 닫는다', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/');
+  await page.goto('/?view=housing');
   await page.getByRole('button', { name: '도면 있는 공고' }).click();
   await page.locator('.rg-disclosure summary').click();
   const table = page.getByRole('table', { name: '주택형별 도면 비교' });
