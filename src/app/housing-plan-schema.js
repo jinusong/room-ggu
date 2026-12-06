@@ -197,6 +197,50 @@ export function validateHousingPlan(plan) {
       s.labels.every((v) => finite(v.x) && finite(v.y) && typeof v.name === 'string'),
     '공간 이름을 확인해 주세요.',
   );
+  if (s.editorRooms !== undefined) {
+    assert(
+      Array.isArray(s.editorRooms) && s.editorRooms.length >= 1 && s.editorRooms.length <= 12,
+      '편집용 공간 목록을 확인해 주세요.',
+    );
+    const ids = new Set(s.editorRooms.map((r) => r.id));
+    assert(
+      ids.size === s.editorRooms.length &&
+        s.editorRooms.every(
+          (r) =>
+            typeof r.id === 'string' &&
+            typeof r.name === 'string' &&
+            ['studio', 'kitchen', 'bathroom', 'living', 'bedroom'].includes(r.type) &&
+            box(r.box) &&
+            r.box.w >= 100 &&
+            r.box.d >= 100 &&
+            placementInside(r.box, s.outline),
+        ),
+      '편집용 공간 좌표·종류를 확인해 주세요.',
+    );
+    assert(
+      ids.has('living') &&
+        ids.has('bathroom') &&
+        ids.has('balcony') &&
+        s.editorRooms[0].id === 'living' &&
+        ['x', 'y', 'w', 'd'].every((k) => s.editorRooms[0].box[k] === s.placement[k]),
+      '주 배치 공간의 치수를 보존해 주세요.',
+    );
+    assert(
+      Array.isArray(s.editorLinks) &&
+        s.editorLinks.every(
+          (d) =>
+            Array.isArray(d.rooms) &&
+            d.rooms.length === 2 &&
+            d.rooms[0] !== d.rooms[1] &&
+            d.rooms.every((id) => ids.has(id)) &&
+            finite(d.width) &&
+            d.width >= 0.6 &&
+            d.width <= 1.2 &&
+            (d.offset === undefined || finite(d.offset)),
+        ),
+      '편집용 연결 문을 확인해 주세요.',
+    );
+  }
   return plan;
 }
 
@@ -238,6 +282,14 @@ export function mirrorHousingStructure(structure, width) {
   s.placement = flipBox(s.placement);
   for (const key of ['floors', 'fixed', 'clearances'])
     s[key] = s[key].map((v) => ({ ...v, box: flipBox(v.box) }));
+  if (s.editorRooms) {
+    s.editorLinks = s.editorLinks.map((d) => {
+      const [a, b] = d.rooms.map((id) => s.editorRooms.find((r) => r.id === id).box);
+      const horizontal = Math.abs(a.y + a.d - b.y) < 0.01 || Math.abs(b.y + b.d - a.y) < 0.01;
+      return horizontal && d.offset !== undefined ? { ...d, offset: -d.offset } : d;
+    });
+    s.editorRooms = s.editorRooms.map((r) => ({ ...r, box: flipBox(r.box) }));
+  }
   s.walls = s.walls.map((w) => w.map(flip));
   s.doors = s.doors.map((v) => ({
     ...v,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { TYPES } from '../catalog.js';
 import { COLORS } from '../data.js';
 import {
@@ -92,7 +92,27 @@ function ItemControls({ item, items, plan, onChange, onDelete }) {
 }
 
 const compactQuery = '(max-width: 740px)';
-export function HousingStudio({ initialPlan, plans }) {
+export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
+  const transferSeq = useRef(0);
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState('');
+  useEffect(() => {
+    if (!opening) return;
+    const timer = setTimeout(
+      () =>
+        setOpenError(
+          '준비가 늦어지고 있어요. 취소한 뒤 인터넷 연결을 확인하고 다시 시도해 주세요.',
+        ),
+      15000,
+    );
+    return () => clearTimeout(timer);
+  }, [opening]);
+  useEffect(
+    () => () => {
+      transferSeq.current++;
+    },
+    [],
+  );
   const [plan, setPlan] = useState(() => initialPlan || initialType(plans));
   const [records, setRecords] = useState(() =>
     Object.fromEntries(HOUSING_PLANS.map((p) => [p.id, readPlan(p)])),
@@ -219,6 +239,26 @@ export function HousingStudio({ initialPlan, plans }) {
     announce('');
     setPopup(null);
   }
+  function closeTransfer() {
+    transferSeq.current++;
+    setOpening(false);
+    setPopup(null);
+  }
+  async function transfer() {
+    const seq = ++transferSeq.current;
+    setOpening(true);
+    setOpenError('');
+    try {
+      await onOpenEditor(plan, structuredClone(items), () => seq === transferSeq.current);
+    } catch (e) {
+      if (seq === transferSeq.current)
+        setOpenError(
+          '룸꾸를 준비하지 못했어요. 기존 배치는 유지했어요. 인터넷 연결을 확인하고 새로고침해 주세요.',
+        );
+    } finally {
+      if (seq === transferSeq.current) setOpening(false);
+    }
+  }
   const library = (
     <HousingLibrary
       tab={tab}
@@ -273,10 +313,22 @@ export function HousingStudio({ initialPlan, plans }) {
                 <Icon name="layout-grid" size={18} />
                 <h2 id="hp-board-title">{plan.type} 평면도</h2>
               </div>
-              <button class="hp-info" onClick={(e) => openDialog('info', e.currentTarget)}>
-                <Icon name="circle-help" size={16} />
-                도면 정보
-              </button>
+              <div class="hp-board-links">
+                <Action
+                  variant="secondary"
+                  onClick={(e) => {
+                    setOpenError('');
+                    openDialog('transfer', e.currentTarget);
+                  }}
+                >
+                  <Icon name="box" size={16} />
+                  룸꾸로 불러오기 · 3D
+                </Action>
+                <button class="hp-info" onClick={(e) => openDialog('info', e.currentTarget)}>
+                  <Icon name="circle-help" size={16} />
+                  도면 정보
+                </button>
+              </div>
             </div>
             <div class={zoomed ? 'hp-surface hp-zoom' : 'hp-surface'}>
               <HousingPlan
@@ -372,6 +424,48 @@ export function HousingStudio({ initialPlan, plans }) {
       {popup === 'library' && compact && (
         <DialogPanel title="가구 배치" sheet onClose={() => setPopup(null)}>
           {library}
+        </DialogPanel>
+      )}
+      {popup === 'transfer' && (
+        <DialogPanel title="룸꾸에서 3D로 꾸미기" onClose={closeTransfer}>
+          <div class="hp-transfer">
+            <p>
+              <strong>
+                {plan.complexName} {plan.type}
+              </strong>
+              의 공간 {plan.structure.editorRooms?.length || 0}개와 놓은 가구 {items.length}개를
+              옮겨요.
+            </p>
+            <p>
+              원본을 참고해 직사각형 공간으로 나눈 편집용 초안이에요. 놓은 가구의
+              크기·위치·회전·색은 유지해요.
+            </p>
+            <details>
+              <summary>원본과 달라지는 점</summary>
+              <ul>
+                <li>거실·주방·현관·욕실·발코니를 나누며, 벽 두께·여백·일부 설비는 생략해요.</li>
+                <li>주방·붙박이 가구와 욕실 설비는 편집 가능한 초안으로 놓아요.</li>
+                <li>
+                  천장 높이는 2.4m, 창 높이는 1.2m로 가정해요. 발코니를 포함해 면적 합계가 공고의
+                  전용면적과 달라요.
+                </li>
+              </ul>
+            </details>
+            <p>
+              현재 룸꾸 배치를 바꿔요. 불러온 뒤 <strong>실행 취소 한 번</strong>으로 이전 배치를
+              복구해요. 이 화면의 주택형별 저장본은 유지해요.
+            </p>
+            <p role="alert">{openError}</p>
+            <div class="hp-transfer-actions">
+              <Action variant="secondary" onClick={closeTransfer}>
+                취소
+              </Action>
+              <Action disabled={opening} onClick={transfer}>
+                {opening ? '룸꾸 준비 중…' : '불러와서 3D 보기'}
+              </Action>
+            </div>
+            <p class="hp-transfer-note">3D를 지원하지 않는 기기에서는 2D로 열어요.</p>
+          </div>
         </DialogPanel>
       )}
       {popup === 'info' && <PlanInfoDialog plan={plan} onClose={() => setPopup(null)} />}

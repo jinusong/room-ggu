@@ -49,6 +49,8 @@ Codex와 Claude Code는 이 파일과 `.agents/skills/room-ggu-pipeline/SKILL.md
 
 자유 편집기의 `house-templates` 도구는 `src/app/house-templates.js`의 16·21·26·29·36·44㎡급 가정 구조를 고른다. 실제 단지 도면·전용면적과 구분하고 벽 두께·발코니 생략을 안내한다. 선택만으로 배치를 바꾸지 않으며 `ops.buildHouseTemplate` 검증 후 `store.applyHouseTemplate`이 기존 상담·사진 작업을 취소하고 실행 취소 한 번으로 적용한다. 실제 공고와 공식 도면 등록 데이터에 섞지 않는다. 목록의 항목을 추가·제거하면 도구 선택지도 따른다.
 
+공식 도면의 **룸꾸로 불러오기 · 3D**는 `structure.editorRooms`·`editorLinks`를 `ops.buildHousingPlan`으로 검증·변환한다. 주 배치 구역 치수와 원래 가구를 보존하고 벽 두께·일부 설비·높이 가정을 알린다. `store.applyHousingPlan`은 기존 상태를 실행 취소 한 번으로 기록하고 집 전체 3D를 연다. 페이지를 새로고침해 저장소로 넘기지 않고, 준비된 편집기를 같은 페이지에서 열어 저장소 미지원·취소·늦은 응답을 처리한다. 불러오기 창의 차이·복구 안내와 기존 주택형별 저장 키를 유지한다. 자세한 범위는 `docs/housing-to-room.md`를 따른다.
+
 ## 개발과 검증
 
 - 공고·자가진단·도면·자유 편집기의 UI를 고칠 때는 [디자인 시스템](docs/design-system.md)과 `src/design/`의 실제 부품부터 확인한다. 공용 부품의 상태를 바꾸면 제품에 쓰이는 자리와 `?view=design-system` 예시를 함께 검증한다.

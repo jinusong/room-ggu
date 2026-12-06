@@ -1,3 +1,5 @@
+import { HOUSING_PLANS } from './housing-plans.js';
+import { restoreHousingItems } from './housing-layout.js';
 import { HOUSE_TEMPLATES, TEMPLATE_SOURCE } from './house-templates.js';
 import { normalizeAngle } from '../angles.js';
 import {
@@ -1334,5 +1336,113 @@ export function buildHouseTemplate(id) {
   );
   for (const link of connections(list, next.floorplan))
     if (!allowed.has([...link.ids].sort().join())) setDoor(next, ...link.ids, { closed: true });
+  return validateState(next);
+}
+
+// 공식 2D 도면을 자유 편집기의 직사각형 공간 모델로 옮긴다. 원본 주 배치 구역과 가구의 로컬 좌표는 보존한다.
+export function buildHousingPlan(id, items) {
+  const plan = HOUSING_PLANS.find((p) => p.id === id);
+  if (!plan?.structure.editorRooms) throw Error('이 도면은 아직 룸꾸로 불러올 수 없어요.');
+  const imported = restoreHousingItems(plan, JSON.stringify(items));
+  const source = `${plan.complexName} ${plan.type} 도면 참고 · 편집용 단순화`;
+  const next = freshState(),
+    specs = plan.structure.editorRooms;
+  next.floorplan = { positions: {} };
+  const list = specs.map((spec) => {
+    const b = spec.box,
+      roomId = newId();
+    next.floorplan.positions[roomId] = { x: (b.x + b.w / 2) / 100, z: (b.y + b.d / 2) / 100 };
+    return {
+      roomId,
+      name: `${plan.type} ${spec.name}`,
+      items: spec.id === 'living' ? structuredClone(imported) : [],
+      room: {
+        ...makeRoom(spec.type),
+        ...(plan.structure.floors.find((f) => f.id === spec.id)?.finish === 'tile'
+          ? { floorColor: '#dce1dc' }
+          : {}),
+        w: b.w / 100,
+        d: b.d / 100,
+        h: 2.4,
+        sources: { w: source, d: source, h: '도면 불러오기 · 높이 2.4m 가정' },
+      },
+    };
+  });
+  Object.assign(next, list[0], {
+    otherRooms: list.slice(1),
+    roomOrder: list.map((r) => r.roomId),
+    scope: 'house',
+    view: '2d',
+  });
+  const byId = Object.fromEntries(specs.map((r, i) => [r.id, list[i].roomId]));
+  const links = plan.structure.editorLinks;
+  const allowed = new Set(
+    links.map((d) =>
+      d.rooms
+        .map((id) => byId[id])
+        .sort()
+        .join(),
+    ),
+  );
+  for (const link of connections(list, next.floorplan))
+    if (!allowed.has([...link.ids].sort().join())) setDoor(next, ...link.ids, { closed: true });
+  for (const { rooms, offset, ...config } of links) {
+    const [a, b] = rooms.map((key) => list.find((r) => r.roomId === byId[key]));
+    const wall = sharedWall(
+      a,
+      next.floorplan.positions[a.roomId],
+      b,
+      next.floorplan.positions[b.roomId],
+    );
+    setDoor(next, a.roomId, b.roomId, {
+      ...config,
+      ...(offset !== undefined
+        ? { center: (wall.start + wall.end) / 2 + offset, exact: true }
+        : {}),
+    });
+  }
+  // 주방 설비가 두 공간에 걸치면 같은 원본 박스를 경계에서 나눠 놓는다.
+  specs.forEach((spec, i) => {
+    const b = spec.box,
+      r = list[i];
+    for (const fixed of plan.structure.fixed.filter((v) => v.collision)) {
+      if (r.items.length >= MAX_ITEMS) break;
+      const f = fixed.box,
+        x = Math.max(b.x, f.x),
+        y = Math.max(b.y, f.y);
+      const w = Math.min(b.x + b.w, f.x + f.w) - x,
+        d = Math.min(b.y + b.d, f.y + f.d) - y;
+      if (w < 1 || d < 1) continue;
+      const item = makeItem(
+        fixed.id === 'kitchen'
+          ? spec.id === 'kitchen'
+            ? 'kitchen_counter'
+            : 'cabinet'
+          : 'wardrobe',
+      );
+      Object.assign(item, {
+        name: `${fixed.name} · 편집 초안`,
+        dims: [w, fixed.id === 'kitchen' ? 85 : 200, d],
+        sources: [source, '설비 높이 가정', source],
+        x: (x + w / 2 - b.x - b.w / 2) / 100,
+        z: (y + d / 2 - b.y - b.d / 2) / 100,
+      });
+      r.items.push(item);
+    }
+  });
+  fillBathroom(next, byId.bathroom);
+  const balcony = list[specs.findIndex((r) => r.id === 'balcony')];
+  const window = plan.structure.windows.find((w) => w.id === 'balcony-outer');
+  if (balcony && window)
+    balcony.room.windows = [
+      {
+        id: newId(),
+        wall: 'front',
+        width: window.w / 100,
+        offset: (window.x - specs.find((r) => r.id === 'balcony').box.x) / 100,
+        height: 1.2,
+        sill: 0.9,
+      },
+    ];
   return validateState(next);
 }
