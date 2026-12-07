@@ -15,5 +15,4 @@ export function josa(word, pair) {
   return `${word}${hasBatchim(word) ? a : b}`;
 }
 export const area = (w, d) => `${(w * d).toFixed(1)}m²`;
-export const pyeongText = (w, d) => `${((w * d) / 3.3058).toFixed(1)}평`;
 export const dimsText = (dims) => `${dims[0]} × ${dims[2]} × ${dims[1]}`;

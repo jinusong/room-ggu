@@ -28,8 +28,10 @@ const avatar = (page) => page.evaluate(() => window.__roomggu.store.avatarHere()
 
 test('방 위의 사람 버튼으로 아바타를 세우고 키 출처를 구별한다', async ({ page }) => {
   await open(page);
-  await expect(page.locator('[data-starter=avatar]')).toBeVisible();
-  await expect(page.locator('[data-starter=floorplan]')).toBeVisible();
+  await page.getByRole('button', { name: '도구 열기', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: '내 키로 비교', exact: true })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: '집 전체 보기', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
   const before = await stored(page);
   await page.locator('#avatar-toggle').click();
   await expect(page.locator('#avatar-toggle')).toHaveAttribute('aria-pressed', 'true');

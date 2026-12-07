@@ -872,19 +872,6 @@ export class RoomScene {
       return { id: w.id, points, visible: points.every((p) => p.visible) };
     });
   }
-  doorAnchors() {
-    if (this.state.scope === 'house') return [];
-    return roomOpenings(spaces(this.state), this.state.floorplan, this.state.roomId).map((o) => ({
-      roomId: o.roomId,
-      ...this.project(
-        new T.Vector3(
-          o.x + (o.wall === 'right' ? -0.35 : o.wall === 'left' ? 0.35 : 0),
-          o.wall === 'back' || o.wall === 'left' ? 1.0 : 0.05,
-          o.z + (o.wall === 'front' ? -0.35 : o.wall === 'back' ? 0.35 : 0),
-        ),
-      ),
-    }));
-  }
   avatarAnchor() {
     return this.avatarAt ? this.project(this.avatarAt) : null;
   }

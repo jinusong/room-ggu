@@ -1,4 +1,4 @@
-import { PlanScene, drawAvatar, drawDoor, drawWindow, doorHit, itemPaintOrder } from './plan.js';
+import { PlanCanvas, drawAvatar, drawDoor, drawWindow, doorHit, itemPaintOrder } from './plan.js';
 import { spaces } from './data.js';
 import { floorplanWarnings, normalizeFloorplan, roomBounds } from './floorplan.js';
 import { PAPER } from './tape.js';
@@ -6,17 +6,10 @@ import { houseLayout } from './house-geometry.js';
 import { avatarLayout, avatarSpace, avatarRect, avatarReach } from './avatar.js';
 
 const INK = '#2a2824';
-export class HouseScene extends PlanScene {
+export class HouseScene extends PlanCanvas {
   constructor(host, state, cb) {
-    super(host, state, cb);
+    super(host, state);
     this.canvas.setAttribute('aria-label', '집 전체 평면도. 방, 가구와 문을 끌어 옮길 수 있어요.');
-    for (const [event, fn] of [
-      ['pointerdown', this.down],
-      ['pointermove', this.move],
-      ['pointerup', this.up],
-      ['pointercancel', this.up],
-    ])
-      this.canvas.removeEventListener(event, fn);
     this.spaceAt = (p) =>
       [...spaces(state)].reverse().find((r) => {
         const b = roomBounds(r, state.floorplan.positions[r.roomId]);
@@ -152,15 +145,16 @@ export class HouseScene extends PlanScene {
         r = this.spaceAt(p);
       if (r && !this.doorAt(p, e) && !itemAt(p, r)) cb.editSpace(r.roomId);
     };
-    for (const [event, fn] of [
+    this.pointerHandlers = [
       ['pointerdown', this.down],
       ['pointermove', this.move],
       ['pointerup', this.up],
       ['pointercancel', this.up],
       ['lostpointercapture', this.up],
       ['dblclick', this.double],
-    ])
-      this.canvas.addEventListener(event, fn);
+    ];
+    for (const [event, fn] of this.pointerHandlers) this.canvas.addEventListener(event, fn);
+    this.draw();
   }
   cancelDrag() {
     if (!this.drag) return false;
@@ -174,10 +168,12 @@ export class HouseScene extends PlanScene {
       H = this.host.clientHeight;
     if (!W || !H) return;
     const ratio = Math.min(globalThis.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(W * ratio);
-    this.canvas.height = Math.round(H * ratio);
-    this.canvas.style.width = `${W}px`;
-    this.canvas.style.height = `${H}px`;
+    const width = Math.round(W * ratio),
+      height = Math.round(H * ratio);
+    if (this.canvas.width !== width) this.canvas.width = width;
+    if (this.canvas.height !== height) this.canvas.height = height;
+    if (this.canvas.style.width !== `${W}px`) this.canvas.style.width = `${W}px`;
+    if (this.canvas.style.height !== `${H}px`) this.canvas.style.height = `${H}px`;
     const c = this.ctx,
       list = spaces(this.state),
       plan = normalizeFloorplan(this.state.floorplan, list);
@@ -231,6 +227,7 @@ export class HouseScene extends PlanScene {
     const scale = this.scale,
       ox = this.ox,
       oy = this.oy;
+    c.save();
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.fillStyle = PAPER;
     c.fillRect(0, 0, W, H);
@@ -337,6 +334,7 @@ export class HouseScene extends PlanScene {
         c.fillText(`${g.w} × ${g.d}m`, x + (g.w * scale) / 2, y + (g.d * scale) / 2);
       c.restore();
     }
+    c.restore();
   }
   // 고른 공간의 네 벽 바깥. + 손잡이를 여기에 둔다.
   sideAnchors() {
@@ -451,7 +449,7 @@ export class HouseScene extends PlanScene {
     return super.windowPoint(e, wall, this.state.floorplan.positions[this.state.roomId]);
   }
   dispose() {
-    this.canvas.removeEventListener('dblclick', this.double);
-    super.dispose();
+    this.resize.disconnect();
+    for (const [event, fn] of this.pointerHandlers) this.canvas.removeEventListener(event, fn);
   }
 }

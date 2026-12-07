@@ -1171,28 +1171,3 @@ export function planTurn(text, ctx, request = splitRequest(text), ranked = null)
     ? unlistedReply({ unlisted: [lone], place: null })
     : plan;
 }
-
-// 첫 화면과 빈 대화에서 보여줄 시작점.
-export const STARTERS = [
-  { label: '방 크기부터', detail: '가로, 세로, 천장 높이', action: 'tool', arg: 'room-size' },
-  {
-    label: '가구 고르기',
-    detail: `${Object.keys(TYPES).length}종, ${Object.values(TYPES).reduce((n, t) => n + t.presets.length, 0)}가지 크기`,
-    action: 'tool',
-    arg: 'catalog',
-  },
-  { label: '사진으로 시작', detail: '가구 사진에서 종류부터 잡기', action: 'photo' },
-  { label: '벽과 바닥', detail: '마감 색 비교하기', action: 'tool', arg: 'finishes' },
-  { label: '내 키로 가늠하기', detail: '같은 축척의 아바타 세우기', action: 'tool', arg: 'avatar' },
-  { label: '집 전체로 잇기', detail: '방과 문을 한 평면도에서', action: 'tool', arg: 'floorplan' },
-];
-export const EXAMPLE_PROMPTS = [
-  '100평 집 전체를 재팬디로 꾸며줘',
-  '6평 원룸, 천장 2.4m',
-  '혼자 기대서 책을 읽고 싶어',
-  '벽은 세이지, 바닥은 월넛',
-  '내 키 175cm',
-];
-export const ROOM_TYPE_NAMES = Object.fromEntries(
-  Object.entries(ROOM_TYPES).map(([k, v]) => [k, v.name]),
-);

@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, useId } from 'preact/hooks';
-import { footprint } from '../data.js';
 import { Icon } from './icons.js';
 import { isComposingKey, parseStepperValue } from '../ui-input.js';
 import { Measure } from '../design/components.jsx';
@@ -415,10 +414,6 @@ export function useOutside(ref, onClose, active) {
       document.removeEventListener('keydown', k, true);
     };
   }, [active]);
-}
-
-export function footprintOf(item) {
-  return footprint(item);
 }
 
 export function useAutosize(value) {

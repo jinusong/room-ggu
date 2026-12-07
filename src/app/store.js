@@ -490,7 +490,7 @@ export function describeRestore(before, after) {
   if (changed.length) lines.push(`가구 ${names(changed)}의 상태가 바뀌었어요.`);
   if (JSON.stringify(before.floorplan.doors) !== JSON.stringify(after.floorplan.doors))
     lines.push('연결 문의 설정이 바뀌었어요.');
-  if (JSON.stringify(before.avatar) !== JSON.stringify(after.avatar))
+  if (Object.keys(after.avatar).some((key) => before.avatar[key] !== after.avatar[key]))
     lines.push('키 아바타의 상태가 바뀌었어요.');
   return lines.slice(0, 3).join(' ');
 }
@@ -641,6 +641,20 @@ export function setTarget(target) {
   app.target = target;
   if (target.type !== 'item') app.selected = null;
   emit();
+}
+export function selectRoomItem(id) {
+  if (app.view.three && !app.view.threeRoom) setThreeRoom(true);
+  select(id);
+}
+
+export function nudgeItem(id, { dx, dz }, largeStep = false) {
+  const item = app.state.items.find((a) => a.id === id);
+  if (!item || sceneBefore || windowGesture) return;
+  selectRoomItem(id);
+  const step = largeStep ? 0.25 : 0.05;
+  sceneCallbacks.start();
+  sceneCallbacks.move(id, item.x + dx * step, item.z + dz * step, false);
+  sceneCallbacks.commit();
 }
 export function setPreview(preview) {
   app.view.preview = preview;
@@ -1781,7 +1795,7 @@ const TOOL_TEXT = {
   finishes: '벽과 바닥을 골라 보세요. 바꾸기 전과 후를 나란히 보여드려요.',
   catalog: '놓고 싶은 가구를 골라 주세요. 고르면 크기 초안이 방 안에 먼저 나타나요.',
   spaces: '공간마다 크기와 가구를 따로 저장해요. 최대 12개까지 만들 수 있어요.',
-  items: '이 방에 놓인 가구예요. 누르면 도면에서 선택돼요.',
+  items: '옮길 가구의 이름을 골라 주세요.',
   files: '배치는 파일로 저장하거나 불러올 수 있어요. 사진과 대화는 파일에 넣지 않아요.',
   ai: '이 기기에서 실행하는 모델이에요. 준비하지 않아도 기본 상담과 배치는 그대로 쓸 수 있어요.',
   help: '이렇게 쓰면 돼요.',
@@ -1908,10 +1922,6 @@ export function pickAvatar() {
   app.selected = null;
   app.target = app.draft ? { type: 'draft' } : { type: 'room' };
   app.view.avatarBar = true;
-  emit();
-}
-export function closeAvatarBar() {
-  app.view.avatarBar = false;
   emit();
 }
 export function setRoomEditor(open) {
@@ -2425,14 +2435,6 @@ export function setItemName(target, name) {
     a.name = String(name).trim().slice(0, 100) || TYPES[a.type].name;
   });
 }
-export function setItemAngle(id, angle) {
-  snapshot();
-  const a = app.state.items.find((x) => x.id === id);
-  if (!a) return;
-  ops.updateItem(app.state, id, { ...a, angle });
-  commit();
-}
-
 // 도면 위 도구 막대에서 한 동작은 대화에 짧은 기록으로 남긴다.
 export function itemAction(action, id = app.selected) {
   const item = app.state.items.find((a) => a.id === id);
@@ -3418,19 +3420,19 @@ export const sceneCallbacks = {
     if (liveEdit) liveEdit.before = null;
     sceneBefore = structuredClone(movableState(app.state));
   },
-  move: (id, x, z) => {
+  move: (id, x, z, snap = app.state.snap) => {
     if (!sceneBefore) return;
-    const a = app.state.items.find((i) => i.id === id);
-    if (!a) return;
-    if (app.state.snap) {
+    const index = app.state.items.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    if (snap) {
       x = Math.round(x * 20) / 20;
       z = Math.round(z * 20) / 20;
     }
-    a.x = x;
-    a.z = z;
-    ops.updateItem(app.state, id, a);
+    const next = { ...app.state.items[index], x, z };
+    ops.updateItem(app.state, id, next);
     app.scenes.house?.draw();
-    app.scenes.three?.moveObject(id, a.x, a.z);
+    const placed = app.state.items[index];
+    app.scenes.three?.moveObject(id, placed.x, placed.z);
     app.rev++;
     for (const fn of subs) fn('move');
   },

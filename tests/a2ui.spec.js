@@ -60,10 +60,10 @@ for (const [scope, label] of [
   });
 }
 
-async function twoRooms(page, { sameItemId = false, oversizedDesk = false } = {}) {
+async function twoRooms(page, { sameItemId = false, oversizedDesk = false, deskX = 0 } = {}) {
   await start(page);
   const state = freshState();
-  const desk = { ...makeItem('desk'), name: '서재 책상' };
+  const desk = { ...makeItem('desk'), name: '서재 책상', x: deskX };
   if (oversizedDesk) desk.dims[0] = 500;
   state.name = '작업 서재';
   state.items = [desk];
@@ -94,6 +94,86 @@ async function twoRooms(page, { sameItemId = false, oversizedDesk = false } = {}
   await expect(picker).toHaveAttribute('data-value', state.roomId);
   return { state, desk, picker };
 }
+
+for (const width of [320, 1440]) {
+  test(`가구 목록에서 이름으로 골라 5cm·25cm 옮기고 복원한다 (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 900 });
+    const { state } = await twoRooms(page, { deskX: 0.03 });
+    if (width === 1440) {
+      await page.locator('[data-view="3d"]').click();
+      await expect(page.getByRole('button', { name: '3D로 볼 공간' })).toHaveAttribute(
+        'data-value',
+        'house',
+      );
+    } else {
+      const expand = page.getByRole('button', { name: '대화 넓히기' });
+      for (let step = 0; step < 2 && (await expand.count()); step++) await expand.press('Enter');
+    }
+    await page.getByRole('button', { name: '도구 열기', exact: true }).click();
+    await page.getByRole('menuitem', { name: '이 방의 가구', exact: true }).click();
+    const card = page.locator('[data-surface=items]');
+    const row = card.getByRole('button', { name: /^서재 책상 \d/ });
+    await row.press('Enter');
+    await expect(row).toHaveAttribute('aria-pressed', 'true');
+    const controls = card.getByRole('group', { name: '서재 책상 위치 조정' });
+    const position = controls.getByRole('status');
+    await expect(position).toHaveText('방 중심에서 오른쪽 3cm');
+    if (width === 1440)
+      await expect(page.getByRole('button', { name: '3D로 볼 공간' })).toHaveAttribute(
+        'data-value',
+        state.roomId,
+      );
+    await row.press('ArrowRight');
+    await expect(position).toHaveText('방 중심에서 오른쪽 8cm');
+    await row.press('Shift+ArrowLeft');
+    await expect(position).toHaveText('방 중심에서 왼쪽 17cm');
+    await expect(row).toBeFocused();
+    const down = controls.getByRole('button', { name: '아래 5cm 이동' });
+    const bounds = await down.boundingBox();
+    expect(Math.min(bounds.width, bounds.height)).toBeGreaterThanOrEqual(44);
+    await down.click();
+    await expect(position).toHaveText('방 중심에서 왼쪽 17cm · 아래 5cm');
+    await down.press('Control+z');
+    await expect(position).toHaveText('방 중심에서 왼쪽 17cm');
+    await down.press('Control+Shift+z');
+    await expect(position).toHaveText('방 중심에서 왼쪽 17cm · 아래 5cm');
+    await page.reload();
+    await row.press('Enter');
+    await expect(position).toHaveText('방 중심에서 왼쪽 17cm · 아래 5cm');
+  });
+}
+
+test('예시 방의 가구 이동을 되돌리면 움직인 가구만 알린다', async ({ page }) => {
+  await start(page);
+  await page.locator('[data-starter=items]').click();
+  const row = page.locator('[data-move-item]').first();
+  await row.press('ArrowRight');
+  await row.press('Control+z');
+  const toast = page.locator('.toast');
+  await expect(toast).toContainText('침대');
+  await expect(toast).not.toContainText('아바타');
+});
+
+test('같은 크기로 다시 그릴 때 평면도 픽셀과 캔버스 크기를 유지한다', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => document.fonts.ready);
+  const result = await page.evaluate(() => {
+    const scene = window.__roomggu.app.scenes.house;
+    scene.draw();
+    const before = scene.png();
+    const observer = new MutationObserver(() => {});
+    observer.observe(scene.canvas, { attributes: true, attributeFilter: ['width', 'height'] });
+    for (let i = 0; i < 10; i++) scene.draw();
+    const mutations = observer.takeRecords().length;
+    observer.disconnect();
+    return { mutations, same: scene.png() === before, width: scene.canvas.width };
+  });
+  expect(result).toMatchObject({ mutations: 0, same: true });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect
+    .poll(() => page.locator('#viewport-house canvas').evaluate((canvas) => canvas.width))
+    .toBeLessThan(result.width);
+});
 
 test('이 방의 가구 목록은 다른 방에서 예전 방 이름과 이동을 보여 준다', async ({ page }) => {
   const { state, picker } = await twoRooms(page);

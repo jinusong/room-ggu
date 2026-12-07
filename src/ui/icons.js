@@ -256,4 +256,3 @@ export function Icon({ name, size = 18, className = '' }) {
     children.map(([tag, a], i) => h(tag, { key: i, ...a })),
   );
 }
-export const hasIcon = (name) => Object.hasOwn(MAP, name);

@@ -22,7 +22,6 @@ export function studioLink(value) {
   if (plan.variant !== 'default') params.set('variant', plan.variant);
   return '?' + params;
 }
-export const CHECKED = '2026.11.30';
 
 export const HOUSING_PLANS = housingPlanCatalog(planData);
 

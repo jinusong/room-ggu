@@ -25,7 +25,8 @@ test('첫 화면은 대화가 중심이고, 방 설명으로 크기 도구가 �
   // 상담은 룸꾸의 인사 말풍선으로 시작하고, 누가 답하는지는 대화 머리에 있다.
   const thread = page.getByRole('log', { name: '상담 대화' });
   await expect(thread.locator('#greeting')).toContainText('안녕하세요, 방 꾸미기를 돕는 룸꾸예요');
-  await expect(thread.locator('[data-starter]')).toHaveCount(6);
+  await expect(thread.locator('[data-starter]')).toHaveCount(4);
+  await expect(thread.locator('.prompt-examples button')).toHaveCount(2);
   await expect(page.locator('.sheet-head')).toContainText('방 꾸미기 상담');
   await expect(page.locator('.sheet-head .status-line')).toContainText(
     '모델 꺼 둠, 규칙으로 답해요',

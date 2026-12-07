@@ -5,7 +5,8 @@ async function open(page, editor = false) {
     await page.goto('/?editor=free&model=off');
     await page.waitForFunction(() => window.__roomggu?.ready());
     await page.evaluate(() => window.__roomggu.store.setSheet('full'));
-    await page.getByRole('button', { name: '행복주택 자가진단 열기' }).click();
+    await page.getByRole('button', { name: '도구 열기', exact: true }).click();
+    await page.getByRole('menuitem', { name: '행복주택 자가진단', exact: true }).click();
     return page.locator('[data-surface="housing"]').last();
   }
   await page.goto('/?tool=housing');

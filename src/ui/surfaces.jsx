@@ -7,10 +7,11 @@ import {
   modelCaution,
 } from '../app/model-capabilities.js';
 import { uses, activityTypes } from '../app/purpose.js';
+import { ITEM_DIRECTIONS } from '../ui-input.js';
 import { catalogMatches } from '../estimator.js';
 import { WINDOW_WALLS, MAX_WINDOWS } from '../windows.js';
 // 대화 안에 나타나는 생성형 UI 컴포넌트. 모델은 이름만 고르고, 값과 동작은 모두 앱 상태에 연결된다.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   TYPES,
   ROOM_TYPES,
@@ -1280,6 +1281,15 @@ function Spaces() {
   );
 }
 
+function itemPosition({ x, z }) {
+  const offset = (value, before, after) => {
+    const cm = Math.round(Math.abs(value) * 100);
+    return cm ? (value < 0 ? before : after) + ' ' + cm + 'cm' : '';
+  };
+  const parts = [offset(x, '왼쪽', '오른쪽'), offset(z, '위', '아래')].filter(Boolean);
+  return parts.length ? '방 중심에서 ' + parts.join(' · ') : '방 중심';
+}
+
 function Items() {
   const s = app.state,
     warn = layoutWarnings(s);
@@ -1293,7 +1303,12 @@ function Items() {
             <li key={a.id} class={a.id === app.selected ? 'is-active' : ''}>
               <div class="row is-static">
                 <span class="dot" style={{ background: a.color }} />
-                <button class="row-main as-button" onClick={() => store.select(a.id)}>
+                <button
+                  class="row-main as-button"
+                  data-move-item={a.id}
+                  aria-pressed={a.id === app.selected}
+                  onClick={() => store.selectRoomItem(a.id)}
+                >
                   <strong>{a.name}</strong>
                   <small class="mono">
                     {a.dims[0]} × {a.dims[2]} × {a.dims[1]}cm
@@ -1308,6 +1323,26 @@ function Items() {
                   <Icon name="trash-2" size={16} />
                 </button>
               </div>
+              {a.id === app.selected && (
+                <div class="item-position" role="group" aria-label={a.name + ' 위치 조정'}>
+                  <p role="status">{itemPosition(a)}</p>
+                  <div class="item-nudges">
+                    {Object.entries(ITEM_DIRECTIONS).map(([key, dir]) => (
+                      <button
+                        key={key}
+                        class="btn small"
+                        aria-label={dir.label + ' 5cm 이동'}
+                        onClick={() => store.nudgeItem(a.id, dir)}
+                      >
+                        {dir.arrow}
+                      </button>
+                    ))}
+                  </div>
+                  <small>
+                    평면도 기준 5cm씩 이동해요. 가구 이름에서 Shift+방향키를 누르면 25cm씩 옮겨요.
+                  </small>
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -1942,8 +1977,4 @@ export function NativeTool({ spec, live, onOpen, summary, protocol }) {
       )}
     </section>
   );
-}
-
-export function useSurfacePreview() {
-  return useMemo(() => app.view.preview, [app.rev]);
 }
