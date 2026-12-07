@@ -16,8 +16,9 @@ lang: ko
 - **공식 도면 가져오기**　공고에서 과천 S12 16A 또는 26A를 고른 뒤 **룸꾸로 불러오기 · 3D**를 누르세요. 가구의 치수·위치·회전·색이 3D에도 이어집니다. 벽을 직사각형으로 단순화했고 천장은 2.4m로 가정했습니다. 이전 배치로 돌아가려면 한 번 되돌리세요.
 - **작업실 개편**　1440px 화면에서 편집할 도면의 폭이 720px에서 1008px로 넓어졌습니다. 오른쪽 작업대에는 방 치수와 놓아 둔 가구가 보입니다. 휴대폰에선 도면 아래에 작업대를, 화면 위에 2D·3D 전환을 뒀습니다.
 - **가구 미세 조정**　도면에서 집기 힘든 가구는 작업대에서 이름으로 고르세요. 방향키 한 번에 5cm, Shift와 함께 누르면 25cm씩 움직입니다. 공고에서 3D로 들어가 방을 고를 때도 키보드를 쓸 수 있습니다.
+- **비교 결과 공유**　16A·26A에서 침대와 책상을 비교한 뒤 **결과 링크 복사**를 누르세요. 받은 사람은 두 도면을 열어 보고 치수를 바꿔 다시 비교할 수 있습니다. [가구를 놓은 예시 열기](https://jinusong.github.io/room-ggu/?tool=furniture-fit#bed=150x200&desk=140x80)
 
-[공고 도면 고르기](https://jinusong.github.io/room-ggu/?view=housing&scope=plans)
+[작업대에서 가구 고르기](https://jinusong.github.io/room-ggu/) · [26A 도면 열기](https://jinusong.github.io/room-ggu/?notice=2015122300020960&type=26A)
 
 ## 12.06 · 집 크기 여섯 가지, 도면으로 고르기
 
@@ -57,7 +58,7 @@ lang: ko
 
 ![노란 줄자는 직접 입력한 치수, 점선은 초안](screenshots/weekly-1207/measure.webp)
 
-[내 가구로 비교하기](https://jinusong.github.io/room-ggu/?tool=furniture-fit) · [간편 자가진단](https://jinusong.github.io/room-ggu/?tool=housing) · [디자인 가이드](https://jinusong.github.io/room-ggu/?view=design-system)
+[그림 속 침대와 책상으로 비교하기](https://jinusong.github.io/room-ggu/?tool=furniture-fit#bed=150x200&desk=140x80) · [내 가구로 비교하기](https://jinusong.github.io/room-ggu/?tool=furniture-fit) · [간편 자가진단](https://jinusong.github.io/room-ggu/?tool=housing) · [디자인 가이드](https://jinusong.github.io/room-ggu/?view=design-system)
 
 ## 12.01 · 공고에서 주택형을 눌러 배치하기
 
@@ -70,7 +71,7 @@ lang: ko
 - **LH 공고 목록**　공고 이름이나 지역을 검색하면 접수 상태와 LH 원문을 함께 봅니다. 목록은 매일 자동으로 갱신하도록 바꿨습니다. 공급표와 대조한 과천 S12에는 16A(16.98㎡)와 26A(26.89㎡) 도면을 연결했습니다.
 - **좁은 화면에서 배치하기**　휴대폰에서는 아래쪽 **가구 추가**에서 치수를 입력합니다. 가구를 놓고 **거실 확대**를 누르면 주변 설비나 출입구까지 남은 추정 거리를 살펴볼 수 있습니다.
 
-[행복주택 모집공고 보기](https://jinusong.github.io/room-ggu/?view=housing)
+[16A 도면에서 배치하기](https://jinusong.github.io/room-ggu/?notice=2015122300020960&type=16A) · [행복주택 모집공고 보기](https://jinusong.github.io/room-ggu/?view=housing)
 
 ## 11.30 · 3D에서 침대 끌어 옮기기
 

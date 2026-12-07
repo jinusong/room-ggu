@@ -2,11 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { S12_DEFAULT_PLANS as plans } from './housing-plans.js';
 import { placementIssue } from './housing-layout.js';
-import { readFitInputs, trialFurnitureFit } from './housing-fit.js';
+import { fitLink, readFitInputs, readFitLink, trialFurnitureFit } from './housing-fit.js';
 
 const bed = (width, depth) => ({ type: 'bed', width, depth });
 const desk = (width, depth) => ({ type: 'desk', width, depth });
 const [small, large] = plans;
+
+test('공유 주소는 가구 종류와 검증한 치수만 복원한다', () => {
+  for (const notes of [[desk(80.5, 40)], [bed(150, 200), desk(140, 80)]]) {
+    const url = new URL(fitLink(notes), 'https://room.example/');
+    assert.deepEqual(readFitLink(url.hash), { notes });
+    assert.equal(url.search, '?tool=furniture-fit');
+  }
+  for (const hash of ['#desk=0x5', '#bed=1x', '#bed=1x2&bed=3x4', '#bed=5x5&desk=1x2x3'])
+    assert.ok(readFitLink(hash).error);
+  assert.equal(readFitLink('#unrelated'), null);
+});
 
 test('한 가구만 입력하거나 소수점 치수를 입력할 수 있다', () => {
   assert.deepEqual(

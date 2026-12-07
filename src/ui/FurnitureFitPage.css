@@ -145,6 +145,19 @@
 .fit-plans {
   margin-top: var(--rg-space-4);
 }
+.fit-share {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--rg-space-2);
+}
+.fit-share label {
+  flex-basis: 100%;
+}
+.fit-share input {
+  display: block;
+  width: 100%;
+}
 .fit-results h2 {
   scroll-margin-top: 16px;
 }
