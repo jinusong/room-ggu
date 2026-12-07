@@ -57,6 +57,8 @@ Codex와 Claude Code는 이 파일과 `.agents/skills/room-ggu-pipeline/SKILL.md
 
 ## 개발과 검증
 
+- README는 기존 레이아웃·이미지·버전 기록을 유지하고, 최신 변경을 `## v...` 항목으로 누적한다. 사용자 요청 없이 전체 구성을 바꾸거나 버전 기록을 별도 문서로 분리하지 않는다.
+
 - 공고·자가진단·도면·자유 편집기의 UI를 고칠 때는 [디자인 시스템](docs/design-system.md)과 `src/design/`의 실제 부품부터 확인한다. 공용 부품의 상태를 바꾸면 제품에 쓰이는 자리와 `?view=design-system` 예시를 함께 검증한다.
 
 - 구현, 디자인, 기획 작업에는 공용 `room-ggu-pipeline` 스킬을 따른다. 이 스킬이 `answer-me-with-html`(기획 페이지), `open-design`(상태, 접근성, 모션 규칙), `unslop`(UI 점검), `humanize-korean`(한글 문구), `humanizer`(영문)을 순서대로 잇는다. 디자인 기준은 `docs/design-direction.md`다.
