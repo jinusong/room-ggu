@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { HOUSING_PLANS, NOTICE_LIST, studioLink } from '../app/housing-plans.js';
+import { HOUSING_DRAWINGS, ROOM_EDITOR } from '../app/navigation.js';
 import { HousingStudio } from './HousingStudio.jsx';
 import { HousingHeader } from './HousingHeader.jsx';
 import { HousingSavedPreparation } from './HousingSavedPreparation.jsx';
@@ -180,13 +181,13 @@ export function HousingNotices({ requested, initialPlansOnly, onOpenEditor }) {
                 <br />
                 입주 준비
               </h1>
-              <p>대학생·청년 기본 자격을 미리 확인해요.</p>
+              <p>공고를 찾고, 내 가구가 들어갈지 도면에 놓아 보세요.</p>
               <div class="hn-hero-actions">
-                <Action variant="primary" href="?tool=housing">
-                  자가진단 시작 <Icon name="arrow-right" size={17} />
+                <Action variant="primary" href={HOUSING_DRAWINGS}>
+                  공고 도면 보기 <Icon name="arrow-right" size={17} />
                 </Action>
-                <Action variant="quiet" href="#notice-search">
-                  공고 찾기 <Icon name="chevron-down" size={15} />
+                <Action variant="quiet" href={ROOM_EDITOR}>
+                  내 방 꾸미기
                 </Action>
               </div>
             </div>

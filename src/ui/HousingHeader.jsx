@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { studioLink } from '../app/housing-plans.js';
-import { ROOM_HOME, HOUSING_HOME } from '../app/navigation.js';
+import { ROOM_EDITOR, HOUSING_HOME, PATCH_NOTES } from '../app/navigation.js';
 import { HOUSING_FEATURES } from '../app/housing-features.js';
 import { Icon } from './icons.js';
 import { DialogPanel } from '../design/task-components.jsx';
@@ -16,8 +16,8 @@ export function HousingHeader({ type, plan, current }) {
       >
         <a
           class={current ? 'hg-brand' : 'hp-brand'}
-          href={ROOM_HOME}
-          aria-label="룸꾸 · 방 꾸미기로 돌아가기"
+          href="./"
+          aria-label="룸꾸 홈"
           style={{ color: 'inherit', textDecoration: 'none', minHeight: 44 }}
         >
           <img src="./room-ggu-icon.png" alt="" width="35" height="35" />
@@ -81,12 +81,17 @@ export function HousingHeader({ type, plan, current }) {
                 <Icon name="arrow-right" size={17} />
               </a>
             )}
-            <a href="?editor=free">
+            <a href={ROOM_EDITOR}>
               <Icon name="layout-grid" />
               <span>
                 <b>자유 편집기</b>
                 <small>내 방을 직접 그리고 3D로 꾸미기</small>
               </span>
+              <Icon name="arrow-right" size={17} />
+            </a>
+            <a href={PATCH_NOTES}>
+              <Icon name="library" />
+              <b>룸꾸 패치노트</b>
               <Icon name="arrow-right" size={17} />
             </a>
           </nav>

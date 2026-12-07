@@ -38,7 +38,10 @@ test('공고 도면 바로가기에서 연결된 도면이 없으면 전체 공�
 test('공고 검색과 도면 필터를 함께 쓰고 빈 결과에서 검색으로 돌아간다', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/?view=housing');
-  await page.locator('.hn-hero').getByRole('link', { name: '공고 찾기' }).click();
+  await page
+    .getByRole('navigation', { name: '이동' })
+    .getByRole('link', { name: '공고 찾기' })
+    .click();
   const search = page.getByRole('searchbox');
   await expect(search).toBeFocused();
   const drawings = page.getByRole('button', { name: '도면 있는 공고' });
@@ -52,7 +55,10 @@ test('공고 검색과 도면 필터를 함께 쓰고 빈 결과에서 검색으
   await expect(drawings).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '전체 공고', exact: true }).click();
   await expect(page.locator('.hn-list-link').first()).toBeVisible();
-  await page.locator('.hn-hero').getByRole('link', { name: '자가진단 시작' }).click();
+  await page
+    .getByRole('navigation', { name: '이동' })
+    .getByRole('link', { name: '자가진단' })
+    .click();
   await expect(page.getByRole('heading', { name: '행복주택 간편 자가진단' })).toBeVisible();
 });
 

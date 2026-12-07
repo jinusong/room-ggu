@@ -1,14 +1,19 @@
 import { test, expect } from '@playwright/test';
 
 for (const width of [1440, 1024, 900, 390, 320])
-  test(`첫 화면 ${width}px은 방 꾸미기이며 주거 도구를 다녀와도 배치를 보존한다`, async ({
-    page,
-  }) => {
+  test(`첫 화면 ${width}px에서 공고 도면과 저장한 방을 각각 연다`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : width < 400 ? 844 : 900 });
     await page.addInitScript(() => localStorage.setItem('room-ggu-model', 'off'));
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
+    await expect(page.getByRole('heading', { name: /행복주택.*입주 준비/ })).toBeInViewport();
+    const enter = page.getByRole('link', { name: '내 방 꾸미기', exact: true });
+    await expect(enter).toBeInViewport();
+    await expect(page.getByRole('link', { name: '공고 도면 보기' })).toBeInViewport();
+    await expect(page.locator('#chat-input')).toHaveCount(0);
+    await enter.click();
+    await expect(page).toHaveURL(/editor=free/);
     await page.waitForFunction(() => window.__roomggu?.ready());
     await expect(page).toHaveTitle('룸꾸 — 내 방 꾸미기');
     await expect(page.locator('#chat-input')).toBeInViewport();
@@ -25,7 +30,9 @@ for (const width of [1440, 1024, 900, 390, 320])
     await expect(page).toHaveURL(/view=housing/);
     await expect(page.getByRole('heading', { name: '행복주택 모집공고', level: 1 })).toBeFocused();
     await expect(page.getByRole('link', { name: '26A 가구 배치 시작' })).toBeInViewport();
-    await page.getByRole('link', { name: '룸꾸 · 방 꾸미기로 돌아가기', exact: true }).click();
+    await page.getByRole('link', { name: '룸꾸 홈', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /행복주택.*입주 준비/ })).toBeInViewport();
+    await enter.click();
     await page.waitForFunction(() => window.__roomggu?.ready());
     await expect(page).toHaveTitle('룸꾸 — 내 방 꾸미기');
     expect(await page.evaluate(() => window.__roomggu.app.state.room.w)).toBe(5);
@@ -45,6 +52,7 @@ test('GPU가 없는 첫 방문도 입력과 방 꾸미기를 바로 사용할 �
     Object.defineProperty(navigator, 'gpu', { get: () => undefined, configurable: true }),
   );
   await page.goto('/');
+  await page.getByRole('link', { name: '내 방 꾸미기', exact: true }).click();
   await page.waitForFunction(() => window.__roomggu?.ready());
   await expect(page.locator('#chat-input')).toBeVisible();
   await page.locator('#chat-input').fill('거실 가로 4m 세로 3m');
