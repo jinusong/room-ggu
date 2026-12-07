@@ -288,9 +288,9 @@ test('거실 기본 가구는 지정한 방에 한 번만 놓고, 한 번에 되
 });
 
 for (const [unavailable, answer] of [
-  ['현관 추가해줘', '아니, 공부방 만들어주세요'],
-  ['현관으로 해주세요', '주방'],
-  ['현관으로 해주세요', '거실은 말고 부엌으로 해줘'],
+  ['팬트리 추가해줘', '아니, 공부방 만들어주세요'],
+  ['팬트리로 해주세요', '주방'],
+  ['팬트리로 해주세요', '거실은 말고 부엌으로 해줘'],
 ]) {
   test(`지원하지 않는 방 종류 뒤에 다시 골라도 처음 위치와 치수를 유지한다 (${answer})`, async ({
     page,
@@ -311,7 +311,7 @@ for (const [unavailable, answer] of [
     await chat.fill(unavailable);
     await chat.press('Enter');
     await expect(page.locator('.msg.assistant').last()).toContainText(
-      '현관은 아직 공간 종류에 없어요',
+      '팬트리는 아직 공간 종류에 없어요',
     );
     expect(await read()).toEqual(before);
     await page.reload();
@@ -358,7 +358,7 @@ test('방 종류를 고르기 전에 치수를 고쳐도 기준 방은 유지한
   await send('가로 3.2m로 해줘');
   await expect(page.locator('.msg.assistant').last()).toContainText('가로 3.2m로 적어 뒀어요');
   expect(await read()).toEqual(before);
-  await send('현관으로 해줘');
+  await send('팬트리로 해줘');
   await page.reload();
   await page.waitForFunction(() => window.__roomggu?.ready());
   await send('부엌으로 해줘');

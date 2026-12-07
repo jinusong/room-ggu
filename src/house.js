@@ -269,7 +269,7 @@ export class HouseScene extends PlanCanvas {
         c.strokeStyle = 'rgba(42,40,36,0.08)';
         c.lineWidth = 1;
         c.beginPath();
-        const step = r.room.type === 'bathroom' ? 0.3 : 0.5;
+        const step = ['bathroom', 'entry'].includes(r.room.type) ? 0.3 : 0.5;
         for (let n = step; n < r.room.w; n += step) {
           c.moveTo(x + n * scale, y);
           c.lineTo(x + n * scale, y + d);

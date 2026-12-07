@@ -23,7 +23,7 @@ for (const width of [1440, 1024, 900, 390, 320]) {
     await page.screenshot({ path: `/tmp/room-template-preview-${width}.png` });
     await tool.getByRole('button', { name: '44㎡급으로 현재 배치 바꾸기' }).click();
     await expect(tool.getByText(/적용했어요/)).toBeVisible();
-    expect((await read()).otherRooms).toHaveLength(4);
+    expect((await read()).otherRooms).toHaveLength(5);
     expect((await read()).items).toHaveLength(0);
     const applied = await read();
     await page.evaluate(() => window.__roomggu.store.undo({ quiet: true }));

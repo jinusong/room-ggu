@@ -29,6 +29,7 @@ const model = (v) =>
     ...v,
   });
 const NAMES = {
+  entry: ['현관', '출입구'],
   studio: ['원룸'],
   bathroom: ['화장실', '욕실'],
   living: ['거실'],
@@ -115,7 +116,7 @@ test('따로 유형이 없는 공간은 가까운 유형으로 만들고 말한 
 });
 
 test('아직 없는 공간 종류는 가구 목록이 아니라 공간 종류에 없다고 답한다', () => {
-  const kinds = ['현관', '베란다', '발코니', '다용도실', '팬트리', '복도', '창고', '테라스'];
+  const kinds = ['베란다', '발코니', '다용도실', '팬트리', '복도', '창고', '테라스'];
   for (const name of kinds)
     for (const form of ['%s 만들어줘', '%s 하나 추가해줘', '%s도 붙여줘']) {
       const t = form.replace('%s', name);

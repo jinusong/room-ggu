@@ -51,6 +51,7 @@ export function validateSurface(value, scope, fallback = 'dimensions') {
 // 앱이 렌더링할 수 있는 전체 컴포넌트 목록. `model` 값이 있는 컴포넌트만 모델이 고를 수 있다.
 // 나머지는 규칙 기반 상담이나 사용자의 직접 호출로만 열린다.
 export const SURFACE_KINDS = {
+  'entry-door': { scope: 'room', title: '현관문 설정', icon: 'door-open' },
   'house-templates': { scope: 'app', title: '집 크기 템플릿', icon: 'house' },
   housing: { scope: 'app', title: '행복주택 자가진단', icon: 'house' },
   design: { scope: 'app', title: '집 전체 초안', icon: 'house' },

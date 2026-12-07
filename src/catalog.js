@@ -498,6 +498,15 @@ export const FIXTURE_TYPES = ['toilet', 'basin', 'shower'];
 // 바닥에 까는 가구. 다른 가구와 겹쳐도 되고 도면에서 맨 아래에 그린다.
 export const FLAT_TYPES = new Set(['rug', 'play_mat', 'yoga_mat']);
 export const ROOM_TYPES = {
+  entry: {
+    name: '현관',
+    icon: 'door-open',
+    sizes: [
+      [1.2, 1.5, 2.4],
+      [1.5, 1.8, 2.4],
+      [1.8, 2.2, 2.4],
+    ],
+  },
   bathroom: {
     name: '화장실',
     icon: 'bath',
@@ -586,7 +595,8 @@ export const FLOOR_COLORS = [
   ['타일', '#dce1dc'],
 ];
 // 공간 유형의 기본 바닥. 화장실만 타일이고 나머지는 내추럴 오크다.
-export const defaultFloor = (type) => (type === 'bathroom' ? '#dce1dc' : FLOOR_COLORS[0][1]);
+export const defaultFloor = (type) =>
+  ['bathroom', 'entry'].includes(type) ? '#dce1dc' : FLOOR_COLORS[0][1];
 // 가구 색상 초안. 앞의 6개는 기존 배치 파일의 COLORS와 같은 값이다.
 export const FURNITURE_COLORS = [
   ['오크', '#b29a80'],

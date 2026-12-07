@@ -8,6 +8,7 @@ import { connections } from '../floorplan.js';
 const SOCIAL = new Set(['living', 'dining', 'kitchen']);
 export function roomRole(r) {
   if (SOCIAL.has(r.type)) return r.type;
+  if (r.type === 'entry') return 'entry';
   if (/다용도|세탁/.test(r.name)) return 'service';
   if (/현관|입구/.test(r.name)) return 'entry';
   if (/수납|드레스|옷방/.test(r.name)) return 'closet';

@@ -86,7 +86,11 @@ export function assertWindowDoors(room, doors) {
           (d.vertical ? d.z : d.x) + d.width / 2,
         )
       )
-        throw Error('창문과 연결 문이 겹쳐요. 창문이나 문 위치를 옮겨 주세요.');
+        throw Error(
+          d.exterior
+            ? '창문과 현관문이 겹쳐요. 창문이나 문 위치를 옮겨 주세요.'
+            : '창문과 연결 문이 겹쳐요. 창문이나 문 위치를 옮겨 주세요.',
+        );
 }
 
 // 사각 구멍(문·창) 바깥의 벽 조각. 모든 조각은 같은 좌표계와 높이를 쓴다.

@@ -1,7 +1,7 @@
 // 배치 연습용 가정 구조. 실제 단지 도면·전용면적 측정값이 아니다.
 // 항목을 제거/추가하면 선택 목록에도 그대로 반영된다. 좌표는 왼쪽 위 기준(m).
 const room = (name, type, x, z, w, d) => ({ name, type, x, z, w, d });
-export const HOUSE_TEMPLATES = [
+const templates = [
   {
     id: 'practice-16',
     area: 16,
@@ -97,4 +97,24 @@ export const HOUSE_TEMPLATES = [
     ],
   },
 ];
+// 주방의 오른쪽 일부를 현관으로 분리한다. 총 바닥 면적과 기존 공간 좌표를 보존한다.
+export const HOUSE_TEMPLATES = templates.map((t) => {
+  const index = t.rooms.findIndex((r) => r.name === '주방·현관');
+  const kitchen = t.rooms[index],
+    width = Math.min(1.2, kitchen.w - 1);
+  const rooms = t.rooms.map((r, i) =>
+    i === index ? { ...r, name: '주방', w: Number((r.w - width).toFixed(3)) } : r,
+  );
+  rooms.push(
+    room(
+      '현관',
+      'entry',
+      Number((kitchen.x + kitchen.w - width).toFixed(3)),
+      kitchen.z,
+      width,
+      kitchen.d,
+    ),
+  );
+  return { ...t, rooms, links: [...t.links, [index, rooms.length - 1]] };
+});
 export const TEMPLATE_SOURCE = '배치 연습용 템플릿 가정';

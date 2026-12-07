@@ -1,3 +1,4 @@
+import { EntranceDoor } from './EntranceDoor.jsx';
 import { HouseTemplates } from './HouseTemplates.jsx';
 import {
   MODEL_USAGE,
@@ -28,7 +29,7 @@ import { app } from '../app/store.js';
 import { findFreeSpot, fitStatus, clearance, pyeong, wallName, floorName } from '../app/ops.js';
 import { josa } from '../app/text.js';
 import { avatarLayout, poseAccepts, poseFor, POSES } from '../avatar.js';
-import { floorplanWarnings, connections, DOOR } from '../floorplan.js';
+import { floorplanWarnings, doorLinks as connections, DOOR } from '../floorplan.js';
 import { TEXT_MODELS, sizeText } from '../app/models.js';
 import { THEMES } from '../app/design.js';
 import { Icon } from './icons.js';
@@ -170,7 +171,8 @@ function DoorRow({ link }) {
       <div class="house-door-head">
         <strong>{title}</strong>
         <small class="mono">
-          맞닿은 벽 {cm(link.length)}cm{link.closed ? '' : `, ${from} 끝부터 잼`}
+          {link.exterior ? '외벽' : '맞닿은 벽'} {cm(link.length)}cm
+          {link.closed ? '' : `, ${from} 끝부터 잼`}
         </small>
       </div>
       {link.closed ? (
@@ -191,7 +193,15 @@ function DoorRow({ link }) {
             ariaLabel={`${title} 문 위치, 벽 ${from} 끝에서`}
             value={edge}
             unit="cm"
-            source={link.door.offset !== undefined ? '사용자 설정' : '자동 위치'}
+            source={
+              link.exterior
+                ? link.door.positionSet
+                  ? '사용자 설정'
+                  : '자동 위치'
+                : link.door.offset !== undefined
+                  ? '사용자 설정'
+                  : '자동 위치'
+            }
             step={5}
             min={5}
             max={furthest}
@@ -205,7 +215,15 @@ function DoorRow({ link }) {
             ariaLabel={`${title} 문 폭`}
             value={width}
             unit="cm"
-            source={link.door.width !== undefined ? '사용자 설정' : '가정값'}
+            source={
+              link.exterior
+                ? link.door.widthSet
+                  ? '사용자 설정'
+                  : '가정값'
+                : link.door.width !== undefined
+                  ? '사용자 설정'
+                  : '가정값'
+            }
             step={5}
             min={cm(DOOR.min)}
             max={widest}
@@ -1853,6 +1871,7 @@ function OtherSpace({ room, onMove }) {
 }
 
 const BODIES = {
+  'entry-door': EntranceDoor,
   'house-templates': HouseTemplates,
   housing: HousingCheck,
   design: Design,

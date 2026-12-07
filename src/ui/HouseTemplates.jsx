@@ -23,7 +23,7 @@ function PlanPreview({ template }) {
             y={r.z}
             width={r.w}
             height={r.d}
-            class={r.type === 'bathroom' ? 'ht-bath' : ''}
+            class={['bathroom', 'entry'].includes(r.type) ? 'ht-bath' : ''}
           />
           <text
             x={r.x + r.w / 2}
@@ -36,6 +36,18 @@ function PlanPreview({ template }) {
           </text>
         </g>
       ))}
+      {rs
+        .filter((r) => r.type === 'entry')
+        .map((r) => (
+          <line
+            key={`outside-${r.name}`}
+            class="ht-door"
+            x1={r.x + r.w / 2 - 0.4}
+            x2={r.x + r.w / 2 + 0.4}
+            y1={r.z + r.d}
+            y2={r.z + r.d}
+          />
+        ))}
       {template.links.map(([a, b]) => {
         const A = rs[a],
           B = rs[b];
@@ -105,7 +117,7 @@ export function HouseTemplates() {
         <>
           <div class="ht-preview">
             <PlanPreview template={t} />
-            <p>파란 점선은 폭 80cm의 연결 문 초안이에요.</p>
+            <p>파란 점선은 폭 80cm의 문 초안이에요. 현관 아래쪽 문은 집 밖으로 이어져요.</p>
           </div>
           <h4>
             {t.area}㎡급 · {t.label}

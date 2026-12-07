@@ -905,7 +905,7 @@ export function deleteSpacePlan(t, state) {
   );
 }
 
-// 현관, 베란다처럼 아직 없는 공간 종류를 만들어 달라고 하면 가구가 아니라 공간 종류에 없다고 답한다.
+// 베란다처럼 아직 없는 공간 종류를 만들어 달라고 하면 가구가 아니라 공간 종류에 없다고 답한다.
 export function unsupportedSpacePlan(name, spaceRequest) {
   const kinds = Object.values(ROOM_TYPES).map((r) => r.name);
   return {

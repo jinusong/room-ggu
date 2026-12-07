@@ -2,7 +2,7 @@ import { WindowControls } from './WindowControls.jsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { TYPES, ROOM_TYPES } from '../catalog.js';
 import { layoutWarnings, spaces } from '../data.js';
-import { connections, DOOR } from '../floorplan.js';
+import { doorLinks as connections, DOOR } from '../floorplan.js';
 import { avatarLayout, avatarSpace, poseAccepts, POSES } from '../avatar.js';
 import { RoomEditor } from './RoomEditor.jsx';
 import { HouseScene } from '../house.js';
@@ -452,14 +452,18 @@ function DoorBar() {
   if (!link?.opening) return null;
   const [a, b] = link.ids,
     cm = Math.round(link.width * 100),
-    set = link.door.width !== undefined,
+    set = link.exterior ? !!link.door.widthSet : link.door.width !== undefined,
     max = Math.min(DOOR.max * 100, Math.floor((link.length - 0.1) * 100 + 1e-6));
   return (
     <div
       class="stage-tag door-bar"
       data-door-bar
       role="group"
-      aria-label={`${josa(link.names[0], '과/와')} ${link.names[1]} 사이 문`}
+      aria-label={
+        link.exterior
+          ? `${link.names[0]} 외부 현관문`
+          : `${josa(link.names[0], '과/와')} ${link.names[1]} 사이 문`
+      }
     >
       <button
         class="bar-btn"
@@ -494,6 +498,17 @@ function DoorBar() {
       >
         <Icon name="flip" />
       </button>
+      {link.exterior && (
+        <button
+          class="bar-btn bar-text"
+          onClick={() => {
+            store.switchSpace(a);
+            store.openTool('entry-door');
+          }}
+        >
+          현관문 설정
+        </button>
+      )}
       <button class="bar-btn bar-text" data-door-close onClick={() => store.closeDoor(a, b)}>
         문 막기
       </button>

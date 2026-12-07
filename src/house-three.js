@@ -22,7 +22,7 @@ export function houseStructure(state, { plankTexture } = {}) {
     g.position.set(r.position.x, 0, r.position.z);
     g.userData.roomId = r.roomId;
     let top;
-    if (r.room.type !== 'bathroom' && plankTexture) {
+    if (!['bathroom', 'entry'].includes(r.room.type) && plankTexture) {
       const map = plankTexture(r.room.floorColor).clone();
       map.userData.shared = false;
       map.repeat.set(r.room.w / 1.6, r.room.d / 1.6);
@@ -30,9 +30,9 @@ export function houseStructure(state, { plankTexture } = {}) {
       top = new T.MeshStandardMaterial({ map, roughness: 0.82 });
     } else top = material(r.room.floorColor);
     box(g, r.room.w, 0.08, r.room.d, 0, -0.04, 0, [edge, edge, top, edge, edge, edge]);
-    if (state.grid || r.room.type === 'bathroom') {
+    if (state.grid || ['bathroom', 'entry'].includes(r.room.type)) {
       const points = [],
-        step = r.room.type === 'bathroom' ? 0.3 : 0.5;
+        step = ['bathroom', 'entry'].includes(r.room.type) ? 0.3 : 0.5;
       for (let x = -r.room.w / 2 + step; x < r.room.w / 2; x += step)
         points.push(x, 0.003, -r.room.d / 2, x, 0.003, r.room.d / 2);
       for (let z = -r.room.d / 2 + step; z < r.room.d / 2; z += step)
@@ -88,23 +88,40 @@ export function houseStructure(state, { plankTexture } = {}) {
     root.add(model);
   }
   for (const o of layout.openings) {
-    const g = new T.Group();
-    g.position.set(o.x, 0, o.z);
-    if (o.vertical) g.rotation.y = Math.PI / 2;
-    g.userData.roomId = o.roomIds[0];
-    g.userData.opening = true;
-    g.userData.draft = true;
-    for (const x of [-o.width / 2, o.width / 2]) box(g, 0.045, 0.85, 0.11, x, 0.425, 0, edge);
-    const door = new T.Group();
-    door.position.x = -o.width / 2;
-    door.rotation.y = (-o.side * Math.PI) / 2;
-    box(door, o.width - 0.06, 0.75, 0.025, (o.width - 0.06) / 2, 0.375, 0, material('#c6bca7'));
-    g.add(door);
-    root.add(g);
+    root.add(openingModel(o));
   }
   return root;
 }
 
+export function openingModel(o) {
+  const edge = material('#d8d2c5');
+  const g = new T.Group();
+  g.position.set(o.x, 0, o.z);
+  if (o.vertical) g.rotation.y = Math.PI / 2;
+  g.userData.roomId = o.roomIds[0];
+  g.userData.opening = true;
+  g.userData.draft = true;
+  const height = o.exterior ? 2.05 : 0.85;
+  for (const x of [-o.width / 2, o.width / 2]) box(g, 0.045, height, 0.11, x, height / 2, 0, edge);
+  if (o.exterior) box(g, o.width + 0.06, 0.045, 0.11, 0, height, 0, edge);
+  const door = new T.Group();
+  door.position.x = -o.width / 2;
+  door.rotation.y = (-o.side * Math.PI) / 2;
+  const leafH = o.exterior ? 2 : 0.75;
+  box(
+    door,
+    o.width - 0.06,
+    leafH,
+    0.025,
+    (o.width - 0.06) / 2,
+    leafH / 2,
+    0,
+    material(o.exterior ? '#827c71' : '#c6bca7'),
+  );
+  g.userData.exteriorDoor = !!o.exterior;
+  g.add(door);
+  return g;
+}
 export function houseFurniture(state) {
   const root = new T.Group();
   for (const r of houseLayout(state).rooms) {
