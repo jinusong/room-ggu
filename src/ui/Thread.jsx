@@ -2,25 +2,26 @@ import { useEffect, useRef } from 'preact/hooks';
 import * as store from '../app/store.js';
 import { app } from '../app/store.js';
 import { isExampleLike } from '../app/ops.js';
-import { STARTERS, EXAMPLE_PROMPTS } from '../app/planner.js';
 import { Icon } from './icons.js';
 import { A2uiSurface } from './A2uiSurface.jsx';
 import { BrandMark } from './widgets.jsx';
 
-const STARTER_ICONS = {
-  'room-size': 'ruler',
-  catalog: 'armchair',
-  finishes: 'paint-roller',
-  avatar: 'person-standing',
-  floorplan: 'house',
-  'house-templates': 'layout-grid',
-};
+const STARTERS = [
+  ['room-size', 'ruler', '방 크기부터', '가로·세로·천장 높이'],
+  ['catalog', 'armchair', '가구 고르기', '놓을 가구와 실제 치수'],
+  ['house-templates', 'layout-grid', '집 크기 템플릿', '16~44㎡급 연습용 도면'],
+];
+const EXAMPLE_PROMPTS = ['6평 원룸, 천장 2.4m', '혼자 기대서 책을 읽고 싶어'];
 
 // 상담은 룸꾸의 인사로 시작한다. 대화가 비어 있을 때는 시작점과 예시 문장을 답 고르기처럼 붙이고,
 // 대화가 시작되면 인사 한 줄만 맨 위에 남긴다.
 function Greeting({ mobile, full }) {
   const example = isExampleLike(app.state);
   const compact = mobile && full;
+  const count = app.state.items.length;
+  const starters = count
+    ? [...STARTERS, ['items', 'list', '이 방의 가구', '놓은 가구 ' + count + '개']]
+    : STARTERS;
   return (
     <div class={`greet ${full ? 'is-full' : ''}`}>
       {!compact && (
@@ -57,48 +58,21 @@ function Greeting({ mobile, full }) {
           <>
             {!compact && <p class="greet-label">무엇부터 할까요?</p>}
             <div class="starters">
-              {STARTERS.map((s) => (
+              {starters.map(([kind, icon, label, detail]) => (
                 <button
-                  key={s.label}
+                  key={kind}
                   class="starter"
-                  data-starter={s.arg || s.action}
-                  onClick={() =>
-                    s.action === 'photo'
-                      ? store.pickPhoto()
-                      : s.arg === 'avatar' && !store.avatarHere()
-                        ? store.toggleAvatar()
-                        : store.openTool(s.arg)
-                  }
+                  data-starter={kind}
+                  onClick={() => store.openTool(kind)}
                 >
-                  <Icon name={s.action === 'photo' ? 'image-plus' : STARTER_ICONS[s.arg]} />
+                  <Icon name={icon} />
                   <span>
-                    <strong>{s.label}</strong>
-                    <small>{s.detail}</small>
+                    <strong>{label}</strong>
+                    <small>{detail}</small>
                   </span>
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              class="housing-entry"
-              onClick={() => store.openTool('house-templates')}
-            >
-              <Icon name="layout-grid" size={18} />
-              <span>집 크기 템플릿</span>
-              <small>16~44㎡급 연습용 6종</small>
-              <Icon name="arrow-right" size={16} />
-            </button>
-            <button
-              type="button"
-              class="housing-entry"
-              aria-label="행복주택 자가진단 열기"
-              onClick={() => store.openTool('housing')}
-            >
-              <Icon name="house" size={18} />
-              <span>행복주택 자가진단</span>
-              <small>자격·지역 순위 확인</small>
-              <Icon name="arrow-right" size={16} />
-            </button>
             <div class="prompt-examples">
               <span>이렇게 말해도 돼요</span>
               {EXAMPLE_PROMPTS.map((p) => (

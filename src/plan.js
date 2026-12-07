@@ -1,9 +1,9 @@
 import { windowOpenings } from './windows.js';
-import { TYPES, footprint, spaces } from './data.js';
+import { TYPES, footprint } from './data.js';
 import { FLAT_TYPES } from './catalog.js';
 import { tapeCanvas, drawTags, PAPER } from './tape.js';
-import { avatarLayout, avatarHit, avatarReach, avatarApron, LIMBS } from './avatar.js';
-import { roomOpenings, doorSwing } from './floorplan.js';
+import { avatarLayout, avatarHit, LIMBS } from './avatar.js';
+import { doorSwing } from './floorplan.js';
 
 // 건축 평면도 방식의 2D 도면. 벽은 먹색 단면, 가구는 위에서 본 기호와 이름으로 그린다.
 const INK = '#2a2824';
@@ -154,14 +154,12 @@ export function itemPaintOrder(items) {
   return [...items].sort((a, b) => FLAT_TYPES.has(b.type) - FLAT_TYPES.has(a.type));
 }
 
-export class PlanScene {
-  constructor(host, state, cb) {
+export class PlanCanvas {
+  constructor(host, state) {
     this.host = host;
     this.state = state;
-    this.cb = cb;
     this.insets = { left: 0, right: 0, top: 0, bottom: 0 };
     this.canvas = document.createElement('canvas');
-    this.canvas.setAttribute('aria-label', '2D 평면도. 가구를 끌어 옮기고 방향키로 미세 조정해요.');
     this.canvas.tabIndex = 0;
     host.append(this.canvas);
     this.ctx = this.canvas.getContext('2d');
@@ -188,113 +186,6 @@ export class PlanScene {
       for (const a of itemPaintOrder(roomState.items).reverse()) if (inside(a)) return a;
       return null;
     };
-    // 이 방 벽에 난 문. 가구가 그 위에 없을 때만 잡힌다.
-    this.doorAt = (p, e) =>
-      roomOpenings(spaces(this.state), this.state.floorplan, this.state.roomId).find((o) =>
-        doorHit(o, p, this.scale, e?.pointerType === 'touch' ? 22 : 14),
-      );
-    this.down = (e) => {
-      if (e.button !== 0) return;
-      const p = this.point(e),
-        hit = this.hit(p),
-        door = !hit && this.cb.moveDoor ? this.doorAt(p, e) : null;
-      if (door) {
-        // 문은 벽을 따라서만 움직인다. 누른 지점과 문 가운데의 차이를 유지한다.
-        this.drag = {
-          door,
-          grab: (door.vertical ? p.z : p.x) - (door.vertical ? door.z : door.x),
-          px: e.clientX,
-          py: e.clientY,
-          started: false,
-        };
-        this.cb.select(null);
-        this.canvas.setPointerCapture(e.pointerId);
-        return;
-      }
-      if (hit?.id !== 'avatar') this.cb.select(hit?.id || null);
-      if (hit) {
-        this.drag = {
-          id: hit.id,
-          dx: hit.x - p.x,
-          dz: hit.z - p.z,
-          px: e.clientX,
-          py: e.clientY,
-          fixed: !!hit.fixed,
-          started: false,
-          // 아바타를 끄는 동안에는 도면 축척을 그대로 둔다. 놓은 뒤에 아바타가 선 자리까지 다시 맞춘다.
-          apron: hit.id === 'avatar' ? this.apron() : null,
-        };
-        this.canvas.setPointerCapture(e.pointerId);
-      }
-    };
-    this.move = (e) => {
-      const p = this.point(e);
-      if (!this.drag) {
-        const door = !this.hit(p) && this.cb.moveDoor ? this.doorAt(p, e) : null;
-        this.canvas.style.cursor = door
-          ? door.vertical
-            ? 'ns-resize'
-            : 'ew-resize'
-          : this.hit(p)
-            ? 'grab'
-            : '';
-        return;
-      }
-      if (this.drag.door) {
-        const { door, grab } = this.drag;
-        if (
-          !this.drag.started &&
-          Math.hypot(e.clientX - this.drag.px, e.clientY - this.drag.py) < 4
-        )
-          return;
-        if (!this.drag.started) {
-          this.drag.started = true;
-          this.cb.start?.();
-        }
-        // 방 안 좌표를 집 전체 좌표로 옮겨 넘긴다.
-        const origin = this.state.floorplan.positions[this.state.roomId];
-        this.cb.moveDoor(
-          [this.state.roomId, door.roomId],
-          (door.vertical ? p.z + origin.z : p.x + origin.x) - grab,
-        );
-        return;
-      }
-      // 손가락이 살짝 흔들린 정도는 누르기로 본다. 앉거나 누운 아바타는 가구를 따라가므로 끌지 않는다.
-      if (
-        this.drag.fixed ||
-        (!this.drag.started && Math.hypot(e.clientX - this.drag.px, e.clientY - this.drag.py) < 4)
-      )
-        return;
-      if (!this.drag.started) {
-        this.drag.started = true;
-        this.cb.start?.();
-      }
-      this.canvas.style.cursor = 'grabbing';
-      if (this.drag.id === 'avatar') this.cb.moveAvatar?.(p.x + this.drag.dx, p.z + this.drag.dz);
-      else this.cb.move(this.drag.id, p.x + this.drag.dx, p.z + this.drag.dz);
-    };
-    this.up = (e) => {
-      if (this.drag) {
-        const { started, id, door } = this.drag;
-        const cancelled = e.type === 'pointercancel';
-        this.drag = null;
-        this.canvas.style.cursor = '';
-        if (started && id === 'avatar' && !cancelled) this.draw();
-        if (started) this.cb.commit(cancelled);
-        else if (cancelled) return;
-        else if (door) this.cb.pickDoor?.([this.state.roomId, door.roomId]);
-        else if (id === 'avatar') this.cb.pickAvatar?.();
-      }
-    };
-    this.canvas.addEventListener('pointerdown', this.down);
-    this.canvas.addEventListener('pointermove', this.move);
-    this.canvas.addEventListener('pointerup', this.up);
-    this.canvas.addEventListener('pointercancel', this.up);
-    this.draw();
-  }
-  // 방 밖에 선 아바타까지 담으려고 방 둘레에 더 잡는 자리(m).
-  apron() {
-    return avatarApron(avatarLayout(this.state), this.state.room);
   }
   point(e) {
     const r = this.canvas.getBoundingClientRect();
@@ -305,30 +196,6 @@ export class PlanScene {
   }
   setInsets(insets) {
     this.insets = { left: 0, right: 0, top: 0, bottom: 0, ...insets };
-    this.draw();
-  }
-  sync() {
-    this.draw();
-  }
-  renderRoom() {
-    this.draw();
-  }
-  invalidate() {
-    this.draw();
-  }
-  moveObject() {
-    this.draw();
-  }
-  decorate(id, warnings) {
-    this.selected = id;
-    this.warnings = warnings;
-    this.draw();
-  }
-  setGhost(item) {
-    this.ghostItem = item || null;
-    this.draw();
-  }
-  setAvatar() {
     this.draw();
   }
   anchor(id, { center = false } = {}, origin = { x: 0, z: 0 }) {
@@ -379,61 +246,6 @@ export class PlanScene {
       };
     });
   }
-  doorAnchor(ids) {
-    if (!ids || !this.scale || !ids.includes(this.state.roomId)) return null;
-    const o = roomOpenings(spaces(this.state), this.state.floorplan, this.state.roomId).find((o) =>
-      ids.includes(o.roomId),
-    );
-    if (!o) return null;
-    const r = this.canvas.getBoundingClientRect();
-    return {
-      x: r.left + this.ox + o.x * this.scale,
-      y: r.top + this.oy + o.z * this.scale,
-      half: (o.width / 2) * this.scale,
-      vertical: o.vertical,
-      visible: true,
-    };
-  }
-  // 문 이름표 자리: 문 안쪽으로 조금 들어온 점. 이름표를 누르면 그 문 너머의 공간으로 간다.
-  doorAnchors() {
-    if (!this.scale) return [];
-    const r = this.canvas.getBoundingClientRect(),
-      inset = 20 / this.scale;
-    return roomOpenings(spaces(this.state), this.state.floorplan, this.state.roomId).map((o) => ({
-      roomId: o.roomId,
-      x:
-        r.left +
-        this.ox +
-        (o.x + (o.wall === 'right' ? -inset : o.wall === 'left' ? inset : 0)) * this.scale,
-      y:
-        r.top +
-        this.oy +
-        (o.z + (o.wall === 'front' ? -inset : o.wall === 'back' ? inset : 0)) * this.scale,
-      visible: true,
-    }));
-  }
-  // 아바타 이름표 자리: 몸이 차지한 범위의 위쪽 가운데.
-  avatarAnchor() {
-    const a = avatarLayout(this.state);
-    if (!a || !this.scale) return null;
-    const r = this.canvas.getBoundingClientRect(),
-      b = avatarReach(a),
-      rad = (a.angle * Math.PI) / 180;
-    const zs = [
-      [b.minX, b.minZ],
-      [b.maxX, b.minZ],
-      [b.minX, b.maxZ],
-      [b.maxX, b.maxZ],
-    ].map(([x, z]) => -x * Math.sin(rad) + z * Math.cos(rad));
-    // 방 앞쪽 바깥에 서 있으면 이름표를 몸 아래에 둬 벽과 치수선을 가리지 않는다.
-    const below = a.outside && a.z > this.state.room.d / 2;
-    return {
-      x: r.left + this.ox + a.x * this.scale,
-      y: r.top + this.oy + (a.z + (below ? Math.max(...zs) : Math.min(...zs))) * this.scale,
-      below,
-      visible: true,
-    };
-  }
   tape(c, text, x, y, angle = 0, opts) {
     const { canvas, aspect } = tapeCanvas(text, opts);
     const h = 20,
@@ -443,109 +255,6 @@ export class PlanScene {
     c.rotate(angle);
     c.drawImage(canvas, -w / 2, -h / 2, w, h);
     c.restore();
-  }
-  draw() {
-    const W = this.host.clientWidth,
-      H = this.host.clientHeight;
-    if (!W || !H) return;
-    const ratio = Math.min(devicePixelRatio, 2);
-    if (
-      this.canvas.width !== Math.round(W * ratio) ||
-      this.canvas.height !== Math.round(H * ratio)
-    ) {
-      this.canvas.width = Math.round(W * ratio);
-      this.canvas.height = Math.round(H * ratio);
-      this.canvas.style.width = W + 'px';
-      this.canvas.style.height = H + 'px';
-    }
-    const c = this.ctx,
-      { left, right, top, bottom } = this.insets;
-    c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    c.fillStyle = PAPER;
-    c.fillRect(0, 0, W, H);
-    const room = this.state.room,
-      pad = W < 600 ? 44 : 72;
-    const aw = Math.max(80, W - left - right - pad * 2),
-      ah = Math.max(80, H - top - bottom - pad * 2),
-      apron = this.drag?.apron || this.apron();
-    this.scale = Math.max(
-      8,
-      Math.min(aw / (room.w + apron.left + apron.right), ah / (room.d + apron.top + apron.bottom)),
-    );
-    this.ox = left + (W - left - right) / 2 + ((apron.left - apron.right) / 2) * this.scale;
-    this.oy = top + (H - top - bottom) / 2 + ((apron.top - apron.bottom) / 2) * this.scale;
-    const s = this.scale,
-      rw = room.w * s,
-      rh = room.d * s,
-      x0 = this.ox - rw / 2,
-      y0 = this.oy - rh / 2,
-      wt = Math.max(5, 0.1 * s);
-    c.fillStyle = INK;
-    c.shadowColor = 'rgba(40,32,20,0.14)';
-    c.shadowBlur = 18;
-    c.shadowOffsetY = 6;
-    c.fillRect(x0 - wt, y0 - wt, rw + wt * 2, rh + wt * 2);
-    c.shadowBlur = 0;
-    c.shadowOffsetY = 0;
-    c.fillStyle = room.floorColor;
-    c.fillRect(x0, y0, rw, rh);
-    c.fillStyle = 'rgba(255,255,255,0.42)';
-    c.fillRect(x0, y0, rw, rh);
-    c.strokeStyle = 'rgba(60,40,20,0.08)';
-    c.lineWidth = 1;
-    c.beginPath();
-    for (let z = 0.2; z < room.d; z += 0.2) {
-      c.moveTo(x0, y0 + z * s);
-      c.lineTo(x0 + rw, y0 + z * s);
-    }
-    c.stroke();
-    if (this.state.grid) {
-      for (const [step, alpha] of [
-        [0.25, 0.07],
-        [1, 0.16],
-      ]) {
-        c.strokeStyle = `rgba(42,40,36,${alpha})`;
-        c.beginPath();
-        for (let i = step; i < room.w - 0.001; i += step) {
-          c.moveTo(x0 + i * s, y0);
-          c.lineTo(x0 + i * s, y0 + rh);
-        }
-        for (let i = step; i < room.d - 0.001; i += step) {
-          c.moveTo(x0, y0 + i * s);
-          c.lineTo(x0 + rw, y0 + i * s);
-        }
-        c.stroke();
-      }
-    }
-    c.strokeStyle = 'rgba(42,40,36,0.45)';
-    c.lineWidth = 1;
-    const ly = y0 - wt - 22,
-      lx = x0 - wt - 22;
-    c.beginPath();
-    c.moveTo(x0, ly);
-    c.lineTo(x0 + rw, ly);
-    c.moveTo(x0, ly - 5);
-    c.lineTo(x0, ly + 5);
-    c.moveTo(x0 + rw, ly - 5);
-    c.lineTo(x0 + rw, ly + 5);
-    c.moveTo(lx, y0);
-    c.lineTo(lx, y0 + rh);
-    c.moveTo(lx - 5, y0);
-    c.lineTo(lx + 5, y0);
-    c.moveTo(lx - 5, y0 + rh);
-    c.lineTo(lx + 5, y0 + rh);
-    c.stroke();
-    this.tape(c, `${Math.round(room.w * 100)} cm`, this.ox, ly);
-    this.tape(c, `${Math.round(room.d * 100)} cm`, lx, this.oy, -Math.PI / 2);
-    const doors = roomOpenings(spaces(this.state), this.state.floorplan, this.state.roomId);
-    for (const o of doors)
-      drawDoor(c, o, this.ox, this.oy, s, wt * 2 + 2, !!this.doorSelected?.includes(o.roomId));
-    for (const o of windowOpenings(room)) drawWindow(c, o, this.ox, this.oy, s, wt * 2);
-    for (const a of itemPaintOrder(this.state.items))
-      this.item(c, a, { warn: this.warnings.has(a.id), selected: a.id === this.selected });
-    if (this.ghostItem) this.item(c, this.ghostItem, { ghost: true });
-    const avatar = avatarLayout(this.state);
-    if (avatar) drawAvatar(c, avatar, this.ox, this.oy, s);
   }
   item(c, a, { warn = false, selected = false, ghost = false, named = true }) {
     const s = this.scale,
@@ -740,16 +449,5 @@ export class PlanScene {
     g.scale(ratio, ratio);
     drawTags(g, tags);
     return out.toDataURL('image/png');
-  }
-  dispose() {
-    this.resize.disconnect();
-    for (const [e, f] of [
-      ['pointerdown', this.down],
-      ['pointermove', this.move],
-      ['pointerup', this.up],
-      ['pointercancel', this.up],
-      ['lostpointercapture', this.up],
-    ])
-      this.canvas.removeEventListener(e, f);
   }
 }

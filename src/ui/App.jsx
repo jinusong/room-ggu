@@ -6,7 +6,7 @@ import { Sheet } from './Sheet.jsx';
 import { ModelIsland } from './ModelIsland.jsx';
 import { Icon } from './icons.js';
 import { isPhotoFile } from '../photo-input.js';
-import { DESKTOP_WIDTH, isComposingKey } from '../ui-input.js';
+import { DESKTOP_WIDTH, ITEM_DIRECTIONS, isComposingKey } from '../ui-input.js';
 
 function useStore() {
   const [, force] = useReducer((x) => x + 1, 0);
@@ -72,6 +72,14 @@ function useShortcuts() {
         return;
       }
       if (typing) return;
+      const row = e.target.closest?.('[data-move-item]');
+      const direction = ITEM_DIRECTIONS[e.key];
+      if (direction && (e.altKey || e.metaKey || e.ctrlKey)) return;
+      if (row && direction) {
+        e.preventDefault();
+        store.nudgeItem(row.dataset.moveItem, direction, e.shiftKey);
+        return;
+      }
       if (e.key === 'Escape' && (app.selected || app.view.avatarBar)) {
         store.select(null);
         return;
@@ -91,17 +99,9 @@ function useShortcuts() {
         store.itemAction('delete');
       }
       if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey) store.itemAction('rotate');
-      const v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
-        e.key
-      ];
-      if (v) {
-        const a = app.state.items.find((x) => x.id === app.selected);
-        if (!a) return;
+      if (direction) {
         e.preventDefault();
-        const step = e.shiftKey ? 0.25 : 0.05;
-        store.sceneCallbacks.start();
-        store.sceneCallbacks.move(a.id, a.x + v[0] * step, a.z + v[1] * step);
-        store.sceneCallbacks.commit();
+        store.nudgeItem(app.selected, direction, e.shiftKey);
       }
     };
     document.addEventListener('keydown', onKey);
