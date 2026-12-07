@@ -1,92 +1,9 @@
 import { useEffect, useRef } from 'preact/hooks';
 import * as store from '../app/store.js';
 import { app } from '../app/store.js';
-import { isExampleLike } from '../app/ops.js';
 import { Icon } from './icons.js';
 import { A2uiSurface } from './A2uiSurface.jsx';
 import { BrandMark } from './widgets.jsx';
-
-const STARTERS = [
-  ['room-size', 'ruler', '방 크기부터', '가로·세로·천장 높이'],
-  ['catalog', 'armchair', '가구 고르기', '놓을 가구와 실제 치수'],
-  ['house-templates', 'layout-grid', '집 크기 템플릿', '16~44㎡급 연습용 도면'],
-];
-const EXAMPLE_PROMPTS = ['6평 원룸, 천장 2.4m', '혼자 기대서 책을 읽고 싶어'];
-
-// 상담은 룸꾸의 인사로 시작한다. 대화가 비어 있을 때는 시작점과 예시 문장을 답 고르기처럼 붙이고,
-// 대화가 시작되면 인사 한 줄만 맨 위에 남긴다.
-function Greeting({ mobile, full }) {
-  const example = isExampleLike(app.state);
-  const compact = mobile && full;
-  const count = app.state.items.length;
-  const starters = count
-    ? [...STARTERS, ['items', 'list', '이 방의 가구', '놓은 가구 ' + count + '개']]
-    : STARTERS;
-  return (
-    <div class={`greet ${full ? 'is-full' : ''}`}>
-      {!compact && (
-        <span class="msg-who">
-          <BrandMark />
-          <span class="msg-name">룸꾸</span>
-        </span>
-      )}
-      <div class="msg-body">
-        {compact ? (
-          <div class="greet-start">
-            <p id="greeting">무엇부터 할까요?</p>
-            {example && (
-              <button class="link" onClick={() => store.send('빈 방으로 시작할래')}>
-                빈 방으로 시작
-              </button>
-            )}
-          </div>
-        ) : (
-          <p class="bubble" id="greeting">
-            안녕하세요, 방 꾸미기를 돕는 룸꾸예요. 방 크기나 놓고 싶은 가구를 편하게 말해 주세요.
-            {!mobile && ' 필요한 도구를 대화 안에 꺼내 드리고, 옆의 방에 바로 반영할게요.'}
-          </p>
-        )}
-        {full && example && !compact && (
-          <p class="bubble">
-            지금 보이는 방은 예시예요.
-            <button class="link" onClick={() => store.send('빈 방으로 시작할래')}>
-              빈 방으로 시작
-            </button>
-          </p>
-        )}
-        {full && (
-          <>
-            {!compact && <p class="greet-label">무엇부터 할까요?</p>}
-            <div class="starters">
-              {starters.map(([kind, icon, label, detail]) => (
-                <button
-                  key={kind}
-                  class="starter"
-                  data-starter={kind}
-                  onClick={() => store.openTool(kind)}
-                >
-                  <Icon name={icon} />
-                  <span>
-                    <strong>{label}</strong>
-                    <small>{detail}</small>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div class="prompt-examples">
-              <span>이렇게 말해도 돼요</span>
-              {EXAMPLE_PROMPTS.map((p) => (
-                <button key={p} class="chip" onClick={() => store.send(p)}>
-                  “{p}”
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
 
 const FALLBACK = {
   loading: '상담 모델 준비 중이라',
@@ -251,7 +168,7 @@ function Turn({ turn, live, latest, canUndo, showMeta }) {
   );
 }
 
-export function Thread({ mobile }) {
+export function Thread({ focusRequest }) {
   const ref = useRef(null);
   const thread = app.thread;
   const latest = thread.at(-1);
@@ -269,6 +186,21 @@ export function Thread({ mobile }) {
       lastSeen.current = key;
       const keepPosition = !first && app.view.keepThreadPositionFor === latestId && latestId;
       app.view.keepThreadPositionFor = null;
+      const requested = focusRequest.current;
+      if (requested) {
+        focusRequest.current = null;
+        const frame = requestAnimationFrame(() => {
+          const card = el.lastElementChild?.querySelector(`[data-surface="${requested.kind}"]`);
+          const row = requested.id && card?.querySelector('[data-move-item][aria-pressed="true"]');
+          const target = row || card;
+          if (!target) return;
+          target.focus({ preventScroll: true });
+          const offset = target.getBoundingClientRect().top - el.getBoundingClientRect().top;
+          const margin = row ? Math.min(64, el.clientHeight / 4) : 24;
+          el.scrollTo({ top: el.scrollTop + offset - margin, behavior: 'instant' });
+        });
+        return () => cancelAnimationFrame(frame);
+      }
       if (keepPosition) return;
       if (first) {
         const showLatest = () => el.scrollTo({ top: el.scrollHeight, behavior: 'auto' });
@@ -297,12 +229,6 @@ export function Thread({ mobile }) {
   useEffect(() => {
     restoring.current = false;
   }, []);
-  if (!thread.length)
-    return (
-      <div class="thread is-empty" ref={ref} role="log" aria-label="상담 대화">
-        <Greeting mobile={mobile} full />
-      </div>
-    );
   const lastWithSurfaces = [...thread].reverse().find((t) => t.surfaces?.length);
   const live = new Set(
     thread.flatMap((t) => (t.surfaces || []).filter((s) => s.open).map((s) => s.id)),
@@ -324,7 +250,6 @@ export function Thread({ mobile }) {
   }
   return (
     <div class="thread" ref={ref} role="log" aria-live="polite" aria-label="상담 대화">
-      <Greeting mobile={mobile} />
       {thread.map((t) => (
         <Turn
           key={t.id}

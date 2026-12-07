@@ -23,9 +23,8 @@ for (const width of [1440, 1024, 900, 390, 320])
     await page.getByRole('button', { name: '파일과 설정', exact: true }).click();
     await page.getByRole('menuitem', { name: '도면으로 시작 · 행복주택', exact: true }).click();
     await expect(page).toHaveURL(/view=housing/);
-    await expect(
-      page.getByRole('heading', { name: '행복주택 입주 준비', exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: '행복주택 모집공고', level: 1 })).toBeFocused();
+    await expect(page.getByRole('link', { name: '26A 가구 배치 시작' })).toBeInViewport();
     await page.getByRole('link', { name: '룸꾸 · 방 꾸미기로 돌아가기', exact: true }).click();
     await page.waitForFunction(() => window.__roomggu?.ready());
     await expect(page).toHaveTitle('룸꾸 — 내 방 꾸미기');

@@ -55,7 +55,7 @@ function ModelAsk({ ask }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const before = document.activeElement;
-    const background = [...document.querySelectorAll('.stage,.sheet')].map((node) => [
+    const background = [...document.querySelectorAll('.studio-bar,.stage,.sheet')].map((node) => [
       node,
       node.inert,
     ]);

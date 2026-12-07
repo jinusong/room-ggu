@@ -299,7 +299,7 @@ test('모델을 받거나 준비하는 동안 위쪽 아일랜드로 알리고, 
       head: document.querySelector('.sheet-head').getBoundingClientRect().bottom,
     }));
   expect(box.y).toBeGreaterThanOrEqual(Math.max(top.tools, top.head));
-  expect(box.y).toBeLessThan(120);
+  expect(box.y).toBeLessThan(Math.max(top.tools, top.head) + 25);
   expect(Math.abs(box.x + box.width / 2 - top.center)).toBeLessThan(2);
   // 대화 폭을 바꿔도 아일랜드는 화면 가운데에 그대로 있다.
   const handle = page.getByRole('separator', { name: '대화 폭 조절' });

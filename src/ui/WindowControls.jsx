@@ -54,12 +54,8 @@ export function WindowControls() {
           }
           const bar = node.querySelector('[data-window-toolbar]');
           if (bar) {
-            const inset =
-              parseFloat(
-                getComputedStyle(document.documentElement).getPropertyValue('--inset-left'),
-              ) || 0;
             const x = Math.max(
-              inset + 8,
+              8,
               Math.min(r.width - bar.offsetWidth - 8, minX + width / 2 - bar.offsetWidth / 2),
             );
             const hidden =

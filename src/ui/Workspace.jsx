@@ -1,0 +1,140 @@
+import * as store from '../app/store.js';
+import { app } from '../app/store.js';
+import { isExampleLike } from '../app/ops.js';
+import { HOUSING_DRAWINGS } from '../app/navigation.js';
+import { TYPES } from '../catalog.js';
+import { Icon } from './icons.js';
+import { BrandMark } from './widgets.jsx';
+import './workspace.css';
+
+export function StudioBar() {
+  return (
+    <header class="studio-bar">
+      <div class="studio-brand">
+        <BrandMark />
+        <strong>룸꾸</strong>
+        <span>배치 작업실</span>
+      </div>
+      <div class="studio-views" role="group" aria-label="보기 방식">
+        {['2D', '3D'].map((label) => (
+          <button
+            key={label}
+            data-view={label.toLowerCase()}
+            aria-pressed={app.view.three === (label === '3D')}
+            onClick={() => store.setThree(label === '3D')}
+          >
+            <Icon name={label === '3D' ? 'box' : 'layout-grid'} size={16} />
+            {label}
+          </button>
+        ))}
+      </div>
+      <a href={HOUSING_DRAWINGS} aria-label="행복주택 공고 도면 찾기">
+        <Icon name="folder-open" size={17} />
+        공고 도면
+      </a>
+    </header>
+  );
+}
+
+const FURNITURE_IMAGES = new Set(['bed', 'chair', 'desk', 'dresser', 'shelf', 'wardrobe']);
+const EXAMPLES = ['6평 원룸, 천장 2.4m', '혼자 기대서 책을 읽고 싶어'];
+
+export function WorkspaceDesk({ focusRequest }) {
+  const { room, name, items } = app.state;
+  const example = isExampleLike(app.state);
+  function open(kind, id) {
+    if (id) store.selectRoomItem(id);
+    focusRequest.current = { kind, id };
+    store.openTool(kind);
+  }
+  return (
+    <section class="thread desk-overview" aria-label="내 방 작업대">
+      <div class="desk-room">
+        <div class="desk-room-line">
+          <span>{example ? '예시 배치' : '선택한 방'}</span>
+          {example && (
+            <button class="link" onClick={() => store.send('빈 방으로 시작할래')}>
+              빈 방으로 시작
+            </button>
+          )}
+        </div>
+        <h1>{name}</h1>
+        <dl class="desk-measures">
+          <div>
+            <dt>가로 × 세로</dt>
+            <dd>
+              {room.w} × {room.d} m
+            </dd>
+          </div>
+          <div>
+            <dt>천장</dt>
+            <dd>{room.h} m</dd>
+          </div>
+          <div>
+            <dt>바닥 면적</dt>
+            <dd>{Number((room.w * room.d).toFixed(2))} ㎡</dd>
+          </div>
+        </dl>
+      </div>
+      <div class="desk-actions">
+        <button data-starter="catalog" class="desk-primary" onClick={() => open('catalog')}>
+          <Icon name="plus" size={18} />
+          가구 고르기
+        </button>
+        <button data-starter="room-size" onClick={() => open('room-size')}>
+          <Icon name="ruler" size={17} />방 크기
+        </button>
+        <button
+          data-starter="house-templates"
+          aria-label="집 크기 템플릿"
+          onClick={() => open('house-templates')}
+        >
+          <Icon name="layout-grid" size={17} />
+          <span>집 템플릿</span>
+        </button>
+      </div>
+      <section class="desk-inventory" aria-label="배치한 가구">
+        <header>
+          <h2>
+            이 방의 가구 <span>{items.length}</span>
+          </h2>
+          {!!items.length && (
+            <button class="link" data-starter="items" onClick={() => open('items')}>
+              전체 보기 <Icon name="arrow-right" size={15} />
+            </button>
+          )}
+        </header>
+        {items.length ? (
+          <div class="desk-pieces">
+            {items.slice(0, 4).map((item) => (
+              <button
+                key={item.id}
+                onClick={() => open('items', item.id)}
+                aria-label={item.name + ' 위치 조정'}
+              >
+                <span class="desk-piece-img">
+                  {FURNITURE_IMAGES.has(item.type) ? (
+                    <img alt="" src={'./housing-furniture/' + item.type + '.webp'} />
+                  ) : (
+                    <Icon name={TYPES[item.type]?.icon || 'armchair'} />
+                  )}
+                </span>
+                <span>{item.name}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p>아직 놓은 가구가 없어요.</p>
+        )}
+      </section>
+      <div class="prompt-examples desk-prompts">
+        <span>말로 꾸미기</span>
+        {EXAMPLES.map((s) => (
+          <button key={s} class="chip" onClick={() => store.send(s)}>
+            “{s}”
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
