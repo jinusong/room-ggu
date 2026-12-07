@@ -252,6 +252,14 @@ function MoreMenu({ mobile }) {
             <Icon name="house" size={16} />
             <span>도면으로 시작 · 행복주택</span>
           </button>
+          <button
+            role="menuitem"
+            class="pop-row"
+            onClick={() => location.assign('./patch-notes/2026-12-07/index.html')}
+          >
+            <Icon name="library" size={16} />
+            <span>룸꾸 패치노트</span>
+          </button>
           <button role="menuitem" class="pop-row" onClick={run(() => store.openTool('help'))}>
             <Icon name="circle-help" size={16} />
             <span>사용 방법</span>
