@@ -12,7 +12,7 @@ import { app } from '../app/store.js';
 import { findFreeSpot, fitStatus } from '../app/ops.js';
 import { Icon } from './icons.js';
 import { josa } from '../app/text.js';
-import { HOUSING_DRAWINGS } from '../app/navigation.js';
+import { HOUSING_DRAWINGS, PATCH_NOTES } from '../app/navigation.js';
 import { useOutside, useMenu } from './widgets.jsx';
 
 // 초안과 규격 미리보기를 방 안의 점선 가구로 계산한다.
@@ -252,11 +252,7 @@ function MoreMenu({ mobile }) {
             <Icon name="house" size={16} />
             <span>도면으로 시작 · 행복주택</span>
           </button>
-          <button
-            role="menuitem"
-            class="pop-row"
-            onClick={() => location.assign('./patch-notes/2026-12-07/index.html')}
-          >
+          <button role="menuitem" class="pop-row" onClick={() => location.assign(PATCH_NOTES)}>
             <Icon name="library" size={16} />
             <span>룸꾸 패치노트</span>
           </button>

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { appView } from './navigation.js';
 const view = (query, options) => appView(new URLSearchParams(query), options);
 
-test('첫 방문과 기존 편집기 링크는 방 꾸미기를 연다', () => {
-  for (const query of ['', 'editor=free', 'model=off', 'editor=free&tool=housing', 'unknown=value'])
+test('기본 주소는 입주 준비를 열고 편집기와 모델 링크는 작업실을 연다', () => {
+  for (const query of ['', 'utm_source=message', 'unknown=value', 'scope=plans'])
+    assert.equal(view(query), 'housing');
+  for (const query of ['editor=free', 'model=off', 'editor=free&tool=housing'])
     assert.equal(view(query), 'room');
 });
 test('주거 도구·도면·디자인 가이드는 기존 링크와 별도 주소로 열린다', () => {

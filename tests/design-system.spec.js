@@ -89,7 +89,7 @@ test('공고와 실제 도면이 같은 행동 토큰을 쓰고 직접 입력한
   page,
 }) => {
   await page.goto('/?view=housing');
-  const start = page.getByRole('link', { name: '자가진단 시작' });
+  const start = page.getByRole('link', { name: '공고 도면 보기' });
   await expect(start).toHaveClass(/rg-action/);
   await page.getByRole('button', { name: '도면 있는 공고' }).click();
   const fill = await start.evaluate((el) => getComputedStyle(el).backgroundColor);

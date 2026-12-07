@@ -70,7 +70,7 @@ async function prepare(page, type = '16A') {
     },
     { bed, type },
   );
-  await page.goto('/');
+  await page.goto('/?editor=free');
   await page.waitForFunction(() => window.__roomggu?.ready());
   await page.evaluate(() => window.__roomggu.store.setRoomDim('w', 5.5));
   const before = await page.evaluate(() => JSON.parse(JSON.stringify(window.__roomggu.app.state)));

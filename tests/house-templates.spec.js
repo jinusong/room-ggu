@@ -6,7 +6,7 @@ for (const width of [1440, 1024, 900, 390, 320]) {
     await page.addInitScript(() => localStorage.setItem('room-ggu-model', 'off'));
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
+    await page.goto('/?editor=free');
     await page.waitForFunction(() => window.__roomggu?.ready());
     const read = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__roomggu.app.state)));
     const before = await read();
