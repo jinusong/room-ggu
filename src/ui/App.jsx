@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import * as store from '../app/store.js';
 import { app } from '../app/store.js';
+import { StudioBar } from './Workspace.jsx';
 import { Stage } from './Stage.jsx';
 import { Sheet } from './Sheet.jsx';
 import { ModelIsland } from './ModelIsland.jsx';
@@ -230,6 +231,7 @@ export function App() {
         }
       }}
     >
+      <StudioBar />
       <Stage mobile={mobile} sheetRef={sheetRef} />
       <Sheet mobile={mobile} sheetRef={sheetRef} />
       {dragging && (

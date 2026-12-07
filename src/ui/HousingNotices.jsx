@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { HOUSING_PLANS, NOTICE_LIST, S12_NOTICE_ID, studioLink } from '../app/housing-plans.js';
+import { HOUSING_PLANS, NOTICE_LIST, studioLink } from '../app/housing-plans.js';
 import { HousingStudio } from './HousingStudio.jsx';
 import { HousingHeader } from './HousingHeader.jsx';
 import { HousingSavedPreparation } from './HousingSavedPreparation.jsx';
 import { Action, Notice, StatusTag } from '../design/components.jsx';
+import { PlanSketch } from './PlanSketch.jsx';
 import { PlanComparison } from './PlanComparison.jsx';
 import { NoticeSearch, NoNoticeMatches } from './NoticeSearch.jsx';
 import { Icon } from './icons.js';
@@ -57,19 +58,10 @@ function NoticeMeta({ notice }) {
 }
 function ReadyNotice({ notice }) {
   const plans = plansFor(notice);
-  const preview = notice.id === S12_NOTICE_ID && plans.some((p) => p.type === '16A');
+  const maxW = Math.max(...plans.map((p) => p.width));
+  const maxD = Math.max(...plans.map((p) => p.depth));
   return (
-    <article class={preview ? 'hn-ready' : 'hn-ready hn-text-only'}>
-      {preview && (
-        <div class="hn-plan-thumb">
-          <img
-            src="./s12-16a-plan.png"
-            width="300"
-            height="160"
-            alt="과천 S12블록 16A 평면도 미리보기"
-          />
-        </div>
-      )}
+    <article class="hn-ready">
       <div class="hn-ready-body">
         <NoticeMeta notice={notice} />
         <h3>{notice.title}</h3>
@@ -82,13 +74,17 @@ function ReadyNotice({ notice }) {
         <div class="hn-plan-links">
           {plans.map((plan) => (
             <a key={plan.id} href={studioLink(plan)} aria-label={plan.type + ' 가구 배치 시작'}>
-              <b>{plan.type}</b>
-              <span>{plan.area} m² 배치</span>
-              <Icon name="arrow-right" size={15} />
+              <PlanSketch plan={plan} maxW={maxW} maxD={maxD} />
+              <span class="hn-type-title">
+                <b>{plan.type}</b>
+                <Icon name="arrow-right" size={16} />
+              </span>
+              <span>전용 {plan.area} m²</span>
             </a>
           ))}
         </div>
-        <PlanComparison plans={plans} />
+        <p class="rg-plan-note">점선은 가구를 놓을 수 있는 구역의 추정 범위예요.</p>
+        <PlanComparison plans={plans} showSketches={false} />
       </div>
     </article>
   );
@@ -170,38 +166,41 @@ export function HousingNotices({ requested, initialPlansOnly, onOpenEditor }) {
   );
   const ready = matches.filter((n) => plansFor(n).length);
   const visible = withPlanOnly ? ready : matches;
+  const DirectoryHeading = initialPlansOnly ? 'h1' : 'h2';
   return (
     <div class="hp-app hp-studio hg-guide hn-page">
       <HousingHeader current="notices" />
       <main class="hn-main">
-        {!requested && <HousingSavedPreparation />}
-        <section class="hn-hero" aria-labelledby="hn-title">
-          <div class="hn-hero-copy">
-            <h1 id="hn-title">
-              행복주택
-              <br />
-              입주 준비
-            </h1>
-            <p>대학생·청년 기본 자격을 미리 확인해요.</p>
-            <div class="hn-hero-actions">
-              <Action variant="primary" href="?tool=housing">
-                자가진단 시작 <Icon name="arrow-right" size={17} />
-              </Action>
-              <Action variant="quiet" href="#notice-search">
-                공고 찾기 <Icon name="chevron-down" size={15} />
-              </Action>
+        {!initialPlansOnly && !requested && <HousingSavedPreparation />}
+        {!initialPlansOnly && (
+          <section class="hn-hero" aria-labelledby="hn-title">
+            <div class="hn-hero-copy">
+              <h1 id="hn-title">
+                행복주택
+                <br />
+                입주 준비
+              </h1>
+              <p>대학생·청년 기본 자격을 미리 확인해요.</p>
+              <div class="hn-hero-actions">
+                <Action variant="primary" href="?tool=housing">
+                  자가진단 시작 <Icon name="arrow-right" size={17} />
+                </Action>
+                <Action variant="quiet" href="#notice-search">
+                  공고 찾기 <Icon name="chevron-down" size={15} />
+                </Action>
+              </div>
             </div>
-          </div>
-          <div class="hn-hero-art">
-            <img
-              src="./housing-room-model.webp"
-              alt=""
-              width="900"
-              height="600"
-              fetchpriority="high"
-            />
-          </div>
-        </section>
+            <div class="hn-hero-art">
+              <img
+                src="./housing-room-model.webp"
+                alt=""
+                width="900"
+                height="600"
+                fetchpriority="high"
+              />
+            </div>
+          </section>
+        )}
         <section
           class="hn-directory"
           aria-labelledby="hn-directory-title"
@@ -217,9 +216,9 @@ export function HousingNotices({ requested, initialPlansOnly, onOpenEditor }) {
             allNotices={allNotices}
             inputId="notice-search"
             heading={
-              <h2 id="hn-directory-title" ref={directoryTitle} tabIndex={-1}>
+              <DirectoryHeading id="hn-directory-title" ref={directoryTitle} tabIndex={-1}>
                 행복주택 모집공고
-              </h2>
+              </DirectoryHeading>
             }
           />
           <div class="hn-source">
@@ -301,6 +300,7 @@ export function HousingNotices({ requested, initialPlansOnly, onOpenEditor }) {
             </>
           )}
         </section>
+        {initialPlansOnly && !requested && <HousingSavedPreparation />}
       </main>
     </div>
   );

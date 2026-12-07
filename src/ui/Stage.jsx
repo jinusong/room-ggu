@@ -206,17 +206,6 @@ function MoreMenu({ mobile }) {
           <hr />
           {mobile && (
             <>
-              <button
-                role="menuitemcheckbox"
-                aria-checked={app.view.three}
-                data-view-menu
-                class="pop-row"
-                onClick={run(() => store.setThree(!app.view.three))}
-              >
-                <Icon name="box" size={16} />
-                <span>3D로 둘러보기</span>
-                {app.view.three && <Icon name="check" size={16} />}
-              </button>
               {[
                 ['grid', '격자 표시', 'grid-2x2'],
                 ['snap', '5cm 단위로 움직이기', 'magnet'],
@@ -775,7 +764,7 @@ export function Stage({ mobile, sheetRef }) {
       r = stageRef.current.getBoundingClientRect();
     return {
       r,
-      left: (parseFloat(css.getPropertyValue('--inset-left')) || 0) + 8,
+      left: 8,
       bottom: r.height - (parseFloat(css.getPropertyValue('--inset-bottom')) || 0) - 8,
       top: 56,
     };
@@ -984,18 +973,12 @@ export function Stage({ mobile, sheetRef }) {
       const sheet = sheetRef.current;
       if (!sheet) return;
       const r = sheet.getBoundingClientRect();
-      const vh = window.visualViewport?.height || innerHeight;
+      const stage = stageRef.current.getBoundingClientRect();
       const isMobile = innerWidth < 900;
-      // 모바일에서는 방 아래 도구 줄만큼 더 띄워 모형이 버튼에 가리지 않게 한다.
-      const insets = isMobile
-        ? { top: 56, bottom: Math.max(0, vh - r.top) + 48 }
-        : sheet.classList.contains('is-collapsed')
-          ? { left: 0, bottom: Math.max(0, innerHeight - r.top) + 8, top: 56 }
-          : { left: r.right + 8, top: 56, bottom: 48 };
-      const sheetBottom = isMobile ? Math.max(0, vh - r.top) : insets.left ? 0 : insets.bottom;
-      document.documentElement.style.setProperty('--inset-left', `${insets.left || 0}px`);
+      const overlap = Math.max(0, stage.bottom - r.top);
+      const sheetBottom = isMobile || sheet.classList.contains('is-collapsed') ? overlap : 0;
+      const insets = { top: 64, bottom: sheetBottom + (isMobile ? 48 : 56) };
       document.documentElement.style.setProperty('--inset-bottom', `${sheetBottom}px`);
-      // 접은 시트는 왼쪽 아래 구석만 차지하므로 방 아래 도구는 화면 맨 아래에 둔다.
       document.documentElement.style.setProperty(
         '--controls-bottom',
         `${isMobile ? sheetBottom : 0}px`,
@@ -1007,6 +990,7 @@ export function Stage({ mobile, sheetRef }) {
     };
     const ro = new ResizeObserver(applyInsets);
     if (sheetRef.current) ro.observe(sheetRef.current);
+    ro.observe(stageRef.current);
     window.addEventListener('resize', applyInsets);
     const t = setTimeout(applyInsets, 50);
     return () => {
@@ -1109,26 +1093,6 @@ export function Stage({ mobile, sheetRef }) {
       </button>
     </div>
   );
-  // 휴대폰은 위아래 도구 줄에 자리가 없어서 2D와 3D 전환을 더보기 메뉴에 둔다.
-  const viewToggle = (
-    <div class="segmented on-stage" role="group" aria-label="보기 방식">
-      {[
-        [false, '2D', '위에서 본 평면도, 여기서 편집해요'],
-        [true, '3D', '돌려 보는 입체 모형'],
-      ].map(([on, label, title]) => (
-        <button
-          key={label}
-          data-view={label.toLowerCase()}
-          class={three === on ? 'is-active' : ''}
-          aria-pressed={three === on}
-          title={title}
-          onClick={() => store.setThree(on)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
   return (
     <main
       class="stage"
@@ -1180,7 +1144,6 @@ export function Stage({ mobile, sheetRef }) {
         )}
         <div class="stage-tools">
           {!mobile && history}
-          {!mobile && viewToggle}
           <MoreMenu mobile={mobile} />
         </div>
       </div>

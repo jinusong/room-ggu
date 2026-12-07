@@ -29,7 +29,6 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --font: var(--rg-font);
   --mono: var(--rg-mono);
-  --inset-left: 0px;
   /* 알림 축의 위쪽 자리. 넓은 화면에서는 대화 머리(68px) 아래, 좁은 화면에서는 방 위 도구 줄 아래다. */
   --notice-top: 62px;
   --inset-bottom: 0px;
@@ -107,6 +106,8 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
 
 /* ---------- 바탕 ---------- */
 .app {
+  --studio-h: 56px;
+  --desk-w: clamp(360px, var(--chat-w, clamp(372px, 30vw, 440px)), calc(100vw - 520px));
   position: fixed;
   left: 0;
   right: 0;
@@ -116,7 +117,7 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
 }
 .stage {
   position: absolute;
-  inset: 0;
+  inset: var(--studio-h) 0 0;
 }
 .viewport {
   position: absolute;
@@ -256,11 +257,6 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   border-radius: 12px;
   background: var(--raised);
 }
-.segmented.on-stage {
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-small);
-}
 .segmented button {
   height: 30px;
   min-width: 44px;
@@ -344,26 +340,29 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   overflow: hidden;
 }
 .app.is-desktop {
-  --notice-top: 76px;
+  --notice-top: calc(var(--studio-h) + 70px);
+}
+.app.is-desktop .stage {
+  right: var(--desk-w);
+}
+.app.is-desktop:has(.is-collapsed) .stage {
+  right: 0;
 }
 .sheet:has(.tool-menu) {
   overflow: visible;
 }
 .sheet.is-desktop {
-  top: 0;
-  left: 0;
+  top: var(--studio-h);
+  right: 0;
   bottom: 0;
-  /* 기본은 화면의 절반이다. 끌어 맞춘 폭을 쓰되, 창이 줄어도 방 쪽에 도구 줄이 들어갈 폭은 남긴다. */
-  width: min(var(--chat-w, 50vw), calc(100vw - 520px));
-  min-width: 360px;
-  border-width: 0 1px 0 0;
-  box-shadow:
-    1px 0 0 rgba(31, 29, 25, 0.02),
-    8px 0 24px rgba(31, 29, 25, 0.05);
+  width: var(--desk-w);
+  border-width: 0 0 0 1px;
+  box-shadow: none;
 }
 /* 접으면 입력창만 남은 작은 카드가 왼쪽 아래에 뜬다. */
 .sheet.is-desktop.is-collapsed {
   top: auto;
+  right: auto;
   left: 12px;
   bottom: 12px;
   width: min(440px, calc(100vw - 24px));
@@ -376,7 +375,7 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   position: absolute;
   z-index: 2;
   top: 0;
-  right: -7px;
+  left: -7px;
   bottom: 0;
   width: 13px;
   cursor: col-resize;
@@ -460,10 +459,6 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   width: 32px;
   height: 32px;
 }
-.sheet-head .chat-avatar {
-  width: 40px;
-  height: 40px;
-}
 .brand-mark {
   display: block;
   width: 100%;
@@ -504,16 +499,6 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   align-items: center;
   gap: 4px;
   margin-left: auto;
-}
-.sheet-drawings {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--rg-control-height);
-  padding-inline: 6px;
-  color: var(--rg-action);
-  font-size: 13px;
-  text-underline-offset: 3px;
-  white-space: nowrap;
 }
 .clear-wrap {
   position: relative;
@@ -584,54 +569,11 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   max-width: 680px;
   margin-inline: auto;
 }
-/* 비어 있을 때는 인사와 시작점을 입력창 가까이에 둔다. */
-.thread.is-empty {
-  display: flex;
-  flex-direction: column;
-}
-.thread.is-empty .greet {
-  width: 100%;
-  margin-top: auto;
-}
-
-/* 인사: 상담은 룸꾸의 말풍선으로 시작한다. */
-.greet,
 .msg.assistant {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
   column-gap: 10px;
   align-items: start;
-}
-.greet {
-  animation: rise 0.4s var(--ease) both;
-}
-.greet .bubble + .bubble {
-  margin-top: 6px;
-}
-.greet .bubble .link {
-  margin-left: 8px;
-}
-.greet-start {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-}
-.greet-start p {
-  margin: 0;
-  font-weight: 600;
-}
-.greet-start button {
-  min-height: 44px;
-  padding-inline: 8px;
-  white-space: nowrap;
-}
-.greet-label {
-  margin: 20px 0 0;
-  font-weight: 500;
-  font-size: 13px;
-  color: var(--ink-2);
 }
 .msg-who {
   display: contents;
@@ -653,49 +595,6 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   background: var(--card);
   box-shadow: var(--shadow-small);
   overflow-wrap: anywhere;
-}
-.starters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 8px;
-}
-.starter {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-height: 64px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--card);
-  text-align: left;
-  box-shadow: var(--shadow-small);
-  transition:
-    border-color 0.15s var(--ease),
-    transform 0.12s var(--ease);
-}
-.starter:hover {
-  border-color: var(--ink-3);
-}
-.starter:active {
-  transform: scale(0.98);
-}
-.starter .icon {
-  margin-top: 2px;
-  color: var(--ink-2);
-}
-.starter strong {
-  display: block;
-  font-weight: 600;
-  font-size: 14px;
-}
-.starter small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--ink-3);
 }
 .prompt-examples {
   display: flex;
@@ -2046,7 +1945,7 @@ button.row:hover,
   position: absolute;
   z-index: 8;
   top: 12px;
-  left: calc(var(--inset-left) + 4px);
+  left: 12px;
   right: 12px;
   display: flex;
   align-items: center;
@@ -2171,7 +2070,7 @@ button.row:hover,
   top: 52px;
   left: 0;
   width: min(344px, 100%);
-  max-height: calc(var(--app-h, 100dvh) - var(--inset-bottom) - 72px);
+  max-height: calc(var(--app-h, 100dvh) - var(--studio-h) - var(--inset-bottom) - 72px);
   overflow: auto;
   overscroll-behavior: contain;
   display: grid;
@@ -2385,7 +2284,7 @@ button.row:hover,
   width: 304px;
   max-width: calc(100vw - 16px);
   /* 모바일에서는 아래 시트 위쪽까지만 연다. */
-  max-height: calc(var(--app-h, 100vh) - var(--inset-bottom) - 72px);
+  max-height: calc(var(--app-h, 100vh) - var(--studio-h) - var(--inset-bottom) - 72px);
   overflow-y: auto;
 }
 .pop-label {
@@ -2451,12 +2350,12 @@ button.row:hover,
   position: absolute;
   z-index: 5;
   bottom: calc(var(--inset-bottom) + 64px);
-  left: calc((100% + var(--inset-left)) / 2);
+  left: 50%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: calc(100% - var(--inset-left) - 24px);
+  max-width: calc(100% - 24px);
   height: 36px;
   padding: 0 6px 0 12px;
   border: 1px solid var(--line);
@@ -2493,7 +2392,7 @@ button.row:hover,
 .stage-empty {
   position: absolute;
   z-index: 4;
-  left: calc((100% + var(--inset-left)) / 2);
+  left: 50%;
   top: calc((100% - var(--inset-bottom)) / 2 + 80px);
   transform: translate(-50%, -50%);
   display: flex;
@@ -2908,7 +2807,7 @@ button.avatar-tag {
   position: absolute;
   z-index: 6;
   bottom: calc(var(--controls-bottom, 0px) + 12px);
-  left: calc(var(--inset-left) + 12px);
+  left: 12px;
   right: 12px;
   display: flex;
   align-items: center;
@@ -3008,10 +2907,10 @@ button.avatar-tag {
   --sheet-h: 188px;
 }
 .sheet[data-snap='half'] {
-  --sheet-h: 54%;
+  --sheet-h: 50%;
 }
 .sheet[data-snap='full'] {
-  --sheet-h: calc(100% - 52px);
+  --sheet-h: calc(100% - var(--studio-h) - 52px);
 }
 .sheet-handle {
   display: grid;
@@ -3035,10 +2934,6 @@ button.avatar-tag {
   padding: 0 max(8px, calc((100% - 696px) / 2)) 0 max(16px, calc((100% - 680px) / 2));
   gap: 10px;
 }
-.sheet.is-mobile .sheet-head .chat-avatar {
-  width: 36px;
-  height: 36px;
-}
 .sheet.is-mobile .thread {
   padding: 12px 16px 16px;
 }
@@ -3057,7 +2952,6 @@ button.avatar-tag {
   --sheet-h: max(54%, min(188px, calc(100% - 52px)));
 }
 /* 좁은 화면에서는 왼쪽 여백을 아끼려고 얼굴과 이름을 말풍선 위 한 줄로 올린다. */
-.sheet.is-mobile .greet,
 .sheet.is-mobile .msg.assistant {
   display: block;
 }
@@ -3102,9 +2996,6 @@ button.avatar-tag {
 }
 .sheet[data-snap='peek'] .collapsed-last span {
   -webkit-line-clamp: 1;
-}
-.sheet.is-mobile .thread.is-empty .greet {
-  margin-top: 0;
 }
 .app.is-mobile .stage-top {
   top: 8px;
@@ -3253,14 +3144,7 @@ button.avatar-tag {
   .app.is-mobile .object-bar:has(.bar-pose) .object-name {
     display: none;
   }
-  .starter {
-    min-height: 52px;
-    padding: 10px;
-    gap: 8px;
-  }
-  .starter small {
-    display: none;
-  }
+
   /* 좁은 화면에서는 사진 버튼을 + 메뉴로 넘겨 입력 글이 한 줄에 들어가게 한다. */
   .composer-box > .icon-btn {
     display: none;

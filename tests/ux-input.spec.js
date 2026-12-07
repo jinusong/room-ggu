@@ -633,6 +633,7 @@ test('알림은 키보드 초점 중 유지되고 Esc로 닫힌다', async ({ pa
 
 test('화면이 좁아지면 작성 중인 글의 높이를 다시 계산한다', async ({ page }) => {
   await start(page);
+  await page.getByRole('separator', { name: '대화 폭 조절' }).press('End');
   const input = page.locator('#chat-input');
   await input.fill('책상과 침대를 놓을 방을 꾸미고 싶어요. '.repeat(4));
   const before = await input.evaluate((e) => e.clientHeight);

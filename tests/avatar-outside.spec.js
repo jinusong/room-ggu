@@ -48,7 +48,7 @@ const clearArea = (page) =>
       css = getComputedStyle(document.documentElement),
       num = (name) => parseFloat(css.getPropertyValue(name)) || 0;
     return {
-      left: stage.left + num('--inset-left'),
+      left: stage.left,
       right: stage.right,
       top: document.querySelector('.stage-top').getBoundingClientRect().bottom,
       bottom: stage.bottom - num('--inset-bottom'),

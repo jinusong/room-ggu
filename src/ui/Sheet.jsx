@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import * as store from '../app/store.js';
 import { app } from '../app/store.js';
-import { HOUSING_DRAWINGS } from '../app/navigation.js';
+import { WorkspaceDesk } from './Workspace.jsx';
 import { Icon } from './icons.js';
 import { Thread } from './Thread.jsx';
 import { Composer } from './Composer.jsx';
-import { BrandMark, useOutside } from './widgets.jsx';
+import { useOutside } from './widgets.jsx';
 
 const OFF_TEXT = {
   user: '모델 꺼 둠',
@@ -93,7 +93,7 @@ function Status() {
 
 // 대화 열의 폭. 사용자가 끌어 맞춘 값은 이 브라우저에만 기억한다.
 const WIDTH_KEY = 'room-ggu-chat-width';
-// 기본 폭은 화면의 절반이다(CSS). 끌어서는 화면의 70%까지 넓히되, 방 쪽에 위 도구 줄이 들어갈 폭(520px)은 남긴다.
+// 작업대 왼쪽 경계를 끌어 폭을 조절한다. 도면 쪽에는 최소 520px을 남긴다.
 const widthLimits = () => [
   360,
   Math.max(380, Math.min(Math.round(innerWidth * 0.7), innerWidth - 520)),
@@ -179,7 +179,7 @@ function Resizer({ sheetRef }) {
       }}
       onPointerMove={(e) => {
         const current = drag.current;
-        if (current?.pointerId === e.pointerId) set(current.w + e.clientX - current.x, false);
+        if (current?.pointerId === e.pointerId) set(current.w + current.x - e.clientX, false);
       }}
       onPointerUp={(e) => {
         if (drag.current?.pointerId !== e.pointerId) return;
@@ -198,8 +198,8 @@ function Resizer({ sheetRef }) {
       }}
       onKeyDown={(e) => {
         const next = {
-          ArrowLeft: width() - 24,
-          ArrowRight: width() + 24,
+          ArrowLeft: width() + 24,
+          ArrowRight: width() - 24,
           Home: min,
           End: max,
         }[e.key];
@@ -214,6 +214,10 @@ function Resizer({ sheetRef }) {
 const SNAPS = ['peek', 'half', 'full'];
 
 export function Sheet({ mobile, sheetRef }) {
+  const [deskAt, setDeskAt] = useState(null);
+  const deskFocus = useRef(null);
+  const latestId = app.thread.at(-1)?.id;
+  const desk = !latestId || deskAt === latestId;
   const [confirmClear, setConfirmClear] = useState(false);
   const clearRef = useRef(null),
     clearTrigger = useRef(null),
@@ -250,7 +254,10 @@ export function Sheet({ mobile, sheetRef }) {
     if (Math.abs(dy) > 4) d.moved = true;
     if (!d.moved) return;
     const el = sheetRef.current;
-    const limit = Math.max(80, (window.visualViewport?.height || innerHeight) - 52);
+    const headerHeight = el.parentElement
+      .querySelector('.studio-bar')
+      .getBoundingClientRect().height;
+    const limit = Math.max(80, (window.visualViewport?.height || innerHeight) - headerHeight - 52);
     el.style.height = `${Math.max(Math.min(150, limit), Math.min(limit, d.h + dy))}px`;
     el.classList.add('is-dragging');
   };
@@ -305,18 +312,19 @@ export function Sheet({ mobile, sheetRef }) {
         </button>
       )}
       <header class="sheet-head">
-        <BrandMark />
+        <Icon name={desk ? 'layers' : 'message-square'} size={20} />
         <div class="chat-id">
           <span class="chat-name">
-            <strong>룸꾸</strong>
-            <span class="sheet-title">방 꾸미기 상담</span>
+            <strong>{desk ? '내 방 작업대' : '방 꾸미기 상담'}</strong>
           </span>
           <Status />
         </div>
         <div class="sheet-actions">
-          <a class="sheet-drawings" href={HOUSING_DRAWINGS} aria-label="행복주택 공고 도면 찾기">
-            공고 도면
-          </a>
+          {latestId && (
+            <button class="desk-switch" onClick={() => setDeskAt(desk ? null : latestId)}>
+              {desk ? '상담 보기' : '작업대'}
+            </button>
+          )}
           <button
             class="icon-btn"
             aria-label="상담 모델 선택"
@@ -379,7 +387,7 @@ export function Sheet({ mobile, sheetRef }) {
               title={collapsed ? '대화 펼치기' : '대화 접기'}
               onClick={() => store.setCollapsed(!collapsed)}
             >
-              <Icon name={collapsed ? 'panel-left-open' : 'panel-left-close'} />
+              <Icon name={collapsed ? 'panel-right-open' : 'panel-right-close'} />
             </button>
           )}
         </div>
@@ -393,7 +401,8 @@ export function Sheet({ mobile, sheetRef }) {
           <Icon name="chevron-up" size={16} />
         </button>
       )}
-      {!collapsed && <Thread mobile={mobile} />}
+      {!collapsed &&
+        (desk ? <WorkspaceDesk focusRequest={deskFocus} /> : <Thread focusRequest={deskFocus} />)}
       <Composer
         mobile={mobile}
         onFocusChange={(f) => {

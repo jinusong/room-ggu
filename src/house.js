@@ -217,7 +217,7 @@ export class HouseScene extends PlanCanvas {
       this.scale = Math.max(
         0.2,
         Math.min(
-          Math.max(60, W - left - right - pad * 2) / (maxX - minX),
+          Math.max(60, W - left - right - Math.max(52, pad) * 2) / (maxX - minX),
           Math.max(60, H - top - bottom - pad * 2) / (maxZ - minZ),
         ),
       );
@@ -231,6 +231,24 @@ export class HouseScene extends PlanCanvas {
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.fillStyle = PAPER;
     c.fillRect(0, 0, W, H);
+    if (this.state.grid) {
+      // 방 밖에서도 같은 축척을 읽을 수 있게 바닥의 50cm 격자를 연장한다.
+      const spacing = scale / 2;
+      if (spacing >= 12) {
+        c.beginPath();
+        for (let x = ox % spacing; x < W; x += spacing) {
+          c.moveTo(x, 0);
+          c.lineTo(x, H);
+        }
+        for (let y = oy % spacing; y < H; y += spacing) {
+          c.moveTo(0, y);
+          c.lineTo(W, y);
+        }
+        c.strokeStyle = 'rgba(65, 79, 69, 0.10)';
+        c.lineWidth = 0.7;
+        c.stroke();
+      }
+    }
     const conflicts = floorplanWarnings(list, plan),
       layout = houseLayout(this.state),
       wall = Math.max(3, 0.08 * scale);
