@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>룸꾸 패치노트 · 2026.11.30–12.07</title>
+    <meta name="description" content="공고 평면도를 내 방 3D로 불러오는 방법, 과천 S12 가구 배치 비교, 입주 준비와 편집 버그 수정. 11월 30일부터 12월 7일까지의 룸꾸 업데이트.">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="룸꾸 패치노트 · 평면도에서 3D까지">
+    <meta property="og:description" content="2026.11.30–12.07 · 공고 도면 가져오기, 여섯 가지 집 템플릿, 침대와 책상 비교, 작업실 개편.">
+    <meta property="og:image" content="https://jinusong.github.io/room-ggu/housing-room-model.webp">
+    <meta property="og:image:alt" content="햇빛이 드는 방에 침대와 책상을 놓은 룸꾸 모형">
+    <meta property="og:url" content="https://jinusong.github.io/room-ggu/patch-notes/2026-12-07/">
+    <link rel="canonical" href="https://jinusong.github.io/room-ggu/patch-notes/2026-12-07/">
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #faf9f6; color: var(--rg-ink); font: 16px/1.7 var(--rg-font); word-break: keep-all; overflow-wrap: anywhere; }
+      a { color: var(--rg-action); text-underline-offset: .24em; }
+      a:focus-visible { outline: 3px solid var(--rg-focus); outline-offset: 3px; border-radius: 2px; }
+      .wrap { width: min(1180px, calc(100% - 80px)); margin-inline: auto; }
+      .mast { background: #21251f; color: white; }
+      .mast .wrap, .brand, .foot .wrap { display: flex; align-items: center; }
+      .mast .wrap { min-height: 62px; gap: 18px; }
+      .mast a { color: inherit; text-decoration: none; }
+      .mast a:focus-visible { outline-color: white; }
+      .brand { min-height: 44px; gap: 8px; font-size: 22px; font-weight: 800; letter-spacing: -.07em; }
+      .brand img { width: 30px; height: 30px; }
+      .section-name { border-inline-start: 1px solid #748078; padding-inline-start: 18px; font-size: 14px; }
+      .go { margin-left: auto; font-size: 14px; display: inline-flex; gap: .6em; align-items: center; min-height: 44px; }
+      .go:hover, .brand:hover { text-decoration: underline; }
+      .skip { position: absolute; left: 1rem; transform: translateY(-150%); color: white; background: #172b49; padding: 8px 15px; z-index: 3; }
+      .skip:focus { transform: translateY(8px); }
+      .hero { background: #c5d7f1; color: #18283c; isolation: isolate; position: relative; overflow: hidden; }
+      .hero .wrap { position: relative; min-height: 440px; display: grid; align-items: center; }
+      .hero-copy { z-index: 1; width: 45%; padding: 48px 0 50px; }
+      .issue { margin: 0 0 20px; font: 650 14px/1.5 var(--rg-mono); letter-spacing: .045em; }
+      h1, h2, p, figure, ol, ul { margin: 0; }
+      h1 { margin-bottom: 18px; font-size: clamp(58px, 5.5vw, 82px); line-height: 1.05; letter-spacing: -.075em; }
+      .intro { max-width: 400px; font-size: 18px; line-height: 1.65; }
+      .cover { position: absolute; inset: 0 -3% 0 43%; z-index: -1; }
+      .cover img { width: 100%; height: 100%; object-fit: cover; object-position: 55% 48%; mask-image: linear-gradient(to right, transparent, black 18%, black 88%, transparent); }
+      .read { display: inline-flex; align-items: center; gap: 16px; min-height: 44px; margin-top: 18px; border-bottom: 1px solid; text-decoration: none; font-weight: 700; color: #18283c; }
+      .layout { display: grid; grid-template-columns: minmax(200px, 275px) minmax(0, 748px); gap: clamp(44px, 7vw, 104px); padding-block: 60px 72px; align-items: start; }
+      .contents { position: sticky; top: 24px; align-self: start; }
+      .contents h2 { font-size: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--rg-ink); }
+      .contents ol { list-style: none; padding: 0; }
+      .contents a { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: baseline; min-height: 48px; padding: 13px 0; border-bottom: 1px solid var(--rg-border); color: var(--rg-text); text-decoration: none; line-height: 1.45; }
+      .contents a:hover strong, .contents a:focus-visible strong { text-decoration: underline; color: var(--rg-action); }
+      .contents span, .entry time { font: 650 14px/1.5 var(--rg-mono); color: var(--rg-action); }
+      .contents strong { font-size: 14px; font-weight: 600; }
+      .entry { scroll-margin-top: 24px; }
+      .entry + .entry { border-top: 1px solid var(--rg-border); margin-top: 44px; padding-top: 36px; }
+      .entry h2 { margin: 5px 0 16px; font-size: clamp(26px, 3vw, 42px); line-height: 1.22; letter-spacing: -.055em; }
+      .entry p { margin-block: 12px; }
+      .entry ul { padding-left: 1.15em; }
+      .entry li { margin-block: 10px; padding-inline-start: .2em; }
+      .entry li::marker { color: var(--rg-action); }
+      .entry figure { margin-block: 24px; }
+      .entry figure img { display: block; width: 100%; height: auto; border: 1px solid var(--rg-border); }
+      .entry figcaption { font-size: 13px; color: var(--rg-text-muted); margin-top: 7px; }
+      .entry a { font-weight: 600; }
+      .foot { border-top: 1px solid var(--rg-border); }
+      .foot .wrap { justify-content: space-between; flex-wrap: wrap; min-height: 68px; gap: 0 16px; padding-block: 12px; font-size: 14px; }
+      .foot nav { display: flex; gap: 18px; }
+      .foot a { display: inline-flex; align-items: center; min-height: 44px; }
+      @media (max-width: 760px) {
+        .wrap { width: calc(100% - 36px); }
+        .hero .wrap { display: flex; flex-direction: column; align-items: stretch; }
+        .hero-copy { width: 100%; padding: 32px 0 0; }
+        h1 { font-size: 52px; }
+        h1 br { display: none; }
+        .issue { margin-bottom: 12px; }
+        .intro { font-size: 16px; }
+        .cover { position: relative; inset: auto; align-self: center; width: min(calc(100% + 36px), 510px); height: auto; aspect-ratio: 1.95; }
+        .cover img { mask-image: linear-gradient(to bottom, transparent, black 15%); object-position: center 55%; }
+        .layout { display: block; padding-block: 26px 42px; }
+        .contents { position: static; margin-bottom: 34px; }
+        .contents ol { display: flex; flex-wrap: wrap; gap: 0 12px; padding-top: 4px; }
+        .contents a { display: inline-flex; align-items: center; border: 0; min-height: 44px; padding: 6px 0; }
+        .contents strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .entry + .entry { margin-top: 32px; padding-top: 26px; }
+      }
+      @media (max-width: 420px) {
+        h1 { font-size: clamp(37px, 10.7vw, 45px); }
+        .mast .wrap { min-height: 52px; gap: 12px; }
+        .section-name { padding-inline-start: 12px; }
+      }
+      @media print {
+        .mast, .contents, .read, .foot, .skip { display: none; }
+        body { background: white; color: black; }
+        .wrap { width: 100%; }
+        .hero .wrap { min-height: 0; }
+        .hero-copy { padding: 0; width: 100%; }
+        .cover { display: none; }
+        h1 { font-size: 36px; }
+        .layout { display: block; padding: 20px 0; }
+        h2 { break-after: avoid; }
+        figure { break-inside: avoid; }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#changes">변경 내용으로 건너뛰기</a>
+    <header class="mast"><div class="wrap">
+      <a class="brand" href="https://jinusong.github.io/room-ggu/"><img alt="" width="30" height="30">룸꾸</a>
+      <span class="section-name">패치노트</span>
+      <a class="go" href="https://jinusong.github.io/room-ggu/">작업실 열기 <span aria-hidden="true">↗</span></a>
+    </div></header>
+    <main>
+      <div class="hero"><div class="wrap">
+        <div class="hero-copy">
+          <p class="issue">2026.11.30 — 12.07</p>
+          <h1>평면도에서 <br>3D까지</h1>
+          <p class="intro">가져갈 침대와 책상이 들어갈까요? 행복주택 도면에 내 가구를 놓아 보고, 그대로 3D 작업실로 가져가세요.</p>
+          <a class="read" href="#changes">업데이트 읽기 <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="cover"><img alt="" width="900" height="600"></div>
+      </div></div>
+      <div class="layout wrap">
+        <nav class="contents" aria-labelledby="contents-title"><h2 id="contents-title" tabindex="-1">날짜별 변경 사항</h2><ol></ol></nav>
+        <div class="entries" id="changes" tabindex="-1"></div>
+      </div>
+    </main>
+    <footer class="foot"><div class="wrap"><span>룸꾸 패치노트 · 2026년 12월 7일</span><nav aria-label="패치노트 보관 및 이동"><a href="" download="룸꾸-패치노트-2026-12-07.html">HTML 저장</a><a href="#contents-title">목차로 ↑</a></nav></div></footer>
+  </body>
+</html>
