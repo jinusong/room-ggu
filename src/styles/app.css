@@ -485,6 +485,7 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   font-weight: 600;
   font-size: 17px;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 .sheet-title {
   font-size: 13px;
@@ -503,6 +504,16 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   align-items: center;
   gap: 4px;
   margin-left: auto;
+}
+.sheet-drawings {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--rg-control-height);
+  padding-inline: 6px;
+  color: var(--rg-action);
+  font-size: 13px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
 }
 .clear-wrap {
   position: relative;

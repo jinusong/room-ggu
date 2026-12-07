@@ -1,5 +1,5 @@
 import { WindowControls } from './WindowControls.jsx';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { TYPES, ROOM_TYPES } from '../catalog.js';
 import { layoutWarnings, spaces } from '../data.js';
 import { connections, DOOR } from '../floorplan.js';
@@ -12,7 +12,7 @@ import { app } from '../app/store.js';
 import { findFreeSpot, fitStatus } from '../app/ops.js';
 import { Icon } from './icons.js';
 import { josa } from '../app/text.js';
-import { HOUSING_HOME } from '../app/navigation.js';
+import { HOUSING_DRAWINGS } from '../app/navigation.js';
 import { useOutside, useMenu } from './widgets.jsx';
 
 // 초안과 규격 미리보기를 방 안의 점선 가구로 계산한다.
@@ -109,6 +109,7 @@ const spaceOptions = (list) =>
 
 // 공간 고르기. 브라우저 기본 목록 대신 더보기 메뉴와 같은 팝업을 쓰고, 방마다 종류 아이콘과 크기를 함께 보여 준다.
 function SpacePicker({ label, value, options, onPick }) {
+  const currentLabel = useId();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const menuKeys = useMenu(ref, open, setOpen);
@@ -119,11 +120,12 @@ function SpacePicker({ label, value, options, onPick }) {
         type="button"
         class="space-picker-trigger"
         aria-label={label}
+        aria-describedby={currentLabel}
         data-value={value}
         {...menuKeys.trigger}
       >
         <Icon name={current.icon} size={16} />
-        <span>{current.label}</span>
+        <span id={currentLabel}>{current.label}</span>
         <Icon name="chevron-down" size={14} />
       </button>
       {open && (
@@ -257,7 +259,7 @@ function MoreMenu({ mobile }) {
             <Icon name="cpu" size={16} />
             <span>이 기기의 AI</span>
           </button>
-          <button role="menuitem" class="pop-row" onClick={() => location.assign(HOUSING_HOME)}>
+          <button role="menuitem" class="pop-row" onClick={() => location.assign(HOUSING_DRAWINGS)}>
             <Icon name="house" size={16} />
             <span>도면으로 시작 · 행복주택</span>
           </button>
@@ -723,7 +725,7 @@ function FloorplanControls({ addTrigger }) {
               onClick={() => {
                 setConfirm(false);
                 store.deleteSpace(state.roomId);
-                document.querySelector('.floorplan-room-picker select')?.focus();
+                document.querySelector('.space-picker-trigger')?.focus();
               }}
             >
               삭제
@@ -1054,6 +1056,7 @@ export function Stage({ mobile, sheetRef }) {
         syncThree(true);
       })
       .catch((e) => {
+        if (gone || !app.view.three) return;
         // 배포 전에 연 화면은 지워진 3D 파일을 찾다 실패한다.
         console.warn('3D load failed:', e?.message);
         store.setThree(false);
@@ -1127,7 +1130,18 @@ export function Stage({ mobile, sheetRef }) {
     </div>
   );
   return (
-    <main class="stage" ref={stageRef} aria-label="집 전체 평면도 편집기">
+    <main
+      class="stage"
+      ref={stageRef}
+      tabIndex={-1}
+      aria-label={
+        three
+          ? threeRoom
+            ? app.state.name + ' 3D 편집기'
+            : '집 전체 3D 편집기'
+          : '집 전체 평면도 편집기'
+      }
+    >
       <div id="viewport-house" class="viewport" ref={hostHouse} hidden={three} />
       <div id="viewport-3d" class="viewport" ref={host3d} hidden={!three} />
       <div class="stage-tags" ref={tagsRef} hidden={three && !threeRoom}>

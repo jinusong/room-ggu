@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import * as store from '../app/store.js';
 import { app } from '../app/store.js';
+import { HOUSING_DRAWINGS } from '../app/navigation.js';
 import { Icon } from './icons.js';
 import { Thread } from './Thread.jsx';
 import { Composer } from './Composer.jsx';
@@ -313,6 +314,9 @@ export function Sheet({ mobile, sheetRef }) {
           <Status />
         </div>
         <div class="sheet-actions">
+          <a class="sheet-drawings" href={HOUSING_DRAWINGS} aria-label="행복주택 공고 도면 찾기">
+            공고 도면
+          </a>
           <button
             class="icon-btn"
             aria-label="상담 모델 선택"

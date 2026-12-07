@@ -11,6 +11,57 @@ const bed = {
   angle: 270,
 };
 const source = (type) => `/?notice=2015122300020960&type=${type}`;
+async function tabTo(page, target) {
+  // macOS WebKit의 기본 설정에서는 Option+Tab이 링크까지 순회한다.
+  const allControlsKey =
+    process.platform === 'darwin' && page.context().browser()?.browserType().name() === 'webkit'
+      ? 'Alt+Tab'
+      : 'Tab';
+  for (let i = 0; i < 80; i++) {
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+    await page.keyboard.press(allControlsKey);
+  }
+  await expect(target).toBeFocused();
+}
+
+test('키보드로 공고 도면을 찾아 가져오고 3D에서 방을 고른다', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/?model=off');
+  const entry = page.getByRole('link', { name: '행복주택 공고 도면 찾기' });
+  await expect(entry).toBeInViewport();
+  await tabTo(page, entry);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: '행복주택 모집공고' })).toBeFocused();
+  await expect(page.getByRole('button', { name: '도면 있는 공고' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const plan = page.getByRole('link', { name: '26A 가구 배치 시작' });
+  await expect(plan).toBeInViewport();
+  await tabTo(page, plan);
+  await page.keyboard.press('Enter');
+  const open = page.getByRole('button', { name: '룸꾸로 불러오기 · 3D' });
+  await tabTo(page, open);
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAccessibleDescription(/26A.*실행 취소 한 번/);
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+  await page.keyboard.press('Enter');
+  await tabTo(page, dialog.getByRole('button', { name: '불러와서 3D 보기' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main', { name: '집 전체 3D 편집기' })).toBeFocused();
+  const picker = page.getByRole('button', { name: '3D로 볼 공간' });
+  await expect(picker).toHaveAccessibleDescription('집 전체');
+  await tabTo(page, picker);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  const chosen = await page.locator('[data-room-option]:focus span').textContent();
+  await page.keyboard.press('Enter');
+  await expect(picker).toBeFocused();
+  await expect(picker).toHaveAccessibleDescription(chosen);
+  await expect(page.getByRole('main', { name: chosen + ' 3D 편집기' })).toBeVisible();
+});
 async function prepare(page, type = '16A') {
   await page.addInitScript(
     ({ bed, type }) => {
@@ -83,6 +134,8 @@ test('취소와 준비 중 취소는 기존 배치를 바꾸지 않는다', asyn
   await page.getByRole('button', { name: '룸꾸로 불러오기 · 3D' }).click();
   await page.getByRole('button', { name: '불러와서 3D 보기' }).click();
   await expect(page.getByRole('button', { name: '룸꾸 준비 중…' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '룸꾸 준비 중…' })).toBeFocused();
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText('취소할 수 있어요');
   await page.getByRole('dialog').getByRole('button', { name: '취소', exact: true }).click();
   const loaded = page.waitForResponse(/\/assets\/App-[^/]+\.js/);
   release();
@@ -105,6 +158,7 @@ test('WebGL·저장소가 없어도 도면은 2D로 불러온다', async ({ page
   await page.getByRole('button', { name: '룸꾸로 불러오기 · 3D' }).click();
   await page.getByRole('button', { name: '불러와서 3D 보기' }).click();
   await page.waitForFunction(() => window.__roomggu?.ready() && !window.__roomggu.app.view.three);
+  await expect(page.getByRole('main', { name: '집 전체 평면도 편집기' })).toBeFocused();
   expect(await page.evaluate(() => window.__roomggu.app.state.otherRooms.length)).toBe(4);
   await expect(page.locator('#chat-input')).toBeVisible();
 });
@@ -129,6 +183,28 @@ test('뒤로·앞으로 이동과 새로고침 뒤에도 불러온 집을 이어
       () => window.__roomggu.app.state.items.find((i) => i.id === 'transfer-bed').angle,
     ),
   ).toBe(270);
+});
+
+test('3D 준비 중 2D를 선택하면 뒤늦은 3D 연결 오류가 편집을 방해하지 않는다', async ({ page }) => {
+  await prepare(page);
+  let rejectScene;
+  const interrupted = new Promise((resolve) => (rejectScene = resolve));
+  await page.route(/\/assets\/scene-[^/]+\.js/, async (route) => {
+    await interrupted;
+    await route.abort('failed');
+  });
+  const requested = page.waitForRequest(/\/assets\/scene-[^/]+\.js/);
+  await page.getByRole('button', { name: '불러와서 3D 보기' }).click();
+  await requested;
+  await page.locator('[data-view="2d"]').click();
+  const failed = page.waitForEvent('requestfailed', (request) =>
+    /\/assets\/scene-/.test(request.url()),
+  );
+  rejectScene();
+  await failed;
+  await page.getByRole('button', { name: '선택한 방' }).click();
+  await expect(page.getByRole('menu', { name: '선택한 방' })).toBeVisible();
+  await expect(page.locator('#toast')).not.toContainText('3D를 불러오지 못했어요');
 });
 
 test('편집기 준비 실패는 원본 가구와 기존 룸꾸 배치를 보존한다', async ({ page }) => {

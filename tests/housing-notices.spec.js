@@ -1,6 +1,40 @@
 import { test, expect } from '@playwright/test';
 import { S12_NOTICE_ID } from '../src/app/housing-plans.js';
 
+test('공고 도면 바로가기에서 연결된 도면이 없으면 전체 공고를 다시 볼 수 있다', async ({
+  page,
+}) => {
+  const notice = {
+    id: '123456',
+    title: '시험 공고',
+    region: '서울',
+    status: '공고중',
+    posted: '2026-12-01',
+    deadline: null,
+    url: 'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=123456',
+  };
+  await page.route('**/housing-notices.json', (route) =>
+    route.fulfill({ json: { checkedAt: new Date().toISOString(), notices: [notice] } }),
+  );
+  await page.goto('/?view=housing&scope=plans');
+  await expect(page.getByText('도면 있는 공고가 없어요.')).toBeVisible();
+  await page
+    .getByRole('navigation', { name: '이동' })
+    .getByRole('link', { name: '공고 찾기' })
+    .click();
+  await page.getByRole('button', { name: '전체 공고 보기' }).click();
+  await expect(page.getByRole('button', { name: '전체 공고', exact: true })).toBeFocused();
+  await expect(page).not.toHaveURL(/scope=/);
+  await page.goBack();
+  await expect(page.getByRole('button', { name: '도면 있는 공고' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.goForward();
+  await page.reload();
+  await expect(page.getByRole('link', { name: /시험 공고/ })).toBeVisible();
+});
+
 test('공고 검색과 도면 필터를 함께 쓰고 빈 결과에서 검색으로 돌아간다', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/?view=housing');
