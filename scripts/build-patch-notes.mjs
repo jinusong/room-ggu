@@ -22,7 +22,28 @@ try {
   const page = load(read('scripts/patch-notes-page.html').toString());
   page('style').prepend(read('src/design/tokens.css').toString());
   page('.brand img').attr('src', image('public/room-ggu-icon.png', 'png'));
-  page('.cover img').attr('src', image('public/housing-room-model.webp', 'webp'));
+  let number = 0;
+  function photo(src, caption, alt = caption) {
+    const id = 'photo-' + ++number;
+    const figure = page('<figure></figure>');
+    const open = page('<button class="photo" type="button"></button>')
+      .attr('popovertarget', id).attr('aria-haspopup', 'dialog').attr('aria-label', caption + ' · 확대');
+    const img = page('<img>').attr('src', src).attr('alt', alt);
+    open.append(img, page('<span aria-hidden="true" class="enlarge">＋</span>'));
+    figure.append(open, page('<figcaption></figcaption>').text(caption));
+    const viewer = page('<div class="viewer" popover="auto" role="dialog"></div>')
+      .attr('id', id).attr('aria-label', caption);
+    const close = page('<button type="button" popovertargetaction="hide">닫기</button>').attr('popovertarget', id);
+    viewer.append(page('<header></header>').append(page('<strong></strong>').text(caption), close), img.clone());
+    page('body').append(viewer);
+    return figure;
+  }
+  const pictures = 'docs/screenshots/weekly-1207/';
+  page('.cover').append(
+    photo(image(pictures + 'furnished-plan.webp', 'webp'), '26A 평면도', '26A 공식 도면의 거실에 놓은 침대와 책상'),
+    page('<span class="arrow" aria-hidden="true">→</span>'),
+    photo(image(pictures + 'furnished-three.webp', 'webp'), '같은 배치를 3D로', '같은 침대와 책상을 남긴 26A 집 전체 입체 모형'),
+  );
   const panels = source('.am-doc-body > section');
   if (!panels.length) throw new Error('패치노트 원고에 날짜별 항목이 없습니다.');
   for (const panel of panels) {
@@ -36,9 +57,27 @@ try {
     entry.append(page('<time></time>').attr('datetime', `2026-${month}-${day}`).text(date));
     entry.append(page('<h2></h2>').text(heading));
     const body = source('.am-panel-body', panel);
-    body.find('.am-comment-btn').remove();
-    body.find('[data-am-src]').removeAttr('data-am-src');
-    entry.append(body.html());
+    const gallery = page('<div class="gallery"></div>');
+    const details = page('<details class="notes"><summary>세부 변경 보기</summary></details>');
+    const extras = page('<div class="gallery extra"></div>');
+    let inDetails = false;
+    for (const node of body.find('figure, ul')) {
+      if (node.tagName === 'ul') {
+        details.append(source.html(node));
+        inDetails = true;
+      } else {
+        const img = source('img', node);
+        (inDetails ? extras : gallery).append(photo(img.attr('src'), source('figcaption', node).text(), img.attr('alt')));
+      }
+    }
+    if (extras.children().length) {
+      details.find('summary').text('입주 준비·디자인 시스템도 보기');
+      details.find('summary').after(extras);
+    }
+    const paragraphs = body.find('.am-md > p');
+    if (gallery.children().length === 6) gallery.addClass('templates');
+    entry.append(gallery, page('<p class="lead"></p>').html(paragraphs.first().html()), details);
+    entry.append(page('<p class="actions"></p>').html(paragraphs.last().html()));
     page('.entries').append(entry);
     const link = page('<a></a>').attr('href', '#' + id);
     link.append(page('<span></span>').text(date), page('<strong></strong>').text(heading));
