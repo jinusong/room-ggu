@@ -82,6 +82,8 @@
       .entry li::marker { color: var(--rg-action); }
       .entry figcaption { font-size: 15px; font-weight: 650; color: var(--rg-text); margin-top: 6px; }
       .entry a { font-weight: 600; }
+      .actions { display: flex; align-items: center; flex-wrap: wrap; column-gap: 18px; }
+      .actions a { display: inline-flex; align-items: center; min-height: 44px; }
       .foot { border-top: 1px solid var(--rg-border); }
       .foot .wrap { justify-content: space-between; flex-wrap: wrap; min-height: 68px; gap: 0 16px; padding-block: 12px; font-size: 14px; }
       .foot nav { display: flex; gap: 18px; }
@@ -102,9 +104,7 @@
         .entry .gallery.templates { grid-template-columns: repeat(2,minmax(0,1fr)); }
         .layout { display: block; padding-block: 26px 42px; }
         .contents { position: static; margin-bottom: 34px; }
-        .contents ol { display: flex; flex-wrap: wrap; gap: 0 12px; padding-top: 4px; }
-        .contents a { display: inline-flex; align-items: center; border: 0; min-height: 44px; padding: 6px 0; }
-        .contents strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .contents a { min-height: 44px; padding-block: 8px; align-items: center; }
         .entry + .entry { margin-top: 32px; padding-top: 26px; }
       }
       @media (max-width: 420px) {

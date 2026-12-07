@@ -5,7 +5,7 @@ import {
   readFurnitureNotes,
   writeFurnitureNotes,
 } from '../app/housing-furniture-notes.js';
-import { readFitInputs, trialFurnitureFit } from '../app/housing-fit.js';
+import { fitLink, readFitInputs, readFitLink, trialFurnitureFit } from '../app/housing-fit.js';
 import { Action, Field, StatusTag } from '../design/components.jsx';
 import { ScopeBar } from '../design/task-components.jsx';
 import { PlanSketch } from './PlanSketch.jsx';
@@ -104,17 +104,66 @@ function Result({ plan, trial, notes }) {
   );
 }
 
-export function FurnitureFitPage() {
+function comparePlans(notes) {
+  return { notes, trials: plans.map((p) => trialFurnitureFit(p, notes)) };
+}
+
+function ShareFit({ notes, edit }) {
+  const url = new URL(fitLink(notes), location.href).href;
+  const [status, setStatus] = useState('');
+  const field = useRef(null);
+  useLayoutEffect(() => {
+    if (status === 'manual') field.current.focus();
+  }, [status]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setStatus('copied');
+    } catch {
+      setStatus('manual');
+      field.current?.focus();
+    }
+  }
+  return (
+    <div class="fit-share">
+      <Action type="button" variant="secondary" onClick={edit}>
+        치수 수정
+      </Action>
+      <Action type="button" variant="secondary" onClick={copy}>
+        결과 링크 복사
+      </Action>
+      <span role="status">{status === 'copied' ? '결과 링크를 복사했어요.' : ''}</span>
+      {status === 'manual' && (
+        <label>
+          이 주소를 복사하세요
+          <input
+            ref={field}
+            type="url"
+            value={url}
+            onFocus={(e) => e.currentTarget.select()}
+            readOnly
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+
+export function FurnitureFitPage({ sharedHash = '' }) {
+  const [shared] = useState(() => readFitLink(sharedHash));
   const [saved] = useState(readFurnitureNotes);
   const [draft, setDraft] = useState(() =>
     Object.fromEntries(
-      saved.notes.map((n) => [n.type, { width: String(n.width), depth: String(n.depth) }]),
+      (shared?.notes ?? saved.notes).map((n) => [
+        n.type,
+        { width: String(n.width), depth: String(n.depth) },
+      ]),
     ),
   );
-  const [fromNotes, setFromNotes] = useState(saved.notes.length > 0);
+  const [source, setSource] = useState(shared?.notes ? 'link' : saved.notes.length ? 'memo' : '');
   const [memoMessage, setMemoMessage] = useState('');
   const [errors, setErrors] = useState({}),
-    [result, setResult] = useState(null),
+    [result, setResult] = useState(() => (shared?.notes ? comparePlans(shared.notes) : null)),
     [changed, setChanged] = useState(false);
   const form = useRef(null),
     heading = useRef(null);
@@ -125,7 +174,9 @@ export function FurnitureFitPage() {
     const next = { ...draft, [type]: { ...draft[type], [field]: value } };
     setDraft(next);
     setMemoMessage('');
-    setFromNotes(false);
+    setSource('');
+    if (location.hash && shared)
+      history.replaceState(history.state, '', location.pathname + location.search);
     if (result) setChanged(true);
     setResult(null);
     if (Object.keys(errors).length)
@@ -147,7 +198,7 @@ export function FurnitureFitPage() {
       return;
     }
     setChanged(false);
-    setResult({ notes, trials: plans.map((p) => trialFurnitureFit(p, notes)) });
+    setResult(comparePlans(notes));
   }
   function saveComparedNotes() {
     const current = readFurnitureNotes();
@@ -176,9 +227,15 @@ export function FurnitureFitPage() {
           <form ref={form} onSubmit={compare} noValidate>
             <h2>가져갈 가구</h2>
             <p>비교할 가구만 입력하세요. 가로와 깊이는 cm로 적어 주세요.</p>
-            {fromNotes && (
+            {shared?.error && location.hash === sharedHash && !result && (
+              <p role="status">{shared.error}</p>
+            )}
+            {source && (
               <p class="fit-source">
-                <Icon name="ruler" size={16} />이 브라우저에 저장한 가구 치수를 불러왔어요.
+                <Icon name="ruler" size={16} />
+                {source === 'link'
+                  ? '공유 링크에 담긴 가구 치수예요.'
+                  : '이 브라우저에 저장한 가구 치수를 불러왔어요.'}
               </p>
             )}
             {!saved.saved && (
@@ -232,6 +289,14 @@ export function FurnitureFitPage() {
             <h2 id="fit-result-title" ref={heading} tabIndex={-1}>
               {result ? '시험 배치 결과' : '두 주택형의 배치 구역'}
             </h2>
+            {result && (
+              <p>
+                {COMPLEX} ·{' '}
+                {result.notes
+                  .map((n) => names[n.type] + ' ' + n.width + ' × ' + n.depth + 'cm')
+                  .join(' · ')}
+              </p>
+            )}
             <p role="status" class="fit-verdict">
               {changed
                 ? '치수가 바뀌었어요. 다시 놓아 보면 결과가 갱신돼요.'
@@ -241,6 +306,15 @@ export function FurnitureFitPage() {
                     : '두 주택형 모두에서 ' + subject + '를 찾지 못했어요.'
                   : '두 도면은 같은 축척이에요. 치수를 입력하면 가구 위치가 표시돼요.'}
             </p>
+            {result && (
+              <ShareFit
+                key={fitLink(result.notes)}
+                notes={result.notes}
+                edit={() =>
+                  form.current.elements.namedItem(result.notes[0].type + '-width')?.focus()
+                }
+              />
+            )}
             <div class="fit-plans">
               {plans.map((plan, i) => (
                 <Result key={plan.id} plan={plan} trial={result?.trials[i]} notes={result?.notes} />

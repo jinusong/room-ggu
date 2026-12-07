@@ -41,7 +41,7 @@ async function start() {
     const { FurnitureFitPage } = await import('./ui/FurnitureFitPage.jsx');
     if (seq !== routeSeq) return;
     document.title = '룸꾸 — 내 가구로 주택형 비교';
-    render(<FurnitureFitPage />, target);
+    render(<FurnitureFitPage key={seq} sharedHash={location.hash} />, target);
   } else if (view === 'housing-check') {
     const { HousingCheckPage } = await import('./ui/HousingCheckPage.jsx');
     if (seq !== routeSeq) return;

@@ -5,6 +5,39 @@ const url = '/?tool=furniture-fit';
 const compare = (page) => page.getByRole('button', { name: '두 주택형에 놓아 보기' });
 const memo = (page) => page.getByRole('button', { name: '비교한 치수를 메모에 저장' });
 const card = (page, type) => page.getByRole('article', { name: type + ' 시험 배치' });
+
+test('패치노트의 비교 예시를 열고 수정한 결과 링크를 다시 열 수 있다', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/patch-notes/2026-12-07/index.html');
+  const link = new URL(
+    await page.getByRole('link', { name: '그림 속 침대와 책상으로 비교하기' }).getAttribute('href'),
+  );
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+  });
+  await page.goto('/' + link.search + link.hash);
+  await expect(page.getByRole('heading', { name: '시험 배치 결과' })).toBeFocused();
+  await expect(card(page, '26A').locator('[data-trial-item]')).toHaveCount(2);
+  await page.getByRole('button', { name: '치수 수정' }).press('Enter');
+  await expect(page.locator('[name=bed-width]')).toBeFocused();
+  await page.locator('[name=bed-width]').fill('100.5');
+  await expect(page.getByRole('button', { name: '결과 링크 복사' })).toHaveCount(0);
+  await compare(page).click();
+  await page.getByRole('button', { name: '결과 링크 복사' }).click();
+  const field = page.getByRole('textbox', { name: '이 주소를 복사하세요' });
+  await expect(field).toBeFocused();
+  const recipient = await context.newPage();
+  await recipient.goto(await field.inputValue());
+  await expect(recipient.locator('[name=bed-width]')).toHaveValue('100.5');
+  await expect(card(recipient, '26A').locator('[data-trial-item]')).toHaveCount(2);
+  expect(await recipient.evaluate((key) => localStorage.getItem(key), memoKey)).toBeNull();
+  await page.goto('/' + link.search + link.hash);
+  await expect(page.locator('[name=bed-width]')).toHaveValue('150');
+  await expect(page.getByRole('heading', { name: '시험 배치 결과' })).toBeFocused();
+});
+
 async function pair(page) {
   for (const [key, value] of Object.entries({
     'bed-width': '150',

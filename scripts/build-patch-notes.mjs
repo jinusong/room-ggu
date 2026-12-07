@@ -76,8 +76,9 @@ try {
     }
     const paragraphs = body.find('.am-md > p');
     if (gallery.children().length === 6) gallery.addClass('templates');
-    entry.append(gallery, page('<p class="lead"></p>').html(paragraphs.first().html()), details);
-    entry.append(page('<p class="actions"></p>').html(paragraphs.last().html()));
+    const actions = page('<nav class="actions"></nav>').attr('aria-label', heading + ' 관련 링크');
+    for (const link of paragraphs.last().find('a')) actions.append(source.html(link));
+    entry.append(gallery, page('<p class="lead"></p>').html(paragraphs.first().html()), actions, details);
     page('.entries').append(entry);
     const link = page('<a></a>').attr('href', '#' + id);
     link.append(page('<span></span>').text(date), page('<strong></strong>').text(heading));

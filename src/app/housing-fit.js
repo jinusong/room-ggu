@@ -2,6 +2,27 @@ import { footprint } from '../data.js';
 import { housingRoom, placementIssue } from './housing-layout.js';
 import { NOTE_FURNITURE, furnitureMeasure } from './housing-furniture-notes.js';
 
+export function fitLink(notes) {
+  const sizes = new URLSearchParams(
+    notes.map(({ type, width, depth }) => [type, width + 'x' + depth]),
+  );
+  return '?tool=furniture-fit#' + sizes;
+}
+
+export function readFitLink(hash) {
+  const sizes = new URLSearchParams(hash.replace(/^#/, ''));
+  const notes = [];
+  for (const { type } of NOTE_FURNITURE) {
+    const values = sizes.getAll(type);
+    if (!values.length) continue;
+    const axes = values[0].split('x').map(furnitureMeasure);
+    if (values.length !== 1 || axes.length !== 2 || axes.includes(null))
+      return { error: '링크의 가구 치수를 읽지 못했어요. 입력칸에서 치수를 확인해 주세요.' };
+    notes.push({ type, width: axes[0], depth: axes[1] });
+  }
+  return notes.length ? { notes } : null;
+}
+
 // 시험 배치는 선택한 침대·책상 각 하나만 다룬다. 위치는 실제 도면 편집기와 같은 m 좌표다.
 export function readFitInputs(draft) {
   const notes = [];
