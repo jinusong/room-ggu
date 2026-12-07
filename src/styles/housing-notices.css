@@ -6,6 +6,12 @@
 .hn-main > .housing-saved-preparation {
   margin: 0 0 16px;
 }
+.hn-directory[data-plans-entry] {
+  min-block-size: 100dvh;
+}
+#hn-directory-title {
+  scroll-margin-block-start: 16px;
+}
 .hn-hero {
   display: grid;
   grid-template-columns: 1fr 1.05fr;

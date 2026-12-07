@@ -151,7 +151,7 @@ export function ComparisonTable({ label, columns, rows }) {
   );
 }
 
-export function DialogPanel({ title, sheet, onClose, children }) {
+export function DialogPanel({ title, describedBy, sheet, onClose, children }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -165,6 +165,7 @@ export function DialogPanel({ title, sheet, onClose, children }) {
       class={'rg-dialog hp-dialog' + (sheet ? ' rg-sheet hp-sheet' : '')}
       ref={ref}
       aria-label={title}
+      aria-describedby={describedBy}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

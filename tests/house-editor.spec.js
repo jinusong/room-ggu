@@ -77,6 +77,7 @@ for (const [width, height] of [
     expect(await read(page)).toEqual(edited);
     await remove.click();
     await confirmation.getByRole('button', { name: '삭제', exact: true }).click();
+    await expect(editor(page).getByRole('button', { name: '선택한 방' })).toBeFocused();
     expect((await read(page)).roomOrder).toHaveLength(1);
     await editor(page).getByRole('button', { name: '실행 취소', exact: true }).click();
     expect(await read(page)).toEqual(edited);

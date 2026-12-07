@@ -316,6 +316,7 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
               <div class="hp-board-links">
                 <Action
                   variant="secondary"
+                  aria-haspopup="dialog"
                   onClick={(e) => {
                     setOpenError('');
                     openDialog('transfer', e.currentTarget);
@@ -427,9 +428,13 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
         </DialogPanel>
       )}
       {popup === 'transfer' && (
-        <DialogPanel title="룸꾸에서 3D로 꾸미기" onClose={closeTransfer}>
+        <DialogPanel
+          title="룸꾸에서 3D로 꾸미기"
+          describedBy="hp-transfer-summary hp-transfer-undo"
+          onClose={closeTransfer}
+        >
           <div class="hp-transfer">
-            <p>
+            <p id="hp-transfer-summary">
               <strong>
                 {plan.complexName} {plan.type}
               </strong>
@@ -451,7 +456,7 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
                 </li>
               </ul>
             </details>
-            <p>
+            <p id="hp-transfer-undo">
               현재 룸꾸 배치를 바꿔요. 불러온 뒤 <strong>실행 취소 한 번</strong>으로 이전 배치를
               복구해요. 이 화면의 주택형별 저장본은 유지해요.
             </p>
@@ -460,11 +465,15 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
               <Action variant="secondary" onClick={closeTransfer}>
                 취소
               </Action>
-              <Action disabled={opening} onClick={transfer}>
+              <Action aria-disabled={opening || undefined} onClick={() => !opening && transfer()}>
                 {opening ? '룸꾸 준비 중…' : '불러와서 3D 보기'}
               </Action>
             </div>
-            <p class="hp-transfer-note">3D를 지원하지 않는 기기에서는 2D로 열어요.</p>
+            <p class="hp-transfer-note" role="status">
+              {opening
+                ? '도면을 불러오는 중이에요. 취소할 수 있어요.'
+                : '3D를 지원하지 않는 기기에서는 2D로 열어요.'}
+            </p>
           </div>
         </DialogPanel>
       )}

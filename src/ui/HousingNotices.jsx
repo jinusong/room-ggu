@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { HOUSING_PLANS, NOTICE_LIST, S12_NOTICE_ID, studioLink } from '../app/housing-plans.js';
 import { HousingStudio } from './HousingStudio.jsx';
 import { HousingHeader } from './HousingHeader.jsx';
@@ -93,14 +93,36 @@ function ReadyNotice({ notice }) {
     </article>
   );
 }
-export function HousingNotices({ requested, onOpenEditor }) {
+export function HousingNotices({ requested, initialPlansOnly, onOpenEditor }) {
+  const directoryTitle = useRef(null);
   const searchInput = useRef(null);
   const allNotices = useRef(null);
   const [data, setData] = useState(null),
     [failed, setFailed] = useState(false),
     [attempt, retry] = useState(0),
     [query, setQuery] = useState(''),
-    [withPlanOnly, setWithPlanOnly] = useState(false);
+    [withPlanOnly, setWithPlanOnly] = useState(initialPlansOnly);
+  useLayoutEffect(() => {
+    if (initialPlansOnly && !location.hash) {
+      directoryTitle.current.focus({ preventScroll: true });
+      directoryTitle.current.scrollIntoView({ block: 'start' });
+    }
+  }, []);
+  function changeScope(plansOnly) {
+    setWithPlanOnly(plansOnly);
+    if (requested) return;
+    const url = new URL(location.href);
+    if (plansOnly) url.searchParams.set('scope', 'plans');
+    else url.searchParams.delete('scope');
+    history.replaceState(history.state, '', url);
+  }
+  useEffect(() => {
+    if (requested) return;
+    const restoreScope = () =>
+      setWithPlanOnly(new URLSearchParams(location.search).get('scope') === 'plans');
+    window.addEventListener('popstate', restoreScope);
+    return () => window.removeEventListener('popstate', restoreScope);
+  }, [requested]);
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -180,17 +202,25 @@ export function HousingNotices({ requested, onOpenEditor }) {
             />
           </div>
         </section>
-        <section class="hn-directory" aria-labelledby="hn-directory-title">
+        <section
+          class="hn-directory"
+          aria-labelledby="hn-directory-title"
+          data-plans-entry={initialPlansOnly || undefined}
+        >
           <NoticeSearch
             query={query}
             setQuery={setQuery}
             withPlanOnly={withPlanOnly}
-            setWithPlanOnly={setWithPlanOnly}
+            setWithPlanOnly={changeScope}
             count={data && visible.length}
             searchInput={searchInput}
             allNotices={allNotices}
             inputId="notice-search"
-            heading={<h2 id="hn-directory-title">행복주택 모집공고</h2>}
+            heading={
+              <h2 id="hn-directory-title" ref={directoryTitle} tabIndex={-1}>
+                행복주택 모집공고
+              </h2>
+            }
           />
           <div class="hn-source">
             {data && <span>확인 {checkedDate.format(new Date(data.checkedAt))} (한국시간)</span>}
@@ -263,7 +293,7 @@ export function HousingNotices({ requested, onOpenEditor }) {
                     searchInput.current?.focus();
                   }}
                   clearScope={() => {
-                    setWithPlanOnly(false);
+                    changeScope(false);
                     allNotices.current?.focus();
                   }}
                 />

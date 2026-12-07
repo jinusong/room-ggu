@@ -16,7 +16,9 @@ async function openRoomEditor(plan, items, current) {
   routeSeq++;
   history.pushState(null, '', '?editor=free');
   document.title = '룸꾸 — 내 방 꾸미기';
-  render(<App />, document.getElementById('app'));
+  const target = document.getElementById('app');
+  render(<App />, target);
+  target.querySelector('main')?.focus({ preventScroll: true });
 }
 
 async function start() {
@@ -57,7 +59,14 @@ async function start() {
             variant: params.get('variant') || 'default',
           }
         : null;
-    render(<HousingNotices requested={requested} onOpenEditor={openRoomEditor} />, target);
+    render(
+      <HousingNotices
+        requested={requested}
+        initialPlansOnly={!requested && params.get('scope') === 'plans'}
+        onOpenEditor={openRoomEditor}
+      />,
+      target,
+    );
   }
 }
 window.addEventListener('popstate', start);
