@@ -555,3 +555,44 @@ test('가구 여럿의 요청은 다섯 번째부터도 빠뜨리지 않고 과�
   assert.equal(p.error, true);
   assert.equal(p.batchLimit, true);
 });
+
+test('가구 이름 뒤에 붙인 치수(140x70cm)는 목록에 없는 물건으로 읽지 않는다', () => {
+  // 12-07 재검토: 치수를 붙여 쓴 가장 흔한 입력이 “140x70cm은 아직 가구 목록에 없어요”로 거절되던 회귀.
+  const s = exampleState();
+  for (const [text, dims] of [
+    ['책상 140x70cm 놓아줘', [140, 74, 70]],
+    ['책상 140×70cm 놓아줘', [140, 74, 70]],
+    ['침대 100x200cm 놓아줘', [100, 55, 200]],
+  ]) {
+    const p = planTurn(text, { state: s, target: room });
+    assert.equal(p.intent, 'furniture', text);
+    assert.equal(p.unlisted, undefined, text);
+    assert.deepEqual(p.changes.draft.dims, dims, text);
+  }
+  assert.deepEqual(objectsOf('책상 120x60 놓아줘'), { known: ['desk'], unlisted: [], place: null });
+  assert.deepEqual(planTurn('컴퓨터 120x60 놓아줘', { state: s, target: room }).unlisted, [
+    '컴퓨터',
+  ]);
+});
+
+test('“~로 하고”로 이은 방 치수는 뒤 가구 초안으로 넘기지 않는다', () => {
+  // 12-07 재검토: 방 3.4 × 2.9m가 침대 초안의 340 × 290cm로 들어가던 회귀.
+  const s = exampleState();
+  const p = planTurn('방 가로 3.4m 세로 2.9m로 하고 침대 100x200cm, 책상 120x60cm 놓아줘', {
+    state: s,
+    target: room,
+  });
+  assert.deepEqual([p.changes.room.w, p.changes.room.d], [3.4, 2.9]);
+  assert.equal(p.changes.draft.type, 'bed');
+  assert.deepEqual(p.changes.draft.dims, [100, 55, 200]);
+  assert.deepEqual(
+    p.changes.queue.map((q) => [q.type, q.dims[0], q.dims[2]]),
+    [['desk', 120, 60]],
+  );
+  const single = planTurn('방 가로 3.4m 세로 2.9m로 하고 침대 100x200cm 놓아줘', {
+    state: s,
+    target: room,
+  });
+  assert.equal(single.changes.room.w, 3.4);
+  assert.deepEqual(single.changes.draft.dims, [100, 55, 200]);
+});

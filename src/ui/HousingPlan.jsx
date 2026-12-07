@@ -226,7 +226,17 @@ function GapLines({ plan, items, item }) {
   );
 }
 
-export function HousingPlan({ plan, items, selected, zoomed, onSelect, onMove, onMessage }) {
+// flagged: 통로를 막은 채 불러온 가구 ID. 끌기 중 오류와 같은 점선으로 표시한다.
+export function HousingPlan({
+  plan,
+  items,
+  selected,
+  zoomed,
+  flagged = [],
+  onSelect,
+  onMove,
+  onMessage,
+}) {
   const world = useRef(null);
   const svg = useRef(null);
   const gesture = useRef(null);
@@ -338,7 +348,7 @@ export function HousingPlan({ plan, items, selected, zoomed, onSelect, onMove, o
               item={preview?.id === item.id ? preview : item}
               origin={origin}
               selected={item.id === selected}
-              invalid={issue && preview.id === item.id}
+              invalid={(issue && preview.id === item.id) || (!preview && flagged.includes(item.id))}
               onDown={(e) => begin(e, item)}
               onKey={(e) => key(e, item)}
               onSelect={() => onSelect(item.id)}

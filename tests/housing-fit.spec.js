@@ -137,7 +137,8 @@ test('메모를 불러와 비교할 때 기록을 보존하고 명시적으로 �
   await card(page, '26A').getByRole('link').click();
   const studio = await popup;
   await expect(studio.getByRole('button', { name: '침대 150 × 200 cm 불러오기' })).toBeVisible();
-  await expect(studio.locator('[data-furniture=bed]')).toHaveCount(0);
+  // 카드의 링크는 비교에서 찾은 자리를 담아 빈 26A에 그대로 연다(12-07 이어 쓰기). 메모 불러오기는 그대로 남는다.
+  await expect(studio.locator('[data-furniture=bed]')).toHaveCount(1);
 });
 
 test('모바일에서 저장소를 차단해도 비교하고 저장 실패를 확인할 수 있다', async ({ page }) => {

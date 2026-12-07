@@ -4,7 +4,7 @@
 
 **방을 만들고 연결한 뒤, 내 가구의 크기로 배치를 확인하는 방 꾸미기 앱.**
 
-사이트를 열면 행복주택 입주 준비 화면이 나옵니다. **공고 도면 보기**에서 주택형을 골라 가구를 놓거나, **내 방 꾸미기**에서 직접 만든 방을 이어 꾸미세요. [룸꾸 홈](https://jinusong.github.io/room-ggu/) · [내 방 꾸미기](https://jinusong.github.io/room-ggu/?editor=free) · [서비스 방향과 시연](docs/product-plan.md)
+사이트를 열면 “내 침대와 책상, 행복주택에 들어갈까?”가 보입니다. **내 가구로 확인하기**에서 치수를 한 번 적으면 두 주택형 비교, 고른 집의 도면 편집, 3D, 배치 링크까지 다시 입력하지 않고 이어 갑니다. **공고 도면 보기**와 **내 방 꾸미기**도 홈에서 바로 엽니다. [룸꾸 홈](https://jinusong.github.io/room-ggu/) · [내 방 꾸미기](https://jinusong.github.io/room-ggu/?editor=free) · [서비스 방향과 시연](docs/product-plan.md) · [이어 쓰기로 바꾼 이유](docs/my-furniture-flow-decision.md)
 
 ![평면도와 가구 작업대가 함께 보이는 룸꾸 배치 작업실](docs/screenshots/studio-workspace-desktop.webp)
 
@@ -35,11 +35,11 @@
 
 팀에서 화면을 만들 때 쓰는 버튼·폼·상태·치수 표기를 직접 조작할 수 있습니다. [공용 컴포넌트 17개](https://jinusong.github.io/room-ggu/?view=design-system#components) · [사용 패턴 7가지](https://jinusong.github.io/room-ggu/?view=design-system#patterns) · [구현과 사용 기준](docs/design-system.md)
 
-침대와 책상을 함께 가져갈지 궁금하면 가로·깊이를 한 번 입력해 과천 S12 16A·26A를 비교하세요. 치수를 메모에 저장하면 도면 편집기에서도 불러올 수 있어요. [내 가구로 두 주택형 비교](https://jinusong.github.io/room-ggu/?tool=furniture-fit) · [기능을 고른 근거와 화면](docs/furniture-fit-decision.md)
+침대와 책상을 함께 가져갈지 궁금하면 가로·깊이를 한 번 입력해 과천 S12 16A·26A를 비교하세요. 결과 카드의 **이 배치로 16A 도면 편집**은 비교에서 찾은 자리 그대로 편집기를 엽니다. 다른 주택형이 비어 있으면 **같은 치수로 놓기** 한 번으로 같은 가구를 놓고 도면 아래 **배치 링크 복사**로 가구 위치·회전·색까지 보냅니다. 받은 쪽에 이미 배치가 있으면 바꿀지 묻고, 바꾼 뒤에도 되돌릴 수 있어요. 치수를 메모에 저장하면 준비 메모와 빈 도면에서도 불러옵니다. [내 가구로 두 주택형 비교](https://jinusong.github.io/room-ggu/?tool=furniture-fit) · [기능을 고른 근거와 화면](docs/furniture-fit-decision.md)
 
 편집기의 파일과 설정 메뉴에서 **도면으로 시작 · 행복주택**을 고르거나 `?view=housing`을 열어 공고를 이름이나 지역으로 찾으세요. 공고 상태와 게시일·마감일은 LH청약플러스의 공식 목록에서 가져옵니다. 매일 오전 7시 17분(한국시간)과 새 버전 배포 때 LH에서 목록을 가져옵니다. 화면에는 마지막으로 확인한 시각이 표시됩니다. [LH 공식 목록](https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026&srchUppAisTpCd=06&srchAisTpCd=10&srchY=Y)
 
-배치 도면을 준비한 과천지식정보타운 S12블록의 16A·26A 중 하나를 골라 가구의 가로와 깊이를 cm로 입력하세요. 가구를 놓고 돌리면 양옆에 몇 cm가 남는지 볼 수 있어요. 휴대폰에서는 하단의 **가구 추가**를 누르세요. 앱은 주택형마다 배치를 이 브라우저에 저장합니다. 벽 두께와 설비 위치는 도면을 보고 추정한 값입니다. [공고 목록 열기](https://jinusong.github.io/room-ggu/?view=housing) · [교수님 시연 흐름](docs/product-plan.md)
+배치 도면을 준비한 과천지식정보타운 S12블록의 16A·26A 중 하나를 골라 가구의 가로와 깊이를 cm로 입력하세요. 가구를 놓고 돌리면 양옆에 몇 cm가 남는지 볼 수 있어요. 발코니 출입구와 주방에서 거실로 들어오는 통로(100 × 50cm)는 비워 두며 3D 편집기로 옮겨도 같은 자리를 비웁니다. 휴대폰에서는 하단의 **가구 추가**를 누르세요. 앱은 주택형마다 배치를 이 브라우저에 저장합니다. 벽 두께와 설비 위치는 도면을 보고 추정한 값입니다. [공고 목록 열기](https://jinusong.github.io/room-ggu/?view=housing) · [시연 흐름](docs/product-plan.md)
 
 도면은 `src/app/housing-plan-data.json`의 공통 구조 데이터로 관리합니다. 벽·문·창·설비와 배치 계산이 같은 좌표를 사용하고, 단지·주택형·변형별 ID로 구분합니다. 과천의 기존 배치 저장 키는 유지했습니다. 다른 단지의 공식 도면 네 개를 비교한 결과와 신규 등록 절차는 [도면 템플릿 비교](docs/housing-template-research.md)에 정리했습니다. 현재 실제 배치 지원은 기존 과천 두 주택형이며, 비교한 도면을 자동 연결하지 않습니다.
 

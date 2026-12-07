@@ -5,7 +5,14 @@ import {
   readFurnitureNotes,
   writeFurnitureNotes,
 } from '../app/housing-furniture-notes.js';
-import { fitLink, readFitInputs, readFitLink, trialFurnitureFit } from '../app/housing-fit.js';
+import {
+  fitLink,
+  readFitInputs,
+  readFitLink,
+  trialFurnitureFit,
+  trialLayout,
+} from '../app/housing-fit.js';
+import { layoutHash } from '../app/housing-layout.js';
 import { Action, Field, StatusTag } from '../design/components.jsx';
 import { ScopeBar } from '../design/task-components.jsx';
 import { PlanSketch } from './PlanSketch.jsx';
@@ -97,8 +104,15 @@ function Result({ plan, trial, notes }) {
           </ul>
         </div>
       )}
-      <a href={studioLink(plan)} target="_blank" rel="noreferrer">
-        {plan.type} 도면 편집 열기 (새 창) <span aria-hidden="true">↗</span>
+      {/* 찾은 자리를 그대로 도면 편집기로 넘긴다. 편집기에 배치가 있으면 바꿀지 먼저 묻는다. */}
+      <a
+        href={studioLink(plan) + (shown.length ? layoutHash(trialLayout(plan, shown)) : '')}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {(shown.length ? `이 배치로 ${plan.type} 도면 편집` : `${plan.type} 도면 편집 열기`) +
+          ' (새 창)'}{' '}
+        <span aria-hidden="true">↗</span>
       </a>
     </article>
   );

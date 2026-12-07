@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { HOUSING_PLANS, NOTICE_LIST, studioLink } from '../app/housing-plans.js';
-import { HOUSING_DRAWINGS, ROOM_EDITOR } from '../app/navigation.js';
+import { FURNITURE_FIT, HOUSING_DRAWINGS, ROOM_EDITOR } from '../app/navigation.js';
+import { HOUSING_FEATURES } from '../app/housing-features.js';
 import { HousingStudio } from './HousingStudio.jsx';
 import { HousingHeader } from './HousingHeader.jsx';
 import { HousingSavedPreparation } from './HousingSavedPreparation.jsx';
@@ -176,15 +177,25 @@ export function HousingNotices({ requested, initialPlansOnly, onOpenEditor }) {
         {!initialPlansOnly && (
           <section class="hn-hero" aria-labelledby="hn-title">
             <div class="hn-hero-copy">
+              {/* 룸꾸의 주 과업 하나를 질문으로 둔다. 공고 탐색·자가진단·자유 편집기는 보조 경로다. */}
               <h1 id="hn-title">
-                행복주택
+                내 침대와 책상,
                 <br />
-                입주 준비
+                행복주택에 들어갈까?
               </h1>
-              <p>공고를 찾고, 내 가구가 들어갈지 도면에 놓아 보세요.</p>
+              <p>
+                치수를 한 번 적으면 과천 S12 공식 도면 16A·26A에 함께 놓아 보고 고른 집에서 3D로
+                이어 꾸며요.
+              </p>
               <div class="hn-hero-actions">
-                <Action variant="primary" href={HOUSING_DRAWINGS}>
-                  공고 도면 보기 <Icon name="arrow-right" size={17} />
+                <Action
+                  variant="primary"
+                  href={HOUSING_FEATURES.furnitureBridge ? FURNITURE_FIT : HOUSING_DRAWINGS}
+                >
+                  내 가구로 확인하기 <Icon name="arrow-right" size={17} />
+                </Action>
+                <Action variant="secondary" href={HOUSING_DRAWINGS}>
+                  공고 도면 보기
                 </Action>
                 <Action variant="quiet" href={ROOM_EDITOR}>
                   내 방 꾸미기

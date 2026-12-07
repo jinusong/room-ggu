@@ -44,3 +44,49 @@ test('양옆 여유 폭은 같은 줄에서 가장 가까운 가구와 고정 �
   assert.equal(horizontalClearances(plan, [chair], { ...item, angle: 90 })[0].cm, 35);
   assert.equal(horizontalClearances(plan, [{ ...chair, z: -0.5 }], item)[0].cm, 0);
 });
+
+test('배치 링크는 가구 종류·치수·위치·회전·색을 담고 도면 검증을 거쳐 복원한다', async () => {
+  const { layoutHash, readLayoutHash } = await import('./housing-layout.js');
+  for (const plan of HOUSING_PLANS) {
+    const bed = addHousingItem(plan, [], 'bed', 100, 200);
+    const desk = { ...addHousingItem(plan, [bed], 'desk', 120.5, 60), color: '#83917d' };
+    const hash = layoutHash([bed, desk]);
+    assert.match(hash, /^#v=1&bed=100x200@/);
+    const back = readLayoutHash(plan, hash).items;
+    assert.deepEqual(
+      back.map((i) => [i.type, i.dims[0], i.dims[2], i.angle, i.color]),
+      [
+        ['bed', 100, 200, bed.angle, bed.color],
+        ['desk', 120.5, 60, desk.angle, '#83917d'],
+      ],
+    );
+    assert.ok(Math.abs(back[0].x - bed.x) < 0.001 && Math.abs(back[1].z - desk.z) < 0.001);
+    assert.equal(back[0].sources[0], '배치 링크');
+    assert.equal(readLayoutHash(plan, '#bed=100x200'), null);
+    assert.match(readLayoutHash(plan, '#v=1&sofa=100x200@0,0,0').error, /읽지 못했어요/);
+    assert.match(readLayoutHash(plan, '#v=1&bed=100x200@40,0,0').error, /맞지 않아요/);
+  }
+});
+
+test('주방 통로를 막은 저장본은 지우지 않고 불러와 알리며 새 배치는 통로를 비운다', async () => {
+  const { blockedPassages } = await import('./housing-layout.js');
+  for (const plan of HOUSING_PLANS) {
+    const passage = housingRoom(plan).obstacles.find((o) => o.name === '주방 통로');
+    assert.ok(passage?.passage);
+    const desk = {
+      ...addHousingItem(plan, [], 'desk', 60, 40),
+      x: passage.x,
+      z: passage.z,
+      angle: 0,
+    };
+    assert.match(placementIssue(plan, [], desk), /주방 통로/);
+    const restored = restoreHousingItems(plan, JSON.stringify([desk]));
+    assert.equal(restored.length, 1);
+    assert.deepEqual(
+      blockedPassages(plan, restored).map((b) => b.name),
+      ['주방 통로'],
+    );
+    const placed = addHousingItem(plan, [], 'desk', 60, 40);
+    assert.deepEqual(blockedPassages(plan, [placed]), []);
+  }
+});

@@ -730,3 +730,14 @@ test('하지 말라는 삭제·회전·실행 취소를 모델도 규칙도 실�
     assert.ok(corrected.fixes.length > 0);
   }
 });
+
+test('모델이 책상을 고르고 문장에 치수를 붙여 쓰면 목록에 없는 물건으로 뒤집지 않는다', () => {
+  const p = planFromModel(
+    model({ intent: 'furniture', action: 'create', furniture: 'desk' }),
+    '책상 140x70cm 놓아줘',
+    { state: exampleState(), target: room },
+  );
+  assert.equal(p.changes.draft.type, 'desk');
+  assert.deepEqual(p.changes.draft.dims, [140, 74, 70]);
+  assert.ok(!(p.fixes || []).some((f) => /목록에 없는 물건/.test(f)));
+});

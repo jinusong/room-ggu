@@ -1400,6 +1400,20 @@ export function buildHousingPlan(id, items) {
         ? { center: (wall.start + wall.end) / 2 + offset, exact: true }
         : {}),
     });
+    // 원본의 거실 출입구는 미닫이창(발코니)과 문 없는 통로(주방)다. 거실 쪽으로 여는 여닫이문으로 두면
+    // 문 폭만큼 거실을 비우라고 경고해 도면 화면에서 문제없던 배치를 막는다. 거실 바깥으로 열어
+    // 거실 쪽에는 드나들 50cm만 남긴다(도면 화면의 출입구 여유와 같은 크기).
+    if (rooms.includes('living')) {
+      const living = byId.living,
+        other = rooms[0] === 'living' ? b : a;
+      const opening = roomOpenings(spaces(next), next.floorplan, living).find(
+        (o) => o.roomId === other.roomId,
+      );
+      if (opening?.inward)
+        setDoor(next, a.roomId, b.roomId, {
+          flip: !findDoor(next.floorplan, a.roomId, b.roomId)?.flip,
+        });
+    }
   }
   // 주방 설비가 두 공간에 걸치면 같은 원본 박스를 경계에서 나눠 놓는다.
   specs.forEach((spec, i) => {

@@ -7,10 +7,11 @@ for (const width of [1440, 1024, 900, 390, 320])
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /행복주택.*입주 준비/ })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: /행복주택에 들어갈까/ })).toBeInViewport();
     const enter = page.getByRole('link', { name: '내 방 꾸미기', exact: true });
     await expect(enter).toBeInViewport();
     await expect(page.getByRole('link', { name: '공고 도면 보기' })).toBeInViewport();
+    await expect(page.getByRole('link', { name: '내 가구로 확인하기' })).toBeInViewport();
     await expect(page.locator('#chat-input')).toHaveCount(0);
     await enter.click();
     await expect(page).toHaveURL(/editor=free/);
@@ -31,7 +32,7 @@ for (const width of [1440, 1024, 900, 390, 320])
     await expect(page.getByRole('heading', { name: '행복주택 모집공고', level: 1 })).toBeFocused();
     await expect(page.getByRole('link', { name: '26A 가구 배치 시작' })).toBeInViewport();
     await page.getByRole('link', { name: '룸꾸 홈', exact: true }).click();
-    await expect(page.getByRole('heading', { name: /행복주택.*입주 준비/ })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: /행복주택에 들어갈까/ })).toBeInViewport();
     await enter.click();
     await page.waitForFunction(() => window.__roomggu?.ready());
     await expect(page).toHaveTitle('룸꾸 — 내 방 꾸미기');

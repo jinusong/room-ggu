@@ -4,7 +4,11 @@ Codex와 Claude Code는 이 파일과 `.agents/skills/room-ggu-pipeline/SKILL.md
 
 ## 행복주택 가구 배치
 
-기본 주소와 `?view=housing`은 행복주택 입주 준비 홈이다. **공고 도면 보기**는 도면 있는 공고를, **내 방 꾸미기**는 저장한 작업실을 연다. 배포 때 `scripts/sync-housing-notices.mjs`가 공식 공개 목록과 준비된 단지의 공급표를 읽어 `housing-notices.json`을 갱신한다. 로컬에서는 `npm run notices:sync`로 갱신한다. 공식 공고 번호와 공급표의 주택형·전용면적이 등록된 도면과 맞을 때 배치 링크를 노출한다. LH 단지·주택형 도면은 `src/app/housing-plans.js`에 공식 도면 링크, 전용면적, 확인일과 함께 등록한다. 건물 구조는 템플릿에 두고 이동 가능한 가구만 주택형별로 저장한다. `housing-layout.js`는 기존 `ops.js`의 치수 검증·빈자리 찾기와 가구 충돌 계산을 사용한다. 도면에서 추정한 실내 치수는 화면과 자료에 밝혀 둔다.
+기본 주소와 `?view=housing`은 행복주택 입주 준비 홈이다. 주 행동 **내 가구로 확인하기**는 `?tool=furniture-fit`(가구 비교 기능을 끄면 공고 도면)으로, **공고 도면 보기**는 도면 있는 공고를, **내 방 꾸미기**는 저장한 작업실을 연다. 핵심 과업은 “치수를 한 번 적고 비교 → 도면 편집 → 다른 주택형 → 링크 → 3D까지 다시 입력하지 않는다”이며 근거는 `docs/my-furniture-flow-decision.md`다. 배포 때 `scripts/sync-housing-notices.mjs`가 공식 공개 목록과 준비된 단지의 공급표를 읽어 `housing-notices.json`을 갱신한다. 로컬에서는 `npm run notices:sync`로 갱신한다. 공식 공고 번호와 공급표의 주택형·전용면적이 등록된 도면과 맞을 때 배치 링크를 노출한다. LH 단지·주택형 도면은 `src/app/housing-plans.js`에 공식 도면 링크, 전용면적, 확인일과 함께 등록한다. 건물 구조는 템플릿에 두고 이동 가능한 가구만 주택형별로 저장한다. `housing-layout.js`는 기존 `ops.js`의 치수 검증·빈자리 찾기와 가구 충돌 계산을 사용한다. 도면에서 추정한 실내 치수는 화면과 자료에 밝혀 둔다.
+
+배치 링크는 `housing-layout.layoutHash/readLayoutHash`의 `#v=1&종류=가로x깊이@x,z,각도[,c색번호]` 형식이다(위치 m, 치수 cm). 받은 배치는 `restoreHousingItems` 검증을 거치고, 빈 도면이면 바로 놓고 아니면 바꿀지 묻는다. 바꾼 뒤에는 이전 배치로 되돌리기를 남기며 다른 창이 먼저 저장해도 링크 배치를 버리지 않는다. 주택형 사이 이어 놓기는 `housing-fit.carryHousingItems`가 같은 치수로 위치를 새로 찾고 자리가 없는 가구는 줄이지 않고 알린다. 비교 화면의 명시적인 메모 저장은 유지한다(가정 치수로 메모를 덮지 않는다).
+
+도면 화면과 3D 편집기는 같은 배치를 같게 판정해야 한다. `ops.buildHousingPlan`은 거실에 닿은 문을 거실 바깥으로 열고 발코니 문 위치는 `editorLinks.offset`으로 출입구 여유와 맞춘다. 주방 통로처럼 나중에 더한 `clearances`는 새 배치에서 피하고 이전 저장본은 지우지 않고 불러와 `blockedPassages`로 알린다. `housing-fit.test.js`의 “3D 편집기로 옮겨도 문·통로 경고 없이” 검사를 깨지 않는다.
 
 행복주택 구조 데이터는 `src/app/housing-plan-data.json`, 검증·반전·저장 키는 `housing-plan-schema.js`가 원본이다. `HousingPlan.jsx`에 단지별 욕실·주방 좌표 계산을 다시 넣지 않는다. 고정 설비와 출입구 여유의 충돌 계산도 같은 구조 데이터를 사용한다. 도면 ID는 단지·주택형·변형을 구분하며 기존 과천 저장 키를 보존한다. 체험 템플릿은 공식 공고에 연결하지 않는다. 현재 단일 직사각형 주 배치 구역만 계산하며 다른 단지 등록 시 공급표·면적과 원본 도면을 별도로 검증한다. 비교 기록과 확장 범위는 `docs/housing-template-research.md`를 따른다.
 
@@ -57,7 +61,7 @@ Codex와 Claude Code는 이 파일과 `.agents/skills/room-ggu-pipeline/SKILL.md
 
 - 구현, 디자인, 기획 작업에는 공용 `room-ggu-pipeline` 스킬을 따른다. 이 스킬이 `answer-me-with-html`(기획 페이지), `open-design`(상태, 접근성, 모션 규칙), `unslop`(UI 점검), `humanize-korean`(한글 문구), `humanizer`(영문)을 순서대로 잇는다. 디자인 기준은 `docs/design-direction.md`다.
 - 설치: `npm ci`. 개발: `npm run dev`. 검증: `npm run verify`. 브라우저 테스트: `npm run test:e2e`(Chrome). Firefox와 WebKit은 `BROWSER=firefox npm run test:e2e`, `BROWSER=webkit npm run test:e2e`. 배포 빌드: `npm run build`.
-- 화면 변경은 데스크톱(1440×900, 대화 열이 좁아지는 1024와 900)과 모바일(390×844, 320×640)에서 실제 흐름을 확인한다. WebGL이 없거나 저장소가 막혀도 2D, 대화, 배치는 써야 한다.
+- 화면 설계와 실제 흐름 확인은 데스크톱(1440×900, 대화 열이 좁아지는 1024와 900)을 기준으로 한다(2026-12-07 사용자 결정). 휴대폰(390×844, 320×640)은 새로 설계하지 않고 기존 e2e로 회귀만 확인한다. WebGL이 없거나 저장소가 막혀도 2D, 대화, 배치는 써야 한다.
 - AI 경로를 바꾸면 실제 모델(Gemma와 SigLIP)로 확인하고, 확인하지 못했으면 그 한계를 `docs/verification.md`에 적는다. 사진 판별을 바꾸면 `eval/photo/`의 test 사진으로 다시 재고, 값은 dev 사진으로만 정한다.
 - 원본 스킬 출처, 버전, 라이선스는 `.agents/skills/skills-lock.json`과 `THIRD_PARTY_NOTICES.md`에 보존한다.
 - 사용자는 이 작업의 단계별 커밋과 푸시, Pages 배포를 승인했다. 검증한 작업 단위로 현재 브랜치에 커밋하고 푸시한다. 관련 없는 변경은 포함하지 않으며 force push하지 않는다.

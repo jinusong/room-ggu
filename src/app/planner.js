@@ -544,7 +544,8 @@ function furnitureJoin(text, end, next) {
 export function splitRequest(text) {
   const clauses = String(text)
     .replace(
-      /((?:바꾸|바꿔\s?주|만들|추가하|넓히|줄이|늘리|정하|잡|해\s?주|놓(?:아\s?주)?|넣(?:어\s?주)?|배치하)고)\s+/g,
+      // “3.4m로 하고”처럼 “~로 하고”도 마디를 나눈다(12-07: 방 치수가 뒤 가구 초안으로 넘어가던 회귀).
+      /((?:바꾸|바꿔\s?주|만들|추가하|넓히|줄이|늘리|정하|잡|해\s?주|으?로\s?하|놓(?:아\s?주)?|넣(?:어\s?주)?|배치하)고)\s+/g,
       '$1\n',
     )
     .split(/\.(?!\d)|[!?\n]+|,\s*|\s+그리고(?:\s+|$)/)
@@ -765,6 +766,10 @@ const PLACE_WORD = /^(?:위|옆|앞|아래|밑|안)/;
 const NOT_THING =
   /^(?:(?:이|그|저)?(?:거|것|걸|건|게)|여기|거기|저기|이쪽|그쪽|가구|물건|초안|아바타|사람|(?:공간|방)(?:하나|한개|두개)?|집|벽|바닥|천장|문|창문|크기|색|자리|방향|위치|각도|반대|이름|높이|가로|세로|깊이|너비|폭|색깔|색상|사이즈|치수|배치|순서|간격|왜|자꾸|계속|또|진짜|정말|제발|이렇게|그렇게|저렇게|어떻게|빨리|일단|먼저|혹시|근데|그럼|이제|아니|다|모두|전부|나|내가|너|네가|니가|우리|뭐|뭘|무엇|어디|언제|누가|한번|아무것도)$/;
 
+// “120x60”, “100×200cm”, “1.2m” 같은 치수 낱말. 물건 이름이 아니라 앞 가구의 크기다.
+const SIZE_TOKEN =
+  /^\d+(?:\.\d+)?(?:mm|cm|m)?(?:[x×*]\d+(?:\.\d+)?(?:mm|cm|m)?){0,2}(?:짜리|으로|로|의)?,?$/i;
+
 export function objectsOf(t) {
   const sentence = String(t).replace(/[.!?~…]/g, ' ');
   const tokens = [...sentence.matchAll(/\S+/g)];
@@ -786,6 +791,7 @@ export function objectsOf(t) {
     (SKIP_WORD.test(words[i].replace(/(?:을|를|만)$/, '')) ||
       KO_COUNTS.includes(words[i]) ||
       COUNT.test(words[i]) ||
+      SIZE_TOKEN.test(words[i]) ||
       PLACE_WORD.test(words[i + 1] || ''))
   )
     i--;
@@ -811,7 +817,7 @@ export function objectsOf(t) {
     }
     if (odd) unlisted.push(odd);
     else if (type) known.push(type);
-    else if (!NOT_THING.test(w) && !mentionsRoom(w) && /[가-힣a-z]/i.test(w))
+    else if (!NOT_THING.test(w) && !mentionsRoom(w) && !/^\d/.test(w) && /[가-힣a-z]/i.test(w))
       unlisted.push({ name: w, on: false, alt: [] });
   }
   // 놓을 곳은 목적어 앞(“책상에 컴퓨터”)에도 뒤(“컴퓨터를 책상 위에”)에도 온다.
