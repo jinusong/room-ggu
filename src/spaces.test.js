@@ -80,7 +80,7 @@ test('이전 배치 파일을 이동하고 손상된 공간 모음과 13번째 �
   for (let i = 0; i < 11; i++) addRoom(s, 'bedroom');
   assert.throws(() => addRoom(s, 'office'));
   assert.equal(spaces(validateState(s)).length, 12);
-  assert.equal(Object.keys(ROOM_TYPES).length, 8);
+  assert.equal(Object.keys(ROOM_TYPES).length, 9);
 });
 test('러그 위 가구는 충돌에서 제외하고 방 밖 위치는 경고한다', () => {
   const s = freshState();

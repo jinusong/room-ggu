@@ -72,7 +72,7 @@ try {
     }
     if (extras.children().length) {
       if (id === 'update-12-05') details.find('summary').text('입주 준비·디자인 시스템도 보기');
-      if (id === 'update-12-07') details.find('summary').text('새 첫 화면과 세부 변경 보기');
+      if (id === 'update-12-07') details.find('summary').text('현관·가구 배치 세부 변경 보기');
       details.find('summary').after(extras);
     }
     const paragraphs = body.find('.am-md > p');

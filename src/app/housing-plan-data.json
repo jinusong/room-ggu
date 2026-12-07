@@ -314,7 +314,7 @@
         {
           "id": "entry",
           "name": "현관",
-          "type": "studio",
+          "type": "entry",
           "box": {
             "x": 72,
             "y": 0,
@@ -671,7 +671,7 @@
         {
           "id": "entry",
           "name": "현관",
-          "type": "studio",
+          "type": "entry",
           "box": {
             "x": 100,
             "y": 0,

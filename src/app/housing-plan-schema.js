@@ -209,7 +209,7 @@ export function validateHousingPlan(plan) {
           (r) =>
             typeof r.id === 'string' &&
             typeof r.name === 'string' &&
-            ['studio', 'kitchen', 'bathroom', 'living', 'bedroom'].includes(r.type) &&
+            ['studio', 'kitchen', 'bathroom', 'living', 'bedroom', 'entry'].includes(r.type) &&
             box(r.box) &&
             r.box.w >= 100 &&
             r.box.d >= 100 &&

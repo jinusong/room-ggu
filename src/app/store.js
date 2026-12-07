@@ -41,7 +41,7 @@ import {
 import { photoCandidates, PHOTO_CONFIDENT } from './photo.js';
 import { josa, dimsText } from './text.js';
 import { parseComparisonCommand, avatarLayout, poseAccepts, standAt } from '../avatar.js';
-import { connections } from '../floorplan.js';
+import { doorLinks as connections, OUTSIDE } from '../floorplan.js';
 import { designRequest, readDesign, templateDesign, THEMES } from './design.js';
 import {
   TEXT_MODELS,
@@ -1779,6 +1779,8 @@ export function cancelModel() {
 
 // ---------- 직접 연 도구와 버튼 동작 ----------
 const TOOL_TEXT = {
+  'entry-door':
+    '현관의 외벽을 고르고 집 밖으로 나가는 문을 놓아요. 폭과 위치·여는 방향은 2D와 3D에 함께 반영돼요.',
   'house-templates':
     '행복주택 면적대를 참고한 배치 연습용 구조예요. 미리 본 뒤 현재 배치에 적용해 주세요.',
   housing:
@@ -1806,6 +1808,7 @@ const TOOL_TEXT = {
   photo: '가구 사진을 올려 주세요.',
 };
 const TOOL_LABEL = {
+  'entry-door': '현관문 설정',
   'house-templates': '집 크기 템플릿',
   housing: '행복주택 자가진단',
   avatar: '내 키로 크기 비교',
@@ -2009,8 +2012,17 @@ export function setDoor(a, b, patch, opts = {}) {
     return e.message;
   }
 }
+export function setEntrance(id, patch, opts = {}) {
+  return setDoor(id, OUTSIDE, patch, opts);
+}
+export function removeEntrance(id) {
+  comparisonEdit((s) => ops.removeEntrance(s, id));
+  app.view.door = null;
+}
 export function closeDoor(a, b) {
-  const names = [a, b].map((id) => spaces(app.state).find((r) => r.roomId === id)?.name);
+  const names = [a, b].map((id) =>
+    id === OUTSIDE ? '집 밖' : spaces(app.state).find((r) => r.roomId === id)?.name,
+  );
   if (setDoor(a, b, { closed: true })) return;
   app.view.doorList = true;
   event(

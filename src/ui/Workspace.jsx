@@ -92,6 +92,12 @@ export function WorkspaceDesk({ focusRequest }) {
           <Icon name="layout-grid" size={17} />
           <span>집 템플릿</span>
         </button>
+        {room.type === 'entry' && (
+          <button onClick={() => open('entry-door')}>
+            <Icon name="door-open" size={17} />
+            현관문 설정
+          </button>
+        )}
       </div>
       <section class="desk-inventory" aria-label="배치한 가구">
         <header>

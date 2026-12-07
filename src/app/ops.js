@@ -55,6 +55,11 @@ import {
   connections,
   floorplanWarnings,
   DOOR,
+  OUTSIDE,
+  exteriorWall,
+  exteriorLinks,
+  assertExteriorDoors,
+  ENTRY_WALLS,
 } from '../floorplan.js';
 import { bathroomFixtures } from '../house-geometry.js';
 import { josa } from './text.js';
@@ -155,6 +160,7 @@ function furnishHouse(state, theme, rooms, layout) {
   );
   for (const link of connections(list, next.floorplan))
     if (!open.has([...link.ids].sort().join())) setDoor(next, ...link.ids, { closed: true });
+  for (const r of list) if (r.room.type === 'entry') ensureEntrance(next, r.roomId);
   for (const r of list) {
     const local = { ...r };
     // 문 앞의 통로를 가구처럼 빈자리 계산에만 넣고 저장하기 전에 거둔다.
@@ -321,6 +327,7 @@ const validColor = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 
 // 방 전체를 검증한 뒤 교체한다. 가구는 새 경계 안으로 옮긴다.
 function assertPlanWindowDoors(list, floorplan) {
+  assertExteriorDoors(list, floorplan);
   for (const r of list) assertWindowDoors(r.room, roomOpenings(list, floorplan, r.roomId));
 }
 
@@ -334,6 +341,8 @@ export function setRoom(state, room) {
     throw Error('마감 색상이 올바르지 않아요.');
   room = { ...room, windows: validateWindows(room.windows ?? state.room.windows, room) };
   const before = state.room;
+  if (before.type === 'entry' && room.type !== 'entry' && state.floorplan.entrances)
+    state.floorplan.entrances = state.floorplan.entrances.filter((d) => d.roomId !== state.roomId);
   state.room = room;
   const rows = diffRoom(before, room);
   // 화장실로 바꾸면 설비를 채우고, 화장실이 아니게 되면 손대지 않은 설비 초안은 치운다.
@@ -358,6 +367,7 @@ export function setRoom(state, room) {
     const n = fillBathroom(state);
     if (n) rows.push({ label: '설비', to: `변기, 세면대, 샤워부스 ${n}개` });
   }
+  if (before.type !== room.type && room.type === 'entry') ensureEntrance(state, state.roomId);
   assertPlanWindowDoors(spaces(state), state.floorplan);
   Object.assign(original, state);
   return rows;
@@ -805,6 +815,8 @@ export function addSpace(
     throw Error(
       '창문 때문에 연결 문을 낼 자리가 없어요. 창문을 옮기거나 다른 벽에 공간을 붙여 주세요.',
     );
+  if (type === 'entry') ensureEntrance(state, id);
+  assertPlanWindowDoors(spaces(state), state.floorplan);
   Object.assign(original, state);
   return id;
 }
@@ -938,6 +950,8 @@ export function reseatSpace(state, id, before) {
     for (const r of others) pos[r.roomId] = { ...start[r.roomId] };
     pushApart(list, pos, [id]);
   }
+  if (floorplanWarnings(list, plan).size)
+    throw Error('크기를 바꾸면 공간이 겹쳐요. 주변 공간을 옮기거나 크기를 줄여 주세요.');
   state.floorplan = normalizeFloorplan(plan, list);
   return others
     .filter((r) => pos[r.roomId].x !== start[r.roomId].x || pos[r.roomId].z !== start[r.roomId].z)
@@ -977,6 +991,19 @@ export function rotateSpace(state, id = state.roomId) {
     next.floorplan = {
       ...next.floorplan,
       doors: next.floorplan.doors.filter((d) => !d.rooms.includes(id)),
+    };
+  if (next.floorplan?.entrances)
+    next.floorplan = {
+      ...next.floorplan,
+      entrances: next.floorplan.entrances.map((d) =>
+        d.roomId !== id
+          ? d
+          : {
+              ...d,
+              wall: { back: 'right', right: 'front', front: 'left', left: 'back' }[d.wall],
+              offset: ['right', 'left'].includes(d.wall) ? -d.offset : d.offset,
+            },
+      ),
     };
   const moved = reseatSpace(next, id, before);
   assertPlanWindowDoors(spaces(next), next.floorplan);
@@ -1115,6 +1142,7 @@ export function moveSpace(state, id, x, z, { snap = true } = {}) {
 // 두 공간 사이 문을 옮기거나 폭·여는 방향을 바꾸거나 막는다. 기본값으로 돌아가면 설정을 지운다.
 // center는 벽을 따라 잰 전역 좌표, edge는 맞닿은 벽 구간의 시작(왼쪽·위쪽 끝)에서 문까지의 거리다.
 export function setDoor(state, a, b, patch = {}) {
+  if (a === OUTSIDE || b === OUTSIDE) return setEntrance(state, a === OUTSIDE ? b : a, patch);
   const list = spaces(state),
     plan = normalizeFloorplan(state.floorplan, list),
     A = list.find((r) => r.roomId === a),
@@ -1168,7 +1196,7 @@ export function setDoor(state, a, b, patch = {}) {
     next.offset = round2(Math.max(-place.reach, Math.min(place.reach, next.offset)));
   }
   const doors = (plan.doors || []).filter((d) => !(d.rooms.includes(a) && d.rooms.includes(b)));
-  const nextPlan = normalizeFloorplan({ positions: plan.positions, doors: [...doors, next] }, list);
+  const nextPlan = normalizeFloorplan({ ...plan, doors: [...doors, next] }, list);
   assertPlanWindowDoors(list, nextPlan);
   if (
     !next.closed &&
@@ -1336,6 +1364,9 @@ export function buildHouseTemplate(id) {
   );
   for (const link of connections(list, next.floorplan))
     if (!allowed.has([...link.ids].sort().join())) setDoor(next, ...link.ids, { closed: true });
+  list.forEach((r) => {
+    if (r.room.type === 'entry') ensureEntrance(next, r.roomId);
+  });
   return validateState(next);
 }
 
@@ -1458,5 +1489,94 @@ export function buildHousingPlan(id, items) {
         sill: 0.9,
       },
     ];
+  const entry = list.find((r) => r.room.type === 'entry');
+  const gap = plan.structure.doors.find((d) => d.id === 'entry')?.gap;
+  if (entry && gap)
+    setEntrance(next, entry.roomId, {
+      wall: 'back',
+      width: Math.min(1.2, Math.max(0.6, Math.abs(gap.to[0] - gap.from[0]) / 100)),
+      center: (gap.from[0] + gap.to[0]) / 200,
+      exact: true,
+      flip: true,
+      automatic: true,
+    });
+  else if (entry) ensureEntrance(next, entry.roomId, 'back');
   return validateState(next);
+}
+
+export function setEntrance(state, roomId, patch = {}) {
+  const list = spaces(state),
+    room = list.find((r) => r.roomId === roomId);
+  if (room?.room.type !== 'entry') throw Error('먼저 현관 공간을 선택해 주세요.');
+  const plan = normalizeFloorplan(state.floorplan, list);
+  const prev = plan.entrances?.find((d) => d.roomId === roomId);
+  const next = {
+    roomId,
+    wall: prev?.wall || 'front',
+    width: 0.8,
+    offset: 0,
+    ...(patch.reset ? {} : prev),
+    draft: !!patch.automatic || !!patch.reset,
+  };
+  if (patch.wall !== undefined) {
+    if (!Object.hasOwn(ENTRY_WALLS, patch.wall)) throw Error('현관문을 놓을 벽을 골라 주세요.');
+    if (next.wall !== patch.wall) {
+      next.offset = 0;
+      delete next.positionSet;
+    }
+    next.wall = patch.wall;
+  }
+  if (patch.width !== undefined) next.width = patch.width;
+  if (!Number.isFinite(next.width) || next.width < DOOR.min || next.width > DOOR.max)
+    throw Error('현관문 폭은 60~120cm로 입력해 주세요.');
+  if (patch.flip !== undefined) next.flip = !!patch.flip;
+  if (patch.closed !== undefined) next.closed = !!patch.closed;
+  if (patch.offset !== undefined) next.offset = patch.offset;
+  const wall = exteriorWall(room, plan.positions[roomId], next.wall),
+    mid = (wall.start + wall.end) / 2;
+  let center = patch.center;
+  if (patch.edge !== undefined) center = wall.start + patch.edge + next.width / 2;
+  if (center !== undefined) {
+    if (!Number.isFinite(center)) throw Error('문 위치를 숫자로 입력해 주세요.');
+    const value = patch.exact
+      ? center
+      : wall.start + Math.round((center - next.width / 2 - wall.start) * 20) / 20 + next.width / 2;
+    next.offset = round3(value - mid);
+  }
+  if (patch.reset || patch.automatic) {
+    delete next.widthSet;
+    delete next.positionSet;
+  } else {
+    if (patch.width !== undefined) next.widthSet = true;
+    if (patch.offset !== undefined || center !== undefined) next.positionSet = true;
+  }
+  const candidate = normalizeFloorplan(
+    { ...plan, entrances: [...(plan.entrances || []).filter((d) => d.roomId !== roomId), next] },
+    list,
+  );
+  assertPlanWindowDoors(list, candidate);
+  state.floorplan = candidate;
+  return exteriorLinks(list, candidate).find((l) => l.ids[0] === roomId)?.opening;
+}
+export function removeEntrance(state, roomId) {
+  const plan = normalizeFloorplan(state.floorplan, spaces(state));
+  plan.entrances = (plan.entrances || []).filter((d) => d.roomId !== roomId);
+  state.floorplan = normalizeFloorplan(plan, spaces(state));
+}
+export function ensureEntrance(state, roomId, preferred = 'front') {
+  const r = spaces(state).find((r) => r.roomId === roomId);
+  if (!r || r.room.type !== 'entry' || state.floorplan.entrances?.some((d) => d.roomId === roomId))
+    return false;
+  for (const wall of [preferred, ...Object.keys(ENTRY_WALLS).filter((w) => w !== preferred)]) {
+    const reach = ((['left', 'right'].includes(wall) ? r.room.d : r.room.w) - 0.8) / 2 - 0.05;
+    const offsets = [0];
+    for (let n = 0.05; n <= reach + 0.001; n += 0.05) offsets.push(round3(n), round3(-n));
+    for (const offset of offsets) {
+      try {
+        setEntrance(state, roomId, { wall, offset, automatic: true });
+        return true;
+      } catch {}
+    }
+  }
+  return false;
 }

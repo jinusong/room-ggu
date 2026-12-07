@@ -2,7 +2,7 @@ import { normalizeAngle } from './angles.js';
 import { validateWindows, windowOpenings } from './windows.js';
 import { TYPES, ROOM_TYPES, FLAT_TYPES, makeRoom } from './catalog.js';
 import { defaultAvatar, validateAvatar } from './avatar.js';
-import { normalizeFloorplan, roomOpenings } from './floorplan.js';
+import { normalizeFloorplan, roomOpenings, assertExteriorDoors, OUTSIDE } from './floorplan.js';
 export { TYPES, ROOM_TYPES, makeRoom } from './catalog.js';
 export const COLORS = ['#b29a80', '#e5ddcc', '#83917d', '#bc8065', '#8495a5', '#575c58'];
 export const DEFAULT_SOURCE = '유형 기본값';
@@ -60,7 +60,7 @@ function validateSpace(v, roomIds) {
   for (const k of ['w', 'd', 'h'])
     if (!finite(v.room[k], 1, 15)) throw Error('방 크기는 1~15m로 입력해주세요.');
   const id = v.roomId || v.id || newId();
-  if (typeof id !== 'string' || !id || id.length > 100 || roomIds.has(id))
+  if (typeof id !== 'string' || !id || id === OUTSIDE || id.length > 100 || roomIds.has(id))
     throw Error('공간 ID가 올바르지 않습니다.');
   roomIds.add(id);
   const ids = new Set();
@@ -128,6 +128,8 @@ export function validateState(v) {
   const list = [active, ...others].sort(
     (a, b) => order.indexOf(a.roomId) - order.indexOf(b.roomId),
   );
+  const floorplan = normalizeFloorplan(v.floorplan, list);
+  assertExteriorDoors(list, floorplan);
   return {
     ...freshState(),
     ...active,
@@ -139,7 +141,7 @@ export function validateState(v) {
     view: v.view === '2d' ? '2d' : '3d',
     scope: v.scope === 'house' ? 'house' : 'room',
     avatar: validateAvatar(v.avatar, list),
-    floorplan: normalizeFloorplan(v.floorplan, list),
+    floorplan,
   };
 }
 export function spaces(s) {

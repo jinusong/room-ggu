@@ -35,7 +35,7 @@ test('고른 공간의 벽에서 +를 눌러 종류를 고르면 미리 본 자�
   await expect(handle).toHaveAttribute('aria-expanded', 'true');
   const pop = page.getByRole('group', { name: '방 추가', exact: true });
   await expect(pop).toBeVisible();
-  await expect(pop.locator('[data-add-type]')).toHaveCount(8);
+  await expect(pop.locator('[data-add-type]')).toHaveCount(9);
   await expect(pop.locator('[data-add-type=bedroom]')).toContainText('4 × 3.5m');
   // 가리키면 붙을 자리와 크기를 점선으로 미리 보여 주고, 그 자리가 화면 안에 들어온다.
   await pop.locator('[data-add-type=bedroom]').hover();

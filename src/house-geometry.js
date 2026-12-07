@@ -6,6 +6,7 @@ import {
   sharedOpening,
   roomOpenings,
   findDoor,
+  exteriorLinks,
 } from './floorplan.js';
 
 // 2D와 같은 공간 중심 좌표를 사용한다. 벽은 맞닿는 구간마다 한 번만 만든다.
@@ -34,6 +35,8 @@ export function houseLayout(state) {
       );
       if (o) openings.push({ ...o, roomIds: [rooms[i].roomId, rooms[j].roomId] });
     }
+  for (const link of exteriorLinks(list, plan))
+    if (link.opening) openings.push({ ...link.opening, roomIds: link.ids });
   const lines = new Map();
   for (const r of rooms) {
     const b = r.bounds;

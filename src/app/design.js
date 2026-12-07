@@ -108,7 +108,7 @@ export function designSlots(request) {
     ['studio', '드레스룸', !said(/드레스|옷방|수납/)],
     ['studio', '다용도실', !said(/다용도|세탁/)],
   );
-  if (large) slots.push(['studio', '현관', !said(/현관|입구/)]);
+  if (large) slots.push(['entry', '현관', !said(/현관|입구/)]);
   const kids = count(
     '아이\\s*방',
     large && slots.length < 12 && !/침실\s*(?:\d+|한|두|세|네)/.test(request.text) ? 1 : 0,

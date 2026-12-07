@@ -4,6 +4,7 @@ import { detectType } from './estimator.js';
 import { ROOM_TYPES, makeRoom, retypeRoom } from './catalog.js';
 import { josa } from './app/text.js';
 const roomAliases = {
+  entry: /현관|출입구/,
   studio: /원룸|스튜디오/,
   bathroom: /화장실|욕실/,
   living: /거실(?!장)|리빙룸/,
@@ -38,7 +39,7 @@ const ROOM_EVIDENCE = {
 };
 export const roomEvidence = (type, text) => !!ROOM_EVIDENCE[type]?.test(text);
 // 아직 만들 수 없는 공간. 만들어 달라고 하면 가구 목록이 아니라 공간 종류에 없다고 답한다.
-const UNSUPPORTED_SPACE_NAMES = '현관|베란다|발코니|다용도실|팬트리|복도|창고|테라스';
+const UNSUPPORTED_SPACE_NAMES = '베란다|발코니|다용도실|팬트리|복도|창고|테라스';
 const UNSUPPORTED_SPACE_NAME = new RegExp(`^(?:${UNSUPPORTED_SPACE_NAMES})$`, 'u');
 const UNSUPPORTED_SPACE = new RegExp(
   String.raw`(${UNSUPPORTED_SPACE_NAMES})\s*(?:을|를|도|좀|하나|한\s*개)?\s*(?:더\s*)?(?:만들|추가|붙여|붙이|생성|넣어|있었으면|필요)`,

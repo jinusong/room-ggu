@@ -76,7 +76,12 @@ export function normalizeFloorplan(value, list) {
     right = Math.max(right, positions[r.roomId].x + r.room.w / 2);
   }
   const doors = normalizeDoors(value?.doors, list);
-  return doors.length ? { positions, doors } : { positions };
+  const entrances = normalizeEntrances(value?.entrances, list);
+  return {
+    positions,
+    ...(doors.length ? { doors } : {}),
+    ...(entrances.length ? { entrances } : {}),
+  };
 }
 export function floorplanWarnings(list, floorplan) {
   const conflicts = new Set();
@@ -248,6 +253,19 @@ export function roomOpenings(list, floorplan, roomId) {
       type: other.room.type,
     });
   }
+  const ext = exteriorLinks(list, floorplan).find((l) => l.ids[0] === roomId && !l.closed);
+  if (ext?.opening) {
+    const o = ext.opening;
+    found.push({
+      ...o,
+      x: o.x - p.x,
+      z: o.z - p.z,
+      inward: !ext.door.flip,
+      roomId: OUTSIDE,
+      name: '집 밖',
+      type: 'outside',
+    });
+  }
   return found;
 }
 // 문짝 기호의 기준점. 경첩에서 along 방향이 닫힌 문, leaf 방향이 열린 문이다(2D·3D 공용).
@@ -255,4 +273,128 @@ export function doorSwing(o) {
   return o.vertical
     ? { hinge: [o.x, o.z + o.width / 2], along: [0, -1], leaf: [o.side, 0] }
     : { hinge: [o.x - o.width / 2, o.z], along: [1, 0], leaf: [0, o.side] };
+}
+
+export const OUTSIDE = '@outside';
+export const ENTRY_WALLS = {
+  back: '뒤쪽 벽',
+  right: '오른쪽 벽',
+  front: '앞쪽 벽',
+  left: '왼쪽 벽',
+};
+function normalizeEntrances(value, list) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 12) throw Error('현관문 목록이 올바르지 않아요.');
+  const result = [];
+  for (const d of value) {
+    const r = list.find((r) => r.roomId === d?.roomId);
+    if (!d || typeof d.roomId !== 'string') throw Error('현관문 공간을 확인해 주세요.');
+    if (!r) continue; // 삭제한 공간의 현관문은 함께 제거한다.
+    if (r.room.type !== 'entry' || result.some((v) => v.roomId === d.roomId))
+      throw Error('현관에는 외부 현관문을 하나씩 놓아요.');
+    if (
+      !Object.hasOwn(ENTRY_WALLS, d.wall) ||
+      !Number.isFinite(d.width) ||
+      d.width < DOOR.min ||
+      d.width > DOOR.max ||
+      !Number.isFinite(d.offset) ||
+      Math.abs(d.offset) > 30
+    )
+      throw Error('현관문 벽·위치·폭을 확인해 주세요.');
+    for (const key of ['flip', 'closed', 'draft', 'widthSet', 'positionSet'])
+      if (d[key] !== undefined && typeof d[key] !== 'boolean')
+        throw Error('현관문 설정값을 확인해 주세요.');
+    result.push({
+      roomId: d.roomId,
+      wall: d.wall,
+      width: d.width,
+      offset: d.offset,
+      ...(d.flip ? { flip: true } : {}),
+      ...(d.closed ? { closed: true } : {}),
+      ...(d.draft ? { draft: true } : {}),
+      ...(d.widthSet ? { widthSet: true } : {}),
+      ...(d.positionSet ? { positionSet: true } : {}),
+    });
+  }
+  return result;
+}
+export function exteriorWall(space, position, side) {
+  const b = roomBounds(space, position),
+    vertical = side === 'left' || side === 'right';
+  return {
+    vertical,
+    at: vertical ? (side === 'left' ? b.left : b.right) : side === 'back' ? b.top : b.bottom,
+    start: vertical ? b.top : b.left,
+    end: vertical ? b.bottom : b.right,
+  };
+}
+export function exteriorLinks(list, floorplan) {
+  return (floorplan?.entrances || []).flatMap((door) => {
+    const r = list.find((r) => r.roomId === door.roomId),
+      p = floorplan.positions[door.roomId];
+    if (!r || !p) return [];
+    const wall = exteriorWall(r, p, door.wall),
+      center = (wall.start + wall.end) / 2 + door.offset;
+    const inwardSide = ['right', 'front'].includes(door.wall) ? -1 : 1;
+    const opening = {
+      x: wall.vertical ? wall.at : center,
+      z: wall.vertical ? center : wall.at,
+      vertical: wall.vertical,
+      width: door.width,
+      side: door.flip ? -inwardSide : inwardSide,
+      wall: door.wall,
+      exterior: true,
+      custom: !door.draft,
+      measured: !!door.widthSet,
+    };
+    return [
+      {
+        ids: [door.roomId, OUTSIDE],
+        names: [r.name, '집 밖'],
+        door,
+        wall,
+        width: door.width,
+        center,
+        length: wall.end - wall.start,
+        closed: !!door.closed,
+        opening: door.closed ? null : opening,
+        exterior: true,
+      },
+    ];
+  });
+}
+export const doorLinks = (list, plan) => [...connections(list, plan), ...exteriorLinks(list, plan)];
+// 외부 현관문은 다른 공간과 맞닿은 벽·창을 피해 노출된 외벽에만 둔다.
+export function assertExteriorDoors(list, plan) {
+  for (const link of exteriorLinks(list, plan)) {
+    if (link.closed) continue;
+    const { wall, width, center, ids, door } = link,
+      start = center - width / 2,
+      end = center + width / 2;
+    if (start < wall.start + DOOR.margin - 1e-6 || end > wall.end - DOOR.margin + 1e-6)
+      throw Error('현관문이 벽 끝을 벗어나요. 문 위치나 폭을 줄여 주세요.');
+    const self = list.find((r) => r.roomId === ids[0]);
+    if (self.room.h < 2.1)
+      throw Error('높이 2.05m 현관문을 놓으려면 천장을 2.1m 이상으로 정해 주세요.');
+    for (const other of list.filter((r) => r.roomId !== ids[0])) {
+      const shared = sharedWall(self, plan.positions[ids[0]], other, plan.positions[other.roomId]);
+      if (
+        shared &&
+        shared.vertical === wall.vertical &&
+        Math.abs(shared.at - wall.at) < 0.02 &&
+        Math.min(end, shared.end) - Math.max(start, shared.start) > 0.005
+      )
+        throw Error('현관문 앞에 다른 공간이 있어요. 집 밖으로 나가는 외벽을 골라 주세요.');
+    }
+    for (const w of windowOpenings(self.room, plan.positions[self.roomId])) {
+      if (
+        w.wall === door.wall &&
+        w.sill < 2.05 &&
+        Math.min(end, (w.vertical ? w.z : w.x) + w.width / 2) -
+          Math.max(start, (w.vertical ? w.z : w.x) - w.width / 2) >
+          0.001
+      )
+        throw Error('창문과 현관문이 겹쳐요. 벽이나 위치를 바꿔 주세요.');
+    }
+  }
 }

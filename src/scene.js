@@ -10,7 +10,7 @@ import { avatarLayout, avatarSpace, avatarRect, HOME_VIEW } from './avatar.js';
 import { spaces } from './data.js';
 import { houseLayout } from './house-geometry.js';
 import { roomOpenings, doorSwing } from './floorplan.js';
-import { houseStructure, houseFurniture } from './house-three.js';
+import { houseStructure, houseFurniture, openingModel } from './house-three.js';
 export { PAPER };
 
 // 종이 위에 놓인 1:50 실내 모형처럼 보이는 3D 장면.
@@ -454,11 +454,16 @@ export class RoomScene {
     this.sun.position.set(span * 0.5 + 2, 9, span * 0.7 + 3);
     const edge = new T.MeshStandardMaterial({ color: '#d8d2c5', roughness: 1 });
     const cap = new T.MeshStandardMaterial({ color: INK, roughness: 0.9 });
-    const map = plankTexture(floorColor).clone();
-    map.userData.shared = false;
-    map.repeat.set(w / 1.6, d / 1.6);
-    map.needsUpdate = true;
-    const top = new T.MeshStandardMaterial({ color: '#ffffff', map, roughness: 0.82 });
+    let top;
+    if (this.state.room.type === 'entry')
+      top = new T.MeshStandardMaterial({ color: floorColor, roughness: 0.85 });
+    else {
+      const map = plankTexture(floorColor).clone();
+      map.userData.shared = false;
+      map.repeat.set(w / 1.6, d / 1.6);
+      map.needsUpdate = true;
+      top = new T.MeshStandardMaterial({ color: '#ffffff', map, roughness: 0.82 });
+    }
     const floor = new T.Mesh(new T.BoxGeometry(w, 0.08, d), [edge, edge, top, edge, edge, edge]);
     floor.position.y = -0.04;
     floor.receiveShadow = true;
@@ -519,6 +524,7 @@ export class RoomScene {
     }
     for (const o of windows) this.room.add(windowModel(o));
     for (const o of doors) {
+      if (o.exterior) this.room.add(openingModel({ ...o, roomIds: [this.state.roomId] }));
       const { hinge, along, leaf } = doorSwing(o),
         points = [new T.Vector3(hinge[0] + leaf[0] * o.width, 0.004, hinge[1] + leaf[1] * o.width)];
       points.unshift(new T.Vector3(hinge[0], 0.004, hinge[1]));
