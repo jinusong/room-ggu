@@ -1,5 +1,7 @@
-import { footprint } from '../data.js';
-import { housingRoom, placementIssue } from './housing-layout.js';
+import { footprint, makeItem } from '../data.js';
+import { TYPES } from '../catalog.js';
+import { sanitizeItem } from './ops.js';
+import { addHousingItem, housingRoom, placementIssue } from './housing-layout.js';
 import { NOTE_FURNITURE, furnitureMeasure } from './housing-furniture-notes.js';
 
 export function fitLink(notes) {
@@ -90,4 +92,81 @@ export function trialFurnitureFit(plan, notes) {
     }
   }
   return { items: [singles[0]], soloItems: singles };
+}
+
+// 시험 배치의 좌표를 편집기 가구로 바꾼다. 치수 출처는 넘겨받은 값을 쓴다.
+function trialItem(plan, placed, trial, source) {
+  const starter = makeItem(trial.type);
+  const item = sanitizeItem({
+    ...starter,
+    name: TYPES[trial.type].name,
+    dims: [trial.dims[0], starter.dims[1], trial.dims[2]],
+    sources: source?.sources || ['배치 입력값', starter.sources[1], '배치 입력값'],
+    color: source?.color || starter.color,
+    x: trial.x,
+    z: trial.z,
+    angle: trial.angle,
+  });
+  return placementIssue(plan, placed, item) ? null : item;
+}
+
+// 다른 주택형에 놓은 가구나 저장한 치수를 이 주택형에 같은 치수로 놓는다. 위치는 이 도면에서 새로 찾는다.
+// 침대·책상 둘뿐이면 비교 화면과 같은 탐색으로 함께 놓을 자리를 먼저 찾고, 나머지는 큰 것부터 하나씩 놓는다.
+// 자리가 없는 가구는 놓지 않고 missed로 돌려준다(잘라 맞추지 않는다).
+export function carryHousingItems(plan, items, sources) {
+  const placed = [...items],
+    missed = [];
+  const rest = [...sources];
+  const pair = rest.filter((s) => NOTE_FURNITURE.some((n) => n.type === s.type));
+  if (
+    !items.length &&
+    pair.length === rest.length &&
+    pair.length <= 2 &&
+    new Set(pair.map((s) => s.type)).size === pair.length &&
+    pair.every(
+      (s) => furnitureMeasure(s.width) === s.width && furnitureMeasure(s.depth) === s.depth,
+    )
+  ) {
+    const trial = trialFurnitureFit(
+      plan,
+      pair.map(({ type, width, depth }) => ({ type, width, depth })),
+    );
+    if (trial.items.length === pair.length) {
+      for (const t of trial.items) {
+        const item = trialItem(
+          plan,
+          placed,
+          t,
+          pair.find((s) => s.type === t.type),
+        );
+        if (item) placed.push(item);
+      }
+      if (placed.length === pair.length) return { items: placed, missed };
+      placed.length = 0;
+    }
+  }
+  rest.sort((a, b) => b.width * b.depth - a.width * a.depth);
+  for (const s of rest) {
+    try {
+      const item = addHousingItem(plan, placed, s.type, s.width, s.depth);
+      placed.push({
+        ...item,
+        ...(s.color ? { color: s.color } : {}),
+        ...(s.sources ? { sources: s.sources } : {}),
+      });
+    } catch {
+      missed.push(s);
+    }
+  }
+  return { items: placed.slice(items.length), missed };
+}
+
+// 비교 결과의 좌표를 그대로 편집기 가구로 옮긴다(배치 링크에 담을 때 쓴다).
+export function trialLayout(plan, trialItems) {
+  const placed = [];
+  for (const t of trialItems) {
+    const item = trialItem(plan, placed, t);
+    if (item) placed.push(item);
+  }
+  return placed;
 }

@@ -89,3 +89,46 @@ test('비교 범위를 벗어난 가구와 중복 가구·잘못된 치수는 �
   ])
     assert.throws(() => trialFurnitureFit(small, notes));
 });
+
+test('비교 화면이 찾은 배치는 3D 편집기로 옮겨도 문·통로 경고 없이 열린다', async () => {
+  const { buildHousingPlan } = await import('./ops.js');
+  const { layoutWarnings } = await import('../data.js');
+  const { trialLayout } = await import('./housing-fit.js');
+  // 도면 화면과 편집기가 같은 배치를 다르게 판정하던 회귀(발코니 문 위치·여는 방향, 주방 통로)를 막는다.
+  for (const plan of plans)
+    for (const [bw, bd, dw, dd] of [
+      [100, 200, 120, 60],
+      [110, 200, 100, 50],
+      [120, 200, 160, 70],
+      [150, 200, 140, 80],
+      [90, 190, 80, 40],
+    ]) {
+      const trial = trialFurnitureFit(plan, [bed(bw, bd), desk(dw, dd)]);
+      const items = trialLayout(plan, trial.items);
+      assert.equal(items.length, trial.items.length);
+      const w = layoutWarnings(buildHousingPlan(plan.id, items));
+      assert.equal(
+        w.blockedDoors.size + w.conflicts.size,
+        0,
+        `${plan.type} ${bw}/${bd}/${dw}/${dd}`,
+      );
+    }
+});
+
+test('다른 주택형의 가구를 같은 치수로 옮기고 자리가 없는 가구는 빼고 알린다', async () => {
+  const { carryHousingItems } = await import('./housing-fit.js');
+  const together = carryHousingItems(large, [], [bed(150, 200), desk(140, 80)]);
+  assert.equal(together.items.length, 2);
+  assert.equal(together.missed.length, 0);
+  for (const i of together.items) assert.equal(placementIssue(large, together.items, i), '');
+  const partial = carryHousingItems(small, [], [bed(150, 200), desk(140, 80)]);
+  assert.equal(partial.items.length, 1);
+  assert.equal(partial.missed.length, 1);
+  const kept = carryHousingItems(
+    small,
+    [],
+    [{ ...bed(100, 200), color: '#575c58', sources: ['준비 메모', '기본', '준비 메모'] }],
+  );
+  assert.equal(kept.items[0].color, '#575c58');
+  assert.deepEqual(kept.items[0].sources, ['준비 메모', '기본', '준비 메모']);
+});

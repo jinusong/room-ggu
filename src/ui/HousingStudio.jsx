@@ -9,11 +9,16 @@ import {
 } from '../app/housing-plans.js';
 import {
   addHousingItem,
+  blockedPassages,
   horizontalClearances,
+  layoutHash,
   nearestHousingSpot,
   placementIssue,
+  readLayoutHash,
   restoreHousingItems,
 } from '../app/housing-layout.js';
+import { carryHousingItems } from '../app/housing-fit.js';
+import { readFurnitureNotes } from '../app/housing-furniture-notes.js';
 import { Icon } from './icons.js';
 import { HousingHeader } from './HousingHeader.jsx';
 import { HousingPlan } from './HousingPlan.jsx';
@@ -39,6 +44,90 @@ function initialType(plans) {
   } catch {
     return plans[0];
   }
+}
+
+// 빈 주택형에 이어 놓을 가구: 다른 주택형에 놓은 가구가 먼저, 없으면 저장한 치수 메모.
+function carrySource(plan, records) {
+  for (const other of HOUSING_PLANS) {
+    if (other.id === plan.id || other.noticeId !== plan.noticeId) continue;
+    const placed = records[other.id]?.items || [];
+    if (placed.length)
+      return {
+        label: other.type + '에 놓은 가구',
+        from: other.type,
+        items: placed.map((i) => ({
+          type: i.type,
+          width: i.dims[0],
+          depth: i.dims[2],
+          color: i.color,
+          sources: i.sources,
+        })),
+      };
+  }
+  const notes = readFurnitureNotes().notes;
+  if (!notes.length) return null;
+  return {
+    label: '준비 메모에 저장한 가구',
+    items: notes.map((n) => ({ ...n, sources: ['준비 메모', '가구 높이 기본값', '준비 메모'] })),
+  };
+}
+const sizeText = (s) => TYPES[s.type].name + ' ' + s.width + ' × ' + s.depth + ' cm';
+
+function CarryPanel({ source, onCarry }) {
+  return (
+    <div class="hp-carry" role="group" aria-label="이어 놓을 가구">
+      <Icon name="copy" size={19} />
+      <span>
+        <strong>{source.label}</strong>
+        <small>{source.items.map(sizeText).join(' · ')}</small>
+      </span>
+      <Action variant="secondary" onClick={onCarry}>
+        같은 치수로 놓기
+      </Action>
+    </div>
+  );
+}
+
+// 복사 결과는 도면 아래의 안내 줄(announce)로 알린다. 화면에 상태 영역을 하나만 둔다.
+function ShareLayout({ plan, items, announce }) {
+  const [status, setStatus] = useState('');
+  const field = useRef(null);
+  const url = new URL(studioLink(plan) + layoutHash(items), location.href).href;
+  useEffect(() => setStatus(''), [url]);
+  useEffect(() => {
+    if (status === 'manual') field.current?.focus();
+  }, [status]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setStatus('');
+      announce('배치 링크를 복사했어요. 받은 사람도 같은 자리에서 열어요.');
+    } catch {
+      setStatus('manual');
+      announce('복사가 막혀 있어요. 아래 주소를 직접 복사해 주세요.', true);
+    }
+  }
+  return (
+    <span class="hp-share">
+      <button type="button" onClick={copy} disabled={!items.length}>
+        <Icon name="link" size={15} />
+        배치 링크 복사
+      </button>
+      {!items.length && <span>가구를 놓으면 링크로 보낼 수 있어요.</span>}
+      {status === 'manual' && (
+        <label>
+          이 주소를 복사하세요
+          <input
+            ref={field}
+            type="url"
+            value={url}
+            onFocus={(e) => e.currentTarget.select()}
+            readOnly
+          />
+        </label>
+      )}
+    </span>
+  );
 }
 
 function ItemControls({ item, items, plan, onChange, onDelete }) {
@@ -94,6 +183,19 @@ function ItemControls({ item, items, plan, onChange, onDelete }) {
 const compactQuery = '(max-width: 740px)';
 export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
   const transferSeq = useRef(0);
+  // 눌러서 사라지는 단추(이어 놓기·링크 배치)의 초점을 다음에 할 일로 옮긴다.
+  const board = useRef(null);
+  const [focusNext, setFocusNext] = useState(null);
+  useEffect(() => {
+    if (!focusNext || !board.current) return;
+    const target =
+      (focusNext === 'undo' && board.current.querySelector('.hp-incoming button')) ||
+      board.current.querySelector('[data-furniture][aria-pressed="true"]') ||
+      board.current.querySelector('[data-furniture]') ||
+      board.current.querySelector('#hp-board-title');
+    target?.focus({ preventScroll: true });
+    setFocusNext(null);
+  }, [focusNext]);
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState('');
   useEffect(() => {
@@ -125,6 +227,9 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
   const [popup, setPopup] = useState(null);
   const [zoomed, setZoomed] = useState(false);
   const [compact, setCompact] = useState(() => matchMedia(compactQuery).matches);
+  // 링크로 받은 배치. 지금 배치가 비어 있으면 바로 열고, 있으면 바꿀지 묻는다.
+  const [incoming, setIncoming] = useState(null);
+  const [previous, setPrevious] = useState(null);
   useEffect(() => {
     const media = matchMedia(compactQuery);
     const resize = () => {
@@ -138,6 +243,29 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
     document.title = '룸꾸 — ' + plan.complexName + ' ' + plan.type + ' 가구 배치';
   }, [plan.id]);
   const { items, saved } = records[plan.id];
+  // 링크로 연 배치는 새로 열 때와, 열어 둔 화면에 링크를 붙여 넣어 # 뒤만 바뀔 때 모두 읽는다.
+  function receiveLink() {
+    if (!location.hash) return;
+    const shared = readLayoutHash(plan, location.hash);
+    if (!shared) return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    if (shared.error) {
+      announce(shared.error, true);
+      return;
+    }
+    // 다른 창이 먼저 저장해 바로 열지 못하면 링크 배치를 버리지 않고 바꿀지 묻는다.
+    if (!items.length && commit(shared.items)) {
+      announce('링크에 담긴 배치를 열었어요. 가구를 옮기면 이 브라우저에 저장돼요.');
+      return;
+    }
+    setSelected(null);
+    setIncoming(shared.items);
+  }
+  useEffect(receiveLink, []);
+  useEffect(() => {
+    window.addEventListener('hashchange', receiveLink);
+    return () => window.removeEventListener('hashchange', receiveLink);
+  });
   const item = items.find((i) => i.id === selected);
   const announce = (msg, error = false) => {
     setMessage(msg);
@@ -157,6 +285,8 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
     return () => window.removeEventListener('storage', sync);
   }, []);
   function choose(next) {
+    setIncoming(null);
+    setPrevious(null);
     setPlan(next);
     history.replaceState(null, '', studioLink(next));
     setZoomed(false);
@@ -166,7 +296,8 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
       localStorage.setItem(lastTypeKey, next.id);
     } catch {}
   }
-  function commit(next) {
+  function commit(next, keepUndo = false) {
+    if (!keepUndo) setPrevious(null);
     const key = housingStorageKey(plan),
       raw = JSON.stringify(next);
     let persisted = saved;
@@ -192,7 +323,11 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
       if (!commit([...items, next])) return;
       setSelected(next.id);
       if (compact && !items.length) setZoomed(true);
-      announce(TYPES[type].name + ' 배치를 마쳤어요.');
+      announce(
+        type === 'desk'
+          ? '책상 자리를 찾았어요. 의자를 뺄 공간과 통로 폭은 도면에서 직접 확인하세요.'
+          : TYPES[type].name + ' 자리를 찾았어요. 문 여닫이와 통로 폭은 도면에서 직접 확인하세요.',
+      );
       setPopup(null);
     } catch (e) {
       announce(e.message, true);
@@ -223,6 +358,42 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
       setSelected(null);
       announce('선택한 가구를 뺐어요.');
     }
+  }
+  const carry = !items.length && !incoming ? carrySource(plan, records) : null;
+  const blocked = blockedPassages(plan, items);
+  function carryOver() {
+    const { items: placed, missed } = carryHousingItems(plan, [], carry.items);
+    if (!placed.length) {
+      announce('같은 치수로 놓을 자리를 찾지 못했어요. 가구 추가에서 치수를 바꿔 보세요.', true);
+      return;
+    }
+    if (!commit(placed)) return;
+    setSelected(placed[0].id);
+    setFocusNext('item');
+    announce(
+      (carry.from ? carry.from + '와 ' : '') +
+        '같은 치수로 가구 ' +
+        placed.length +
+        '개를 놓았어요. 위치는 ' +
+        plan.type +
+        ' 도면에서 새로 찾았어요.' +
+        (missed.length ? ' ' + missed.map(sizeText).join(', ') + '는 자리를 찾지 못했어요.' : ''),
+      missed.length > 0,
+    );
+  }
+  function acceptIncoming() {
+    const before = items;
+    if (!commit(incoming, true)) return;
+    setPrevious(before);
+    setIncoming(null);
+    setSelected(null);
+    setFocusNext('undo');
+    announce('링크의 배치로 바꿨어요.');
+  }
+  function restorePrevious() {
+    if (!commit(previous)) return;
+    setFocusNext('item');
+    announce('이전 배치로 되돌렸어요.');
   }
   function openDialog(name, trigger) {
     // Safari의 포인터 클릭도 대화상자를 닫을 때 원래 단추로 돌아오게 한다.
@@ -307,11 +478,13 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
           </fieldset>
         </div>
         <div class="hp-editor">
-          <section class="hp-board" aria-labelledby="hp-board-title">
+          <section class="hp-board" aria-labelledby="hp-board-title" ref={board}>
             <div class="hp-board-head">
               <div>
                 <Icon name="layout-grid" size={18} />
-                <h2 id="hp-board-title">{plan.type} 평면도</h2>
+                <h2 id="hp-board-title" tabindex="-1">
+                  {plan.type} 평면도
+                </h2>
               </div>
               <div class="hp-board-links">
                 <Action
@@ -338,6 +511,7 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
                 items={items}
                 selected={selected}
                 zoomed={zoomed}
+                flagged={blocked.map((b) => b.item.id)}
                 onSelect={(id) => {
                   if (id !== selected) {
                     setSelected(id);
@@ -372,6 +546,48 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
               </span>
               <small>단위 cm</small>
             </div>
+            {(incoming || previous) && (
+              <div class="hp-incoming" role="region" aria-label="링크로 받은 배치">
+                {incoming ? (
+                  <>
+                    <p>
+                      <strong>링크에 담긴 배치 · 가구 {incoming.length}개</strong>
+                      <small>
+                        지금 {plan.type} 배치(가구 {items.length}개)를 이 배치로 바꿀까요?
+                      </small>
+                    </p>
+                    <Action onClick={acceptIncoming}>링크 배치로 바꾸기</Action>
+                    <Action
+                      variant="secondary"
+                      onClick={() => {
+                        setIncoming(null);
+                        setFocusNext('item');
+                        announce('지금 배치를 유지했어요.');
+                      }}
+                    >
+                      지금 배치 유지
+                    </Action>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      <strong>링크의 배치로 바꿨어요</strong>
+                      <small>바꾸기 전 배치(가구 {previous.length}개)로 돌아갈 수 있어요.</small>
+                    </p>
+                    <Action variant="secondary" onClick={restorePrevious}>
+                      이전 배치로 되돌리기
+                    </Action>
+                  </>
+                )}
+              </div>
+            )}
+            {blocked.length > 0 && (
+              <p class="hp-blocked">
+                <Icon name="circle-alert" size={16} />
+                {[...new Set(blocked.map((b) => b.name))].join('·')} 앞을 막은 가구가 있어요:{' '}
+                {blocked.map((b) => TYPES[b.item.type].name).join(', ')}. 옮기면 바로 저장돼요.
+              </p>
+            )}
             <div class="hp-board-tools">
               {item ? (
                 <ItemControls
@@ -381,6 +597,8 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
                   onChange={change}
                   onDelete={remove}
                 />
+              ) : carry ? (
+                <CarryPanel source={carry} onCarry={carryOver} />
               ) : (
                 <div class="hp-guide">
                   <Icon name="move" size={19} />
@@ -407,6 +625,7 @@ export function HousingStudio({ initialPlan, plans, onOpenEditor }) {
             <Icon name={saved ? 'check' : 'circle-alert'} size={15} />
             {saved ? '이 브라우저에 주택형별 자동 저장' : '이번 배치는 화면에만 보관해요.'}
           </span>
+          <ShareLayout plan={plan} items={items} announce={announce} />
           <span>실내 치수와 설비 위치는 추정값이에요.</span>
         </footer>
       </main>

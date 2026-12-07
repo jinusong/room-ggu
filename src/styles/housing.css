@@ -456,6 +456,63 @@
   color: var(--hp-muted);
   font-size: 14px;
 }
+/* 빈 주택형에 다른 주택형의 가구를 같은 치수로 이어 놓는 줄 */
+.hp-carry {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  min-height: 44px;
+}
+.hp-carry > span {
+  flex: 1;
+  min-width: 0;
+}
+.hp-carry strong,
+.hp-carry small {
+  display: block;
+}
+.hp-carry strong {
+  font-size: 14px;
+}
+.hp-carry small {
+  color: var(--hp-muted);
+  font: 12px var(--mono);
+  margin-top: 2px;
+}
+.hp-blocked {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 9px 18px;
+  border-top: 1px solid var(--hp-line);
+  color: var(--rg-danger, #9b2c1f);
+  font-size: 14px;
+}
+/* 링크로 받은 배치: 지금 배치를 바꾸기 전에 묻는다 */
+.hp-incoming {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--hp-line);
+  background: var(--hp-tint);
+}
+.hp-incoming p {
+  flex: 1;
+  min-width: 220px;
+  margin: 0;
+}
+.hp-incoming strong,
+.hp-incoming small {
+  display: block;
+}
+.hp-incoming small {
+  color: var(--hp-muted);
+  font-size: 13px;
+  margin-top: 2px;
+}
 .hp-inspector {
   display: flex;
   align-items: center;
@@ -759,6 +816,43 @@
 }
 .hp-storage {
   gap: 4px;
+}
+.hp-share {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-right: auto;
+}
+.hp-share button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 4px;
+  color: var(--hp-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hp-share button:disabled {
+  color: var(--hp-muted);
+  text-decoration: none;
+  cursor: default;
+}
+.hp-share label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hp-share input {
+  width: min(360px, 40vw);
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--hp-line);
+  border-radius: 6px;
+  font: 12px var(--mono);
 }
 .hp-check-link {
   display: inline-flex;
