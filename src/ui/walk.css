@@ -1,0 +1,119 @@
+/* 1인칭 걷기 안내. 3D 위에 얹고 걷는 동안 방 이름표·도구 줄은 숨긴다. */
+.stage.is-walking .stage-tags,
+.stage.is-walking .stage-top,
+.stage.is-walking .stage-bottom,
+.stage.is-walking .stage-warning,
+.stage.is-walking .draft-note {
+  display: none;
+}
+.walk-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+.walk-status {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--rg-ink);
+  color: var(--rg-white);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.walk-status span {
+  color: color-mix(in srgb, var(--rg-white) 78%, transparent);
+}
+.walk-eye {
+  font-family: var(--rg-mono);
+  color: var(--rg-measure) !important;
+}
+.walk-cross {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--rg-white);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--rg-ink) 60%, transparent);
+}
+.walk-note {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--rg-radius-md);
+  background: var(--rg-surface);
+  color: var(--rg-text);
+  font-size: 13px;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--rg-ink) 18%, transparent);
+}
+.walk-keys {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  max-width: 560px;
+  padding: 10px 14px;
+  border-radius: var(--rg-radius-md);
+  background: color-mix(in srgb, var(--rg-surface) 92%, transparent);
+  font-size: 13px;
+}
+.walk-keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin-right: 2px;
+  padding: 0 5px;
+  border: 1px solid var(--rg-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--rg-surface);
+  font-family: var(--rg-mono);
+  font-size: 11px;
+}
+.walk-actions {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+.walk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--rg-control-height);
+  padding: 0 14px;
+  border: 1px solid var(--rg-border);
+  border-radius: var(--rg-radius-sm);
+  background: var(--rg-surface);
+  color: var(--rg-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.walk-btn.is-exit {
+  background: var(--rg-ink);
+  border-color: var(--rg-ink);
+  color: var(--rg-white);
+}
+.walk-btn:focus-visible {
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
+}

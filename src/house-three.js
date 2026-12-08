@@ -11,8 +11,8 @@ function box(group, w, h, d, x, y, z, mat) {
   group.add(m);
   return m;
 }
-export function houseStructure(state, { plankTexture } = {}) {
-  const layout = houseLayout(state),
+export function houseStructure(state, { plankTexture, full = false } = {}) {
+  const layout = houseLayout(state, { full }),
     root = new T.Group(),
     cap = material('#2a2824'),
     edge = material('#d8d2c5');
@@ -44,7 +44,15 @@ export function houseStructure(state, { plankTexture } = {}) {
         ),
       );
     }
-    if (r.roomId === state.roomId) {
+    if (full) {
+      // 1인칭에서 올려다볼 때 하늘 대신 천장이 보이게 한다. 햇빛은 막지 않는다.
+      const ceil = new T.Mesh(new T.PlaneGeometry(r.room.w, r.room.d), material('#f4f1ea'));
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.y = r.room.h;
+      ceil.userData.ceiling = true;
+      g.add(ceil);
+    }
+    if (r.roomId === state.roomId && !full) {
       // 고른 공간은 바닥 가장자리에 줄자 노랑 띠를 두른다.
       const mark = new T.MeshBasicMaterial({ color: '#e2ae2a', transparent: true, opacity: 0.95 }),
         t = 0.05,
@@ -88,12 +96,31 @@ export function houseStructure(state, { plankTexture } = {}) {
     root.add(model);
   }
   for (const o of layout.openings) {
-    root.add(openingModel(o));
+    root.add(openingModel(o, { full }));
+    if (!full) continue;
+    // 문 위 벽(문틀 2.05m부터 천장까지)
+    const h = Math.max(
+      ...o.roomIds.map((id) => layout.rooms.find((r) => r.roomId === id)?.room.h).filter(Boolean),
+    );
+    if (h > 2.06) {
+      const r = layout.rooms.find((r) => r.roomId === o.roomIds[0]),
+        mat = material(r.room.wallColor);
+      box(
+        root,
+        o.vertical ? 0.08 : o.width,
+        h - 2.05,
+        o.vertical ? o.width : 0.08,
+        o.x,
+        2.05 + (h - 2.05) / 2,
+        o.z,
+        mat,
+      ).userData.wall = true;
+    }
   }
   return root;
 }
 
-export function openingModel(o) {
+export function openingModel(o, { full = false } = {}) {
   const edge = material('#d8d2c5');
   const g = new T.Group();
   g.position.set(o.x, 0, o.z);
@@ -101,13 +128,14 @@ export function openingModel(o) {
   g.userData.roomId = o.roomIds[0];
   g.userData.opening = true;
   g.userData.draft = true;
-  const height = o.exterior ? 2.05 : 0.85;
+  const tall = o.exterior || full,
+    height = tall ? 2.05 : 0.85;
   for (const x of [-o.width / 2, o.width / 2]) box(g, 0.045, height, 0.11, x, height / 2, 0, edge);
-  if (o.exterior) box(g, o.width + 0.06, 0.045, 0.11, 0, height, 0, edge);
+  if (tall) box(g, o.width + 0.06, 0.045, 0.11, 0, height, 0, edge);
   const door = new T.Group();
   door.position.x = -o.width / 2;
   door.rotation.y = (-o.side * Math.PI) / 2;
-  const leafH = o.exterior ? 2 : 0.75;
+  const leafH = tall ? 2 : 0.75;
   box(
     door,
     o.width - 0.06,

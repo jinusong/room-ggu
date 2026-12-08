@@ -10,7 +10,8 @@ import {
 } from './floorplan.js';
 
 // 2D와 같은 공간 중심 좌표를 사용한다. 벽은 맞닿는 구간마다 한 번만 만든다.
-export function houseLayout(state) {
+// full: 1인칭 걷기처럼 사람 눈높이에서 볼 때는 모든 벽을 방 높이로 세운다.
+export function houseLayout(state, { full = false } = {}) {
   const list = spaces(state),
     plan = normalizeFloorplan(state.floorplan, list);
   const rooms = list.map((r) => ({
@@ -81,7 +82,13 @@ export function houseLayout(state) {
       )
         continue;
       // 전체 모형은 내부 벽을 낮춰 가구와 화장실을 들여다보는 단면으로 보여준다.
-      const h = owners.length > 1 ? 0.85 : owners[0].side === 'front' ? 0.12 : owners[0].h;
+      const h = full
+        ? Math.max(...owners.map((o) => o.h))
+        : owners.length > 1
+          ? 0.85
+          : owners[0].side === 'front'
+            ? 0.12
+            : owners[0].h;
       walls.push({ axis, at, start, end, h, roomId: owners[0].roomId, shared: owners.length > 1 });
     }
   }

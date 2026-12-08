@@ -1,6 +1,7 @@
 // 앱 상태와 동작. 대화 한 줄기(thread)가 모든 공간에 이어지고,
 // 각 턴은 상태 변경 내역(receipt)과 그 순간에 필요한 컴포넌트(surfaces)를 가진다.
 import { TYPES, ROOM_TYPES, makeRoom } from '../catalog.js';
+import { eyeHeight } from './walk.js';
 import {
   exampleState,
   freshState,
@@ -153,6 +154,8 @@ export const app = {
     // 3D로 보는 중인지, 그중 고른 방 하나만 띄워 가구를 편집하는 중인지. 저장하지 않는다.
     three: false,
     threeRoom: false,
+    // 1인칭으로 걷는 중이면 { pose, seat, eye, stand, room, locked, note }. 저장하지 않는다.
+    walk: null,
     ghostRoom: null,
     // 위쪽 모델 아일랜드를 펼쳐 둘지. 처음 내려받을 때와 실패했을 때만 저절로 펼친다.
     downloadOpen: false,
@@ -1592,6 +1595,7 @@ export function applyStartPlan(spec, { source, furniture = [], message }) {
 }
 export function openStart() {
   app.view.menu = null;
+  app.view.walk = null;
   app.view.start = true;
   emit();
 }
@@ -2631,6 +2635,7 @@ export function toggle(key) {
 // 평면도 위에 떠 있던 가구 막대, 문 막대, 방 추가 미리보기는 닫는다.
 export function setThree(on) {
   app.view.three = on;
+  if (!on) app.view.walk = null;
   app.view.threeRoom = on && spaces(app.state).length === 1;
   if (on) {
     app.selected = null;
@@ -2643,10 +2648,50 @@ export function setThree(on) {
 // 3D에서 고른 방 하나만 띄워 가구와 아바타를 끌어 옮기고 창문을 조절한다.
 export function setThreeRoom(on) {
   app.view.threeRoom = on;
+  if (on) app.view.walk = null;
   app.selected = null;
   app.view.avatarBar = false;
   if (app.target.type === 'item') app.target = app.draft ? { type: 'draft' } : { type: 'room' };
   emit();
+}
+// 1인칭 걷기: 집 전체를 3D로 띄우고 내 키 높이 눈으로 걷는다. 장면이 준비되면 Stage가 WalkMode를 켠다.
+export function startWalk() {
+  const height = app.state.avatar?.height || 170;
+  app.view.three = true;
+  app.view.threeRoom = false;
+  app.selected = null;
+  app.view.door = null;
+  app.view.avatarBar = false;
+  app.view.menu = null;
+  if (app.view.addSide) pickAddSide(null);
+  const eye = Math.round(eyeHeight(height) * 100);
+  app.view.walk = {
+    pose: 'standing',
+    seat: null,
+    eye,
+    stand: eye,
+    height,
+    room: null,
+    locked: false,
+    note: null,
+  };
+  emit();
+}
+export function stopWalk() {
+  if (!app.view.walk) return;
+  app.view.walk = null;
+  // 공간이 하나뿐이면 3D를 켤 때처럼 그 방 편집으로 돌아간다.
+  if (spaces(app.state).length === 1) app.view.threeRoom = true;
+  emit();
+}
+// 걷는 장면이 자세·눈높이·있는 방을 알린다.
+export function walkStatus(next) {
+  if (!app.view.walk) return;
+  app.view.walk = { ...app.view.walk, ...next };
+  emit();
+}
+export function walkSit() {
+  app.scenes.three?.walkMode?.toggleSit();
 }
 export function setSheet(sheet) {
   app.view.sheet = sheet;

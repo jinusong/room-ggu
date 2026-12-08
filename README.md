@@ -1,10 +1,10 @@
 # 룸꾸 (room ggu)
 
-[룸꾸 패치노트 · 2026년 11월 30일–12월 7일](https://jinusong.github.io/room-ggu/patch-notes/2026-12-07/)
+[룸꾸 패치노트 · 2026년 11월 30일–12월 8일](https://jinusong.github.io/room-ggu/patch-notes/2026-12-07/)
 
 **방을 만들고 연결한 뒤, 내 가구의 크기로 배치를 확인하는 방 꾸미기 앱.**
 
-사이트를 처음 열면 **어떻게 시작할까요?** 창이 뜹니다. 행복주택 평수(14~44형), 방 개수, 평면도 사진 중 하나로 집 구조를 만들고 침대·책상 같은 기본 가구를 골라 넣으세요. 시작한 뒤에는 2D와 3D에서 방·문·가구를 고칩니다. [룸꾸 열기](https://jinusong.github.io/room-ggu/) · [서비스 방향과 시연](docs/product-plan.md) · [시작 구조를 정한 이유](docs/start-plans.md)
+사이트를 처음 열면 **어떻게 시작할까요?** 창이 뜹니다. 행복주택 평수(14~44형), 방 개수, 평면도 사진 중 하나로 집 구조를 만들고 침대·책상 같은 기본 가구를 골라 넣으세요. 시작한 뒤에는 2D와 3D에서 방·문·가구를 고치고 **1인칭으로 걷기**로 내 키 눈높이에서 집 안을 둘러봅니다. [룸꾸 열기](https://jinusong.github.io/room-ggu/) · [서비스 방향과 시연](docs/product-plan.md) · [시작 구조를 정한 이유](docs/start-plans.md)
 
 ![평면도와 가구 작업대가 함께 보이는 룸꾸 배치 작업실](docs/screenshots/studio-workspace-desktop.webp)
 
@@ -28,6 +28,21 @@
 | 전체 가로 | 8장 모두 후보 값을 찾았고 6장은 세부 치수의 합으로 검산. 바깥 벽 중심 사이 길이인지 직접 확인 |
 | 가정한 값 | 천장 2.4m, 벽 두께 생략, 문 위치·설비 배치 초안 |
 
+## 1인칭으로 걷고 앉아 보기
+
+작업실 위쪽 **1인칭으로 걷기**를 누르면 현관에서 집 안을 내 눈높이로 봅니다. 눈높이는 아바타에 넣은 키(기본 170cm)로 정합니다.
+
+| 조작 | 키 |
+| --- | --- |
+| 걷기 · 빨리 걷기 | W·A·S·D · Shift |
+| 둘러보기 · 돌기 | 화면을 누르거나 끌기 · ←·→ |
+| 앉기 · 일어서기 | 의자·소파·침대를 바라보고 E |
+| 나가기 | Esc (마우스가 잠겨 있으면 두 번) |
+
+![2인 소파에 앉은 눈높이 118cm로 침대와 문 쪽을 보는 1인칭 화면](docs/screenshots/walk-1440.webp)
+
+모든 벽을 천장까지 세우고 벽과 가구에 부딪히게 했습니다. 앉으면 앉는 면 높이에 맞춰 눈높이가 내려가고 서 있을 때 눈높이를 함께 보여 줍니다. 걷기는 배치를 바꾸지 않습니다. 문짝·설비·문턱에는 부딪히지 않고 동선 폭을 판정하지 않습니다. [1인칭 걷기 설계와 범위](docs/walk-mode.md)
+
 ## 디자인 가이드
 
 팀에서 화면을 만들 때 쓰는 버튼·폼·상태·치수 표기를 직접 조작할 수 있습니다. [공용 컴포넌트 17개](https://jinusong.github.io/room-ggu/?view=design-system#components) · [사용 패턴](https://jinusong.github.io/room-ggu/?view=design-system#patterns) · [구현과 사용 기준](docs/design-system.md)
@@ -43,6 +58,10 @@
 “방 옆에 화장실 추가해달라”는 고른 방 옆에 화장실을 붙입니다. “화장실 옆에 방 추가해달라”에는 새 방의 종류를 묻고, 답한 공간을 화장실 벽에 붙입니다.
 [사이트 열기](https://jinusong.github.io/room-ggu/), [한국어 상담과 성능 QA 보고서](https://jinusong.github.io/room-ggu/review/), [v5.12 사진 검증](https://jinusong.github.io/room-ggu/review/photo/), [v5.10 개선 리뷰](https://room-ggu-review-20261117.divine-angel-0926.chatgpt.site), [기획](docs/product-plan.md) ([HTML](docs/product-plan.html)), [디자인 방향](docs/design-direction.md), [검증 기록](docs/verification.md)
 
+
+## v5.19.0 1인칭으로 걷기
+
+작업실에 **1인칭으로 걷기**를 더했습니다. 내 키 눈높이로 집 안을 걸어 다니고 의자·소파·침대에 앉아 앉은 눈높이에서 방을 봅니다. 걷는 동안에는 벽을 천장까지 세우고 문 위 벽과 천장을 채웁니다.
 
 ## v5.18.0 공고 대신 평수로 시작
 
