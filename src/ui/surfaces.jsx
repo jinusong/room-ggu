@@ -657,11 +657,7 @@ function Finishes() {
   const last = app.view.lastFinish?.roomId === app.state.roomId ? app.view.lastFinish : null;
   const changed =
     last && (last.before.wallColor !== r.wallColor || last.before.floorColor !== r.floorColor);
-  const candidate = hover
-    ? { ...r, [hover.key]: hover.color }
-    : changed
-      ? { ...r, ...last.before }
-      : null;
+  const candidate = hover ? { ...r, ...hover.patch } : changed ? { ...r, ...last.before } : null;
   const row = (key, label, list, name) => (
     <div class="finish-row" role="group" aria-label={label}>
       <span class="finish-label">
@@ -677,9 +673,9 @@ function Finishes() {
             aria-label={`${label} ${n}`}
             aria-pressed={r[key] === c}
             title={n}
-            onMouseEnter={() => setHover({ key, color: c })}
+            onMouseEnter={() => setHover({ patch: { [key]: c } })}
             onMouseLeave={() => setHover(null)}
-            onFocus={() => setHover({ key, color: c })}
+            onFocus={() => setHover({ patch: { [key]: c } })}
             onBlur={() => setHover(null)}
             onClick={() => store.setFinish(key, c)}
           />
@@ -703,13 +699,56 @@ function Finishes() {
         title="벽과 바닥"
         meta={`${wallName(r.wallColor)}, ${floorName(r.floorColor)}`}
       />
+      <section class="house-styles" aria-labelledby="house-styles-title">
+        <h4 id="house-styles-title">집 전체 스타일</h4>
+        <div>
+          {Object.entries(THEMES).map(([key, t]) => (
+            <button
+              type="button"
+              key={key}
+              data-style={key}
+              aria-describedby="house-styles-hint"
+              class={app.view.lastStyle === key && r.wallColor === t.wall ? 'is-last' : ''}
+              onMouseEnter={() =>
+                setHover({ patch: { wallColor: t.wall, floorColor: t.floor }, style: key })
+              }
+              onMouseLeave={() => setHover(null)}
+              onFocus={() =>
+                setHover({ patch: { wallColor: t.wall, floorColor: t.floor }, style: key })
+              }
+              onBlur={() => setHover(null)}
+              onClick={() => store.applyHouseStyle(key)}
+            >
+              <span class="style-chips" aria-hidden="true">
+                <i style={{ backgroundColor: t.wall }} />
+                <i class="is-floor" style={{ backgroundColor: t.floor }} />
+                {t.colors.map((c) => (
+                  <i key={c} style={{ backgroundColor: c }} />
+                ))}
+              </span>
+              {t.name}
+            </button>
+          ))}
+        </div>
+        <p class="surface-hint" id="house-styles-hint">
+          모든 공간의 벽과 바닥, 가구 색을 한 번에 바꿔요. 욕실·현관·발코니 바닥과 설비·가전·집
+          옵션은 그대로 둬요.
+        </p>
+      </section>
+      <h4 class="finish-scope">{app.state.name}만 바꾸기</h4>
       <div class="corners">
         <Corner wall={r.wallColor} floor={r.floorColor} label="지금" active />
         {candidate ? (
           <Corner
             wall={candidate.wallColor}
             floor={candidate.floorColor}
-            label={hover ? '미리보기' : '바꾸기 전'}
+            label={
+              hover?.style
+                ? `${THEMES[hover.style].name} 미리보기`
+                : hover
+                  ? '미리보기'
+                  : '바꾸기 전'
+            }
           />
         ) : (
           <div class="corner-empty">색에 마우스를 올리면 여기서 비교해요</div>
