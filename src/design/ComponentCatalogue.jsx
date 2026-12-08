@@ -22,9 +22,11 @@ function Example({ name, title, link, children }) {
         <code>{name}</code>
       </header>
       <div class="rg-mini-preview">{children}</div>
-      <a href={'#pattern-' + link}>
-        제품 패턴 보기 <Icon name="arrow-right" size={14} />
-      </a>
+      {link && (
+        <a href={'#pattern-' + link}>
+          제품 패턴 보기 <Icon name="arrow-right" size={14} />
+        </a>
+      )}
     </article>
   );
 }
@@ -60,7 +62,7 @@ export function ComponentCatalogue() {
       <div class="rg-mini-grid">
         {group === 'find' ? (
           <>
-            <Example name="SearchField" title="검색창" link="search">
+            <Example name="SearchField" title="검색창">
               <SearchField label="예시 지역 찾기" value={query} onChange={setQuery} />
               <small role="status">
                 {['서울', '경기', '인천']
@@ -68,7 +70,7 @@ export function ComponentCatalogue() {
                   .join(' · ') || '일치하는 지역이 없어요.'}
               </small>
             </Example>
-            <Example name="ScopeBar" title="목록 범위 선택" link="search">
+            <Example name="ScopeBar" title="목록 범위 선택">
               <ScopeBar
                 label="도면 예시 범위"
                 value={scope}
@@ -78,7 +80,7 @@ export function ComponentCatalogue() {
                   { value: true, label: '도면 있음' },
                 ]}
               />
-              <small role="status">{scope ? '과천 S12' : '과천 S12 · 서울 예시'}</small>
+              <small role="status">{scope ? '도면 있는 예시 1건' : '예시 3건'}</small>
             </Example>
             <Example name="StepNav" title="단계 표시" link="steps">
               <StepNav
@@ -97,11 +99,11 @@ export function ComponentCatalogue() {
           </>
         ) : group === 'check' ? (
           <>
-            <Example name="CheckRow · TaskProgress" title="체크 행과 진행률" link="checklist">
+            <Example name="CheckRow · TaskProgress" title="체크 행과 진행률">
               <CheckRow title="책상 치수 확인" checked={check} onChange={setCheck} />
               <TaskProgress label="부품 예시 진행률" count={Number(check)} total={1} />
             </Example>
-            <Example name="ReviewRow" title="결과에서 수정하는 행" link="review">
+            <Example name="ReviewRow" title="결과에서 수정하는 행">
               <ul class="rg-review-list">
                 <ReviewRow
                   title="가구 메모"
@@ -129,12 +131,12 @@ export function ComponentCatalogue() {
           </>
         ) : (
           <>
-            <Example name="Disclosure · ComparisonTable" title="펼쳐 보는 비교표" link="compare">
+            <Example name="Disclosure · ComparisonTable" title="펼쳐 보는 비교표">
               <Disclosure title="예시 가구 치수">
                 <ComparisonTable label="책상 치수 예시" columns={columns} rows={dimensions} />
               </Disclosure>
             </Example>
-            <Example name="DialogPanel · FactList" title="상세 창과 항목·값 목록" link="details">
+            <Example name="DialogPanel · FactList" title="상세 창과 항목·값 목록">
               <Action
                 variant="secondary"
                 onClick={(e) => {

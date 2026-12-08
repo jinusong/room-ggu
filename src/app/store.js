@@ -92,9 +92,16 @@ function loadState(raw) {
 }
 let readError = false;
 let initial = floorplanView(exampleState());
+// 저장본이 없는 첫 방문이면 시작 창을 연다. 모델 설정 링크(?model=)나 예전 첫 화면의
+// '내 방 꾸미기' 링크(?editor=free)로 들어온 사람은 바로 편집기를 쓴다.
+let firstVisit = false;
 try {
   const raw = localStorage.getItem(KEY);
   if (raw) initial = loadState(JSON.parse(raw));
+  else {
+    const params = new URLSearchParams(location.search);
+    firstVisit = !params.has('model') && !params.has('editor');
+  }
 } catch {
   readError = true;
 }
@@ -154,6 +161,8 @@ export const app = {
     modelAsk: null,
     toast: null,
     menu: null,
+    // 시작 창(평수 템플릿·방 개수·평면도 사진)을 띄웠는지
+    start: firstVisit,
     saveStatus: '이 기기에 저장됨',
   },
   history: [],
@@ -1565,32 +1574,30 @@ const designBase = (state = app.state) =>
 export function designStale() {
   return !!app.design && app.design.base !== designBase();
 }
-export function applyHouseTemplate(id) {
-  let next;
+// 시작 구조(평수 템플릿·방 개수·평면도 사진)로 집 전체를 바꾼다. 실행 취소 한 번으로 이전 배치를 되돌린다.
+export function applyStartPlan(spec, { source, furniture = [], message }) {
+  let built;
   try {
-    next = ops.buildHouseTemplate(id);
+    built = ops.buildStartPlan(spec, { source, furniture });
   } catch (e) {
-    return e.message;
+    return { error: e.message };
   }
-  return applyEditorLayout(
-    next,
-    '배치 연습용 집 크기 템플릿을 적용했어요. 방과 문을 고치거나 실행 취소로 되돌려 보세요.',
-  );
+  const missed = built.unplaced.length
+    ? ` 자리가 없어 놓지 않은 가구: ${built.unplaced.join(', ')}.`
+    : '';
+  applyEditorLayout(built.state, `${message}${missed} 실행 취소로 이전 배치를 되돌려요.`);
+  app.view.start = false;
+  emit();
+  return { unplaced: built.unplaced };
 }
-export function applyHousingPlan(id, items) {
-  let next;
-  try {
-    next = ops.buildHousingPlan(id, items);
-  } catch (e) {
-    return e.message;
-  }
-  const result = applyEditorLayout(
-    next,
-    '공식 도면을 참고한 편집용 집과 가구를 불러왔어요. 벽·문·설비는 단순화한 초안이고, 높이는 2.4m 가정이에요. 면적 합계에는 발코니가 포함돼요. 실행 취소로 이전 배치를 복구해요.',
-    { three: true },
-  );
-  if (innerWidth < DESKTOP_WIDTH) setSheet('peek');
-  return result;
+export function openStart() {
+  app.view.menu = null;
+  app.view.start = true;
+  emit();
+}
+export function closeStart() {
+  app.view.start = false;
+  emit();
 }
 function applyEditorLayout(next, message, { three = app.view.three } = {}) {
   cancelModel();
@@ -1781,10 +1788,6 @@ export function cancelModel() {
 const TOOL_TEXT = {
   'entry-door':
     '현관의 외벽을 고르고 집 밖으로 나가는 문을 놓아요. 폭과 위치·여는 방향은 2D와 3D에 함께 반영돼요.',
-  'house-templates':
-    '행복주택 면적대를 참고한 배치 연습용 구조예요. 미리 본 뒤 현재 배치에 적용해 주세요.',
-  housing:
-    '선택한 공고를 기준으로 기본 조건과 지역 순위를 확인해요. 답변은 대화에 저장하지 않아요.',
   recommendations: '가구를 어디에 쓸지 알려 주세요.',
   design: '집 전체 면적과 원하는 테마를 말해 주세요. 예: 100평 집 전체를 재팬디로 꾸며줘.',
   avatar:
@@ -1809,8 +1812,6 @@ const TOOL_TEXT = {
 };
 const TOOL_LABEL = {
   'entry-door': '현관문 설정',
-  'house-templates': '집 크기 템플릿',
-  housing: '행복주택 자가진단',
   avatar: '내 키로 크기 비교',
   floorplan: '집 전체 보기',
   'room-size': '방 크기 열기',

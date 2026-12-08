@@ -26,10 +26,9 @@ const TOOL_GROUPS = [
   [
     ['avatar', '내 키로 비교', 'person-standing'],
     ['floorplan', '집 전체 보기', 'house'],
-    ['house-templates', '집 크기 템플릿', 'layout-grid'],
+    ['start', '새 구조로 시작', 'layout-grid'],
   ],
   [
-    ['housing', '행복주택 자가진단', 'house'],
     ['files', '저장과 불러오기', 'folder-open'],
     ['ai', '이 기기의 AI', 'cpu'],
     ['help', '사용 방법', 'circle-help'],
@@ -125,6 +124,7 @@ export function Composer({ onFocusChange, mobile }) {
   const runTool = (kind, event) => {
     menuKeys.close(event.detail === 0);
     if (kind === 'photo') store.pickPhoto();
+    else if (kind === 'start') store.openStart();
     else if (kind === 'avatar' && !store.avatarHere()) store.toggleAvatar();
     else store.openTool(kind);
   };

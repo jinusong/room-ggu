@@ -52,8 +52,6 @@ export function validateSurface(value, scope, fallback = 'dimensions') {
 // 나머지는 규칙 기반 상담이나 사용자의 직접 호출로만 열린다.
 export const SURFACE_KINDS = {
   'entry-door': { scope: 'room', title: '현관문 설정', icon: 'door-open' },
-  'house-templates': { scope: 'app', title: '집 크기 템플릿', icon: 'house' },
-  housing: { scope: 'app', title: '행복주택 자가진단', icon: 'house' },
   design: { scope: 'app', title: '집 전체 초안', icon: 'house' },
   avatar: { scope: 'app', title: '내 키로 크기 비교', icon: 'person-standing' },
   floorplan: { scope: 'app', title: '집 전체', icon: 'house' },

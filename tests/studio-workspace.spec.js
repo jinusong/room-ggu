@@ -30,26 +30,3 @@ for (const width of [320, 1440]) {
     await expect(position).toHaveText(after);
   });
 }
-
-test('공고에서 같은 축척의 두 도면을 보고 원하는 주택형을 연다', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/?view=housing&scope=plans');
-  const small = page.getByRole('link', { name: '16A 가구 배치 시작' });
-  const large = page.getByRole('link', { name: '26A 가구 배치 시작' });
-  await expect(small).toBeInViewport({ ratio: 1 });
-  await expect(large).toBeInViewport({ ratio: 1 });
-  const geometry = (link) =>
-    link
-      .locator('svg[viewBox]')
-      .first()
-      .evaluate((svg) => ({
-        viewBox: svg.getAttribute('viewBox'),
-        outline: svg.querySelector('path').getAttribute('d'),
-      }));
-  const a = await geometry(small),
-    b = await geometry(large);
-  expect(a.viewBox).toBe(b.viewBox);
-  expect(a.outline).not.toBe(b.outline);
-  await large.press('Enter');
-  await expect(page.getByRole('button', { name: '룸꾸로 불러오기 · 3D' })).toBeVisible();
-});

@@ -5,8 +5,7 @@ import { exteriorLinks, roomOpenings, OUTSIDE, assertExteriorDoors } from './flo
 import { houseLayout } from './house-geometry.js';
 import { houseStructure } from './house-three.js';
 import * as ops from './app/ops.js';
-import { HOUSE_TEMPLATES } from './app/house-templates.js';
-import { HOUSING_PLANS } from './app/housing-plans.js';
+import { LH_PLANS, ROOM_COUNT_PLANS } from './app/start-plans.js';
 const entry = () => {
   const s = freshState();
   ops.setRoom(s, makeRoom('entry'));
@@ -135,25 +134,14 @@ test('잘못된 현관문 파일을 거절한다', () => {
     assert.throws(() => validateState(invalid));
   }
 });
-for (const t of HOUSE_TEMPLATES)
-  test(`${t.area}㎡ 템플릿은 현관·외부 문·연결을 가지며 면적을 유지한다`, () => {
-    const s = ops.buildHouseTemplate(t.id),
+for (const p of [...LH_PLANS, ...ROOM_COUNT_PLANS])
+  test(`${p.id} 시작 구조는 현관·바깥문·방 사이 문을 갖는다`, () => {
+    const { state: s } = ops.buildStartPlan(p, { source: '테스트' }),
       list = spaces(s),
       e = list.find((r) => r.room.type === 'entry');
     assert.ok(e);
     assert.equal(exteriorLinks(list, s.floorplan).length, 1);
     assertExteriorDoors(list, s.floorplan);
-    assert.ok(Math.abs(list.reduce((sum, r) => sum + r.room.w * r.room.d, 0) - t.area) < 1e-8);
+    assert.equal(exteriorLinks(list, s.floorplan)[0].opening.wall, 'back');
     assert.ok(roomOpenings(list, s.floorplan, e.roomId).some((o) => !o.exterior));
-  });
-for (const p of HOUSING_PLANS)
-  test(`${p.type} 공식 도면의 현관문을 원본 출입구 위치에서 가져온다`, () => {
-    const s = ops.buildHousingPlan(p.id, []),
-      e = spaces(s).find((r) => r.room.type === 'entry');
-    assert.ok(e);
-    const o = exteriorLinks(spaces(s), s.floorplan)[0].opening;
-    const gap = p.structure.doors.find((d) => d.id === 'entry').gap;
-    assert.ok(Math.abs(o.x - (gap.from[0] + gap.to[0]) / 200) < 0.0011);
-    assert.equal(o.wall, 'back');
-    assert.equal(s.items.length, p.type === '16A' ? 2 : 1);
   });

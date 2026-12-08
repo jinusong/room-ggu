@@ -12,7 +12,7 @@ import { app } from '../app/store.js';
 import { findFreeSpot, fitStatus } from '../app/ops.js';
 import { Icon } from './icons.js';
 import { josa } from '../app/text.js';
-import { HOUSING_DRAWINGS, PATCH_NOTES } from '../app/navigation.js';
+import { PATCH_NOTES } from '../app/navigation.js';
 import { useOutside, useMenu } from './widgets.jsx';
 
 // 초안과 규격 미리보기를 방 안의 점선 가구로 계산한다.
@@ -248,9 +248,9 @@ function MoreMenu({ mobile }) {
             <Icon name="cpu" size={16} />
             <span>이 기기의 AI</span>
           </button>
-          <button role="menuitem" class="pop-row" onClick={() => location.assign(HOUSING_DRAWINGS)}>
-            <Icon name="house" size={16} />
-            <span>도면으로 시작 · 행복주택</span>
+          <button role="menuitem" class="pop-row" onClick={run(() => store.openStart())}>
+            <Icon name="layout-grid" size={16} />
+            <span>새 구조로 시작</span>
           </button>
           <button role="menuitem" class="pop-row" onClick={() => location.assign(PATCH_NOTES)}>
             <Icon name="library" size={16} />

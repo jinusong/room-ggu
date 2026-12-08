@@ -1,6 +1,3 @@
-import { HOUSING_PLANS } from './housing-plans.js';
-import { restoreHousingItems } from './housing-layout.js';
-import { HOUSE_TEMPLATES, TEMPLATE_SOURCE } from './house-templates.js';
 import { normalizeAngle } from '../angles.js';
 import {
   validateWindows,
@@ -1331,71 +1328,38 @@ export function removeWindow(state, id) {
   state.room = { ...state.room, windows: state.room.windows.filter((w) => w.id !== id) };
 }
 
-// 선택은 상태를 바꾸지 않는다. 적용할 때만 검증된 별도 상태를 만든다.
-export function buildHouseTemplate(id) {
-  const template = HOUSE_TEMPLATES.find((t) => t.id === id);
-  if (!template) throw Error('사용할 집 크기를 다시 골라 주세요.');
+// 시작 구조(방 상자 cm, 문, 설비, 창)를 집 전체 편집 상태로 만든다. 평수 템플릿·방 개수·평면도 사진이 함께 쓴다.
+// 고른 가구는 맞는 방의 빈자리에 놓고, 자리를 찾지 못한 가구는 줄이지 않고 unplaced로 돌려준다.
+const PICK_ROOMS = {
+  bed: ['bedroom', 'studio', 'living'],
+  living: ['living', 'studio', 'bedroom'],
+  kitchen: ['kitchen', 'dining', 'living', 'studio'],
+  balcony: ['balcony', 'bathroom', 'kitchen', 'studio', 'living'],
+};
+// 문 위치: align 'start'·'end'는 맞닿은 벽의 앞·끝에서 5cm 띄운 자리, offset은 벽 가운데에서 옮길 거리(m)다.
+function doorCenter(start, end, width, { align, offset }) {
+  if (align === 'start') return start + 0.05 + width / 2;
+  if (align === 'end') return end - 0.05 - width / 2;
+  return offset === undefined ? undefined : (start + end) / 2 + offset;
+}
+export function buildStartPlan(spec, { source, furniture = [] } = {}) {
+  if (!spec?.rooms?.length) throw Error('시작할 구조를 다시 골라 주세요.');
   const next = freshState();
   next.floorplan = { positions: {} };
-  const list = template.rooms.map((r) => {
-    const roomId = newId();
-    next.floorplan.positions[roomId] = { x: r.x + r.w / 2, z: r.z + r.d / 2 };
+  const list = spec.rooms.map((r) => {
+    const b = r.box,
+      roomId = newId();
+    next.floorplan.positions[roomId] = { x: (b.x + b.w / 2) / 100, z: (b.y + b.d / 2) / 100 };
     return {
       roomId,
       name: r.name,
       items: [],
       room: {
         ...makeRoom(r.type),
-        w: r.w,
-        d: r.d,
-        h: 2.4,
-        sources: { w: TEMPLATE_SOURCE, d: TEMPLATE_SOURCE, h: TEMPLATE_SOURCE },
-      },
-    };
-  });
-  Object.assign(next, list[0], {
-    otherRooms: list.slice(1),
-    roomOrder: list.map((r) => r.roomId),
-    scope: 'house',
-    view: '2d',
-  });
-  const allowed = new Set(
-    template.links.map(([a, b]) => [list[a].roomId, list[b].roomId].sort().join()),
-  );
-  for (const link of connections(list, next.floorplan))
-    if (!allowed.has([...link.ids].sort().join())) setDoor(next, ...link.ids, { closed: true });
-  list.forEach((r) => {
-    if (r.room.type === 'entry') ensureEntrance(next, r.roomId);
-  });
-  return validateState(next);
-}
-
-// 공식 2D 도면을 자유 편집기의 직사각형 공간 모델로 옮긴다. 원본 주 배치 구역과 가구의 로컬 좌표는 보존한다.
-export function buildHousingPlan(id, items) {
-  const plan = HOUSING_PLANS.find((p) => p.id === id);
-  if (!plan?.structure.editorRooms) throw Error('이 도면은 아직 룸꾸로 불러올 수 없어요.');
-  const imported = restoreHousingItems(plan, JSON.stringify(items));
-  const source = `${plan.complexName} ${plan.type} 도면 참고 · 편집용 단순화`;
-  const next = freshState(),
-    specs = plan.structure.editorRooms;
-  next.floorplan = { positions: {} };
-  const list = specs.map((spec) => {
-    const b = spec.box,
-      roomId = newId();
-    next.floorplan.positions[roomId] = { x: (b.x + b.w / 2) / 100, z: (b.y + b.d / 2) / 100 };
-    return {
-      roomId,
-      name: `${plan.type} ${spec.name}`,
-      items: spec.id === 'living' ? structuredClone(imported) : [],
-      room: {
-        ...makeRoom(spec.type),
-        ...(plan.structure.floors.find((f) => f.id === spec.id)?.finish === 'tile'
-          ? { floorColor: '#dce1dc' }
-          : {}),
         w: b.w / 100,
         d: b.d / 100,
         h: 2.4,
-        sources: { w: source, d: source, h: '도면 불러오기 · 높이 2.4m 가정' },
+        sources: { w: source, d: source, h: '천장 높이 2.4m 가정' },
       },
     };
   });
@@ -1405,8 +1369,8 @@ export function buildHousingPlan(id, items) {
     scope: 'house',
     view: '2d',
   });
-  const byId = Object.fromEntries(specs.map((r, i) => [r.id, list[i].roomId]));
-  const links = plan.structure.editorLinks;
+  const byId = Object.fromEntries(spec.rooms.map((r, i) => [r.id, list[i].roomId]));
+  const links = spec.links || [];
   const allowed = new Set(
     links.map((d) =>
       d.rooms
@@ -1417,7 +1381,7 @@ export function buildHousingPlan(id, items) {
   );
   for (const link of connections(list, next.floorplan))
     if (!allowed.has([...link.ids].sort().join())) setDoor(next, ...link.ids, { closed: true });
-  for (const { rooms, offset, ...config } of links) {
+  for (const { rooms, offset, align, ...config } of links) {
     const [a, b] = rooms.map((key) => list.find((r) => r.roomId === byId[key]));
     const wall = sharedWall(
       a,
@@ -1425,20 +1389,21 @@ export function buildHousingPlan(id, items) {
       b,
       next.floorplan.positions[b.roomId],
     );
+    if (!wall) continue;
+    const fits = Math.floor((wall.end - wall.start - 0.1) * 100) / 100,
+      width = Math.min(config.width ?? 0.8, fits),
+      center = doorCenter(wall.start, wall.end, width, { align, offset });
     setDoor(next, a.roomId, b.roomId, {
       ...config,
-      ...(offset !== undefined
-        ? { center: (wall.start + wall.end) / 2 + offset, exact: true }
-        : {}),
+      width,
+      ...(center !== undefined ? { center, exact: true } : {}),
     });
-    // 원본의 거실 출입구는 미닫이창(발코니)과 문 없는 통로(주방)다. 거실 쪽으로 여는 여닫이문으로 두면
-    // 문 폭만큼 거실을 비우라고 경고해 도면 화면에서 문제없던 배치를 막는다. 거실 바깥으로 열어
-    // 거실 쪽에는 드나들 50cm만 남긴다(도면 화면의 출입구 여유와 같은 크기).
-    if (rooms.includes('living')) {
-      const living = byId.living,
-        other = rooms[0] === 'living' ? b : a;
-      const opening = roomOpenings(spaces(next), next.floorplan, living).find(
-        (o) => o.roomId === other.roomId,
+    // 발코니 문은 발코니 쪽으로 연다. 거실 안쪽으로 열면 문 폭만큼 거실을 비우라고 막는다.
+    const balcony = rooms.find((key) => spec.rooms.find((r) => r.id === key)?.name === '발코니');
+    if (balcony) {
+      const inner = rooms[0] === balcony ? b : a;
+      const opening = roomOpenings(spaces(next), next.floorplan, inner.roomId).find(
+        (o) => o.roomId === byId[balcony],
       );
       if (opening?.inward)
         setDoor(next, a.roomId, b.roomId, {
@@ -1446,62 +1411,88 @@ export function buildHousingPlan(id, items) {
         });
     }
   }
-  // 주방 설비가 두 공간에 걸치면 같은 원본 박스를 경계에서 나눠 놓는다.
-  specs.forEach((spec, i) => {
-    const b = spec.box,
-      r = list[i];
-    for (const fixed of plan.structure.fixed.filter((v) => v.collision)) {
-      if (r.items.length >= MAX_ITEMS) break;
-      const f = fixed.box,
-        x = Math.max(b.x, f.x),
-        y = Math.max(b.y, f.y);
-      const w = Math.min(b.x + b.w, f.x + f.w) - x,
-        d = Math.min(b.y + b.d, f.y + f.d) - y;
-      if (w < 1 || d < 1) continue;
-      const item = makeItem(
-        fixed.id === 'kitchen'
-          ? spec.id === 'kitchen'
-            ? 'kitchen_counter'
-            : 'cabinet'
-          : 'wardrobe',
-      );
-      Object.assign(item, {
-        name: `${fixed.name} · 편집 초안`,
-        dims: [w, fixed.id === 'kitchen' ? 85 : 200, d],
+  for (const f of spec.fixtures || []) {
+    const i = spec.rooms.findIndex((r) => r.id === f.room);
+    if (i < 0) continue;
+    const b = spec.rooms[i].box,
+      fb = f.box,
+      base = makeItem(f.type);
+    list[i].items.push(
+      sanitizeItem({
+        ...base,
+        name: f.name,
+        dims: [fb.w, f.h ?? base.dims[1], fb.d],
         sources: [source, '설비 높이 가정', source],
-        x: (x + w / 2 - b.x - b.w / 2) / 100,
-        z: (y + d / 2 - b.y - b.d / 2) / 100,
-      });
-      r.items.push(item);
-    }
+        x: (fb.x + fb.w / 2 - b.x - b.w / 2) / 100,
+        z: (fb.y + fb.d / 2 - b.y - b.d / 2) / 100,
+      }),
+    );
+  }
+  for (const r of list) if (r.room.type === 'bathroom') fillBathroom(next, r.roomId);
+  // 현관문은 바깥 벽에 낸다. 구조가 위치를 정했으면 그 자리, 아니면 빈 바깥 벽을 찾는다.
+  spec.rooms.forEach((r, i) => {
+    if (list[i].room.type !== 'entry') return;
+    const { align, ...door } = r.entrance || {};
+    if (door.wall)
+      try {
+        const length = (['left', 'right'].includes(door.wall) ? r.box.d : r.box.w) / 100,
+          width = door.width ?? 0.8,
+          center = doorCenter(-length / 2, length / 2, width, { align, offset: door.offset });
+        setEntrance(next, list[i].roomId, {
+          ...door,
+          ...(center !== undefined ? { offset: round3(center) } : {}),
+          automatic: true,
+        });
+        return;
+      } catch {}
+    ensureEntrance(next, list[i].roomId, door.wall || 'back');
   });
-  fillBathroom(next, byId.bathroom);
-  const balcony = list[specs.findIndex((r) => r.id === 'balcony')];
-  const window = plan.structure.windows.find((w) => w.id === 'balcony-outer');
-  if (balcony && window)
-    balcony.room.windows = [
+  for (const win of spec.windows || []) {
+    const r = list[spec.rooms.findIndex((s) => s.id === win.room)];
+    if (!r) continue;
+    const length = wallLength(r.room, win.wall),
+      width = Math.min(win.width, length - 0.2);
+    r.room.windows = [
+      ...(r.room.windows || []),
       {
         id: newId(),
-        wall: 'front',
-        width: window.w / 100,
-        offset: (window.x - specs.find((r) => r.id === 'balcony').box.x) / 100,
-        height: 1.2,
-        sill: 0.9,
+        wall: win.wall,
+        width,
+        offset: Math.round(((length - width) / 2) * 100) / 100,
+        height: win.wall === 'front' && r.name === '발코니' ? 1.4 : 1.2,
+        sill: win.wall === 'front' && r.name === '발코니' ? 0.6 : 0.9,
       },
     ];
-  const entry = list.find((r) => r.room.type === 'entry');
-  const gap = plan.structure.doors.find((d) => d.id === 'entry')?.gap;
-  if (entry && gap)
-    setEntrance(next, entry.roomId, {
-      wall: 'back',
-      width: Math.min(1.2, Math.max(0.6, Math.abs(gap.to[0] - gap.from[0]) / 100)),
-      center: (gap.from[0] + gap.to[0]) / 200,
-      exact: true,
-      flip: true,
-      automatic: true,
+  }
+  const unplaced = [];
+  for (const pick of furniture) {
+    const kinds = PICK_ROOMS[pick.room] || PICK_ROOMS.bed;
+    // 맞는 방부터 차례로 빈자리를 찾는다. 어디에도 없으면 겹쳐 놓지 않고 알린다.
+    const targets = [
+      ...new Set(
+        kinds.flatMap((kind) =>
+          list.filter((r) =>
+            kind === 'balcony' ? r.name === '발코니' : r.room.type === kind && r.name !== '발코니',
+          ),
+        ),
+      ),
+    ];
+    const base = makeItem(pick.type);
+    const placed = targets.some((target) => {
+      switchSpace(next, target.roomId);
+      const { item, free } = placeItem(next, {
+        ...base,
+        name: pick.name,
+        dims: pick.dims,
+        sources: ['시작 가구 기본 크기', '시작 가구 기본 크기', '시작 가구 기본 크기'],
+      });
+      if (!free) next.items = next.items.filter((a) => a.id !== item.id);
+      return free;
     });
-  else if (entry) ensureEntrance(next, entry.roomId, 'back');
-  return validateState(next);
+    if (!placed) unplaced.push(pick.name);
+  }
+  switchSpace(next, list[0].roomId);
+  return { state: validateState(next), unplaced };
 }
 
 export function setEntrance(state, roomId, patch = {}) {

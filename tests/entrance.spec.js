@@ -65,10 +65,19 @@ for (const width of [1440, 1024, 900]) {
   });
 }
 
+// 시작 창에서 행복주택 26형(현관 외벽에 현관문)으로 시작한다.
+async function start26(page) {
+  await page.getByRole('banner').getByRole('button', { name: '새 구조로 시작' }).click();
+  const dialog = page.getByRole('dialog', { name: '어떻게 시작할까요?' });
+  await dialog.getByRole('radio', { name: /^26형/ }).click();
+  await dialog.getByRole('button', { name: '이 구조로 시작' }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
 test('외벽 현관문을 평면도에서 선택하고 끌어 옮긴다', async ({ page }) => {
   await page.goto('/?model=off');
   await page.waitForFunction(() => window.__roomggu?.ready());
-  await page.evaluate(() => window.__roomggu.store.applyHouseTemplate('practice-26'));
+  await start26(page);
   const entry = await page.evaluate(() =>
     window.__roomggu.app.state.otherRooms.find((r) => r.room.type === 'entry'),
   );
@@ -81,7 +90,8 @@ test('외벽 현관문을 평면도에서 선택하고 끌어 옮긴다', async 
   const before = await read(page);
   await page.mouse.move(p.x, p.y);
   await page.mouse.down();
-  await page.mouse.move(p.x + 14, p.y, { steps: 10 });
+  // 26형 현관문은 벽 오른쪽 끝에 붙어 있어 왼쪽으로 끈다.
+  await page.mouse.move(p.x - 14, p.y, { steps: 10 });
   await page.mouse.up();
   expect((await read(page)).floorplan.entrances[0].offset).not.toBe(
     before.floorplan.entrances[0].offset,
@@ -93,16 +103,16 @@ test('외벽 현관문을 평면도에서 선택하고 끌어 옮긴다', async 
 test('현관문 오류는 기존 배치·실행 취소 기록을 보존한다', async ({ page }) => {
   await page.goto('/?model=off');
   await page.waitForFunction(() => window.__roomggu?.ready());
+  await start26(page);
   await page.evaluate(() => {
     const { store, app } = window.__roomggu;
-    store.applyHouseTemplate('practice-26');
     store.switchSpace(app.state.otherRooms.find((r) => r.room.type === 'entry').roomId);
     store.openTool('entry-door');
   });
   const tool = page.locator('[data-surface="entry-door"]').last();
   const before = await read(page);
   const history = await page.evaluate(() => window.__roomggu.app.history.length);
-  await tool.getByRole('combobox', { name: '현관문을 놓을 벽' }).selectOption('back');
+  await tool.getByRole('combobox', { name: '현관문을 놓을 벽' }).selectOption('right');
   await expect(tool.getByRole('alert')).toContainText('다른 공간');
   expect(await read(page)).toEqual(before);
   expect(await page.evaluate(() => window.__roomggu.app.history.length)).toBe(history);

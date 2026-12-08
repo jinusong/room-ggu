@@ -34,7 +34,8 @@ test('직접 여는 도구에는 안내 문장이 있고 + 메뉴는 카탈로�
   for (const kind of kinds) assert.ok(texts.includes(kind), `${kind} 안내 문장`);
   const menu = [...composer.matchAll(/\['([a-z-]+)', '[^']+', '[a-z0-9-]+'\]/g)].map((m) => m[1]);
   assert.ok(menu.length >= 12);
-  for (const kind of menu) assert.ok(kind === 'photo' || kinds.includes(kind), `메뉴 항목 ${kind}`);
+  for (const kind of menu)
+    assert.ok(['photo', 'start'].includes(kind) || kinds.includes(kind), `메뉴 항목 ${kind}`);
 });
 test('모델이 고를 수 있는 값은 카탈로그 안에만 있고 그 밖의 이름은 버린다', () => {
   for (const kind of Object.values(MODEL_UI)) assert.ok(kinds.includes(kind), kind);
