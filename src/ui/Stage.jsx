@@ -14,6 +14,8 @@ import { Icon } from './icons.js';
 import { josa } from '../app/text.js';
 import { PATCH_NOTES } from '../app/navigation.js';
 import { useOutside, useMenu } from './widgets.jsx';
+import { WalkHud } from './WalkHud.jsx';
+import './walk.css';
 
 // 초안과 규격 미리보기를 방 안의 점선 가구로 계산한다.
 export function ghostItem() {
@@ -72,6 +74,15 @@ function syncThree(force = false) {
     ghostSig = JSON.stringify(ghost),
     avatar = JSON.stringify(s.avatar);
   const fresh = force || scope !== last3d.scope;
+  // 1인칭은 집 전체에서만 걷는다. 켜고 끌 때 장면이 벽을 다시 세운다.
+  const walk = !!app.view.walk && scope === 'house';
+  if (walk !== !!sc.walkMode)
+    sc.setWalk(
+      walk
+        ? { heightCm: app.view.walk.height, onStatus: store.walkStatus, onExit: store.stopWalk }
+        : null,
+    );
+  if (sc.walkMode && (room !== last3d.room || items !== last3d.items)) sc.walkMode.refresh();
   if (fresh || room !== last3d.room) sc.renderRoom();
   if (fresh || room !== last3d.room || items !== last3d.items) sc.sync();
   if (fresh || items !== last3d.items || app.selected !== last3d.sel || warnSig !== last3d.warn)
@@ -1028,6 +1039,14 @@ export function Stage({ mobile, sheetRef }) {
     threeRoom = three && app.view.threeRoom,
     // 평면도와 3D 방 하나에서는 가구 막대, 배치 경고, 창문 손잡이를 쓴다. 집 전체 3D는 둘러보기다.
     editable = !three || threeRoom;
+  const walking = three && !threeRoom && !!app.view.walk;
+  // 걷기를 시작하면 무대에 초점을 두어 키보드로 바로 걷고, 끝나면 시작 버튼으로 돌려준다.
+  const wasWalking = useRef(false);
+  useEffect(() => {
+    if (walking && !wasWalking.current) stageRef.current?.focus({ preventScroll: true });
+    if (!walking && wasWalking.current) document.getElementById('walk-start')?.focus();
+    wasWalking.current = walking;
+  }, [walking]);
   useEffect(() => {
     if (!three) return;
     if (app.scenes.three) {
@@ -1114,7 +1133,7 @@ export function Stage({ mobile, sheetRef }) {
   );
   return (
     <main
-      class="stage"
+      class={`stage ${walking ? 'is-walking' : ''}`}
       ref={stageRef}
       tabIndex={-1}
       aria-label={
@@ -1137,7 +1156,8 @@ export function Stage({ mobile, sheetRef }) {
         )}
         <AvatarTag />
       </div>
-      {editable && <WindowControls />}
+      {editable && !walking && <WindowControls />}
+      {walking && <WalkHud />}
       <div class="stage-top">
         {three ? (
           // 2D의 방 선택 칸과 같은 모양이다. 집 전체는 둘러보기, 방을 고르면 그 방만 띄워 편집한다.
@@ -1162,6 +1182,18 @@ export function Stage({ mobile, sheetRef }) {
           <FloorplanControls addTrigger={addTrigger} />
         )}
         <div class="stage-tools">
+          {!mobile && (
+            <button
+              type="button"
+              class="add-space walk-start"
+              id="walk-start"
+              title="내 키 눈높이로 집 안을 걸어 다니고 의자·소파·침대에 앉아 봐요"
+              onClick={store.startWalk}
+            >
+              <Icon name="footprints" size={16} />
+              1인칭으로 걷기
+            </button>
+          )}
           {!mobile && history}
           <MoreMenu mobile={mobile} />
         </div>

@@ -40,18 +40,24 @@ try {
   }
   const pictures = 'docs/screenshots/weekly-1207/';
   page('.cover').append(
-    photo(image(pictures + 'start-cover.webp', 'webp'), '행복주택 26형으로 시작', '행복주택 26형 구조와 고른 가구 다섯 개를 미리 보는 시작 창'),
+    photo(image(pictures + 'start-three.webp', 'webp'), '행복주택 26형을 3D로', '시작 창에서 고른 26형 구조와 가구를 집 전체 3D로 본 화면'),
     page('<span class="arrow" aria-hidden="true">→</span>'),
-    photo(image(pictures + 'start-three.webp', 'webp'), '같은 집을 3D로', '시작 창에서 고른 26형 구조와 가구를 집 전체 3D로 본 화면'),
+    photo(image(pictures + 'walk-sofa.webp', 'webp'), '소파에 앉은 눈높이로', '같은 집에서 1인칭으로 2인 소파에 앉아 침대와 문 쪽을 본 화면, 눈높이 118cm'),
   );
   const panels = source('.am-doc-body > section');
   if (!panels.length) throw new Error('패치노트 원고에 날짜별 항목이 없습니다.');
+  // 같은 날 항목이 여럿이면 가장 오래된 항목이 날짜 주소(#update-12-08)를 그대로 쓰고 새 항목에 -2, -3을 붙인다.
+  const dateOf = (panel) => /^(\d\d)\.(\d\d)/.exec(source('h2', panel).text())?.[0];
+  const remaining = new Map();
+  for (const panel of panels) remaining.set(dateOf(panel), (remaining.get(dateOf(panel)) || 0) + 1);
   for (const panel of panels) {
     const title = source('h2', panel).text();
     const parts = /^(\d\d)\.(\d\d) · (.+)$/.exec(title);
     if (!parts) throw new Error(`날짜와 제목을 확인하세요: ${title}`);
     const [, month, day, heading] = parts;
-    const id = `update-${month}-${day}`;
+    const left = remaining.get(`${month}.${day}`);
+    remaining.set(`${month}.${day}`, left - 1);
+    const id = `update-${month}-${day}` + (left > 1 ? `-${left}` : '');
     const date = `${month}.${day}`;
     const entry = page('<section class="entry"></section>').attr('id', id);
     entry.append(page('<time></time>').attr('datetime', `2026-${month}-${day}`).text(date));

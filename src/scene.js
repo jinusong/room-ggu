@@ -11,6 +11,7 @@ import { spaces } from './data.js';
 import { houseLayout } from './house-geometry.js';
 import { roomOpenings, doorSwing } from './floorplan.js';
 import { houseStructure, houseFurniture, openingModel } from './house-three.js';
+import { WalkMode } from './walk-three.js';
 export { PAPER };
 
 // 종이 위에 놓인 1:50 실내 모형처럼 보이는 3D 장면.
@@ -180,7 +181,7 @@ export class RoomScene {
     this.drag = null;
     this.press = null;
     this.down = (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || this.walkMode) return;
       if (this.state.scope === 'house') {
         this.press = { x: e.clientX, y: e.clientY, house: true };
         return;
@@ -222,6 +223,7 @@ export class RoomScene {
       }
     };
     this.move = (e) => {
+      if (this.walkMode) return;
       if (this.state.scope === 'house') {
         if (!e.buttons) this.renderer.domElement.style.cursor = this.pickRoom(e) ? 'pointer' : '';
         return;
@@ -253,6 +255,7 @@ export class RoomScene {
       else this.cb.move(this.drag.id, p.x + this.drag.dx, p.z + this.drag.dz);
     };
     this.up = (e) => {
+      if (this.walkMode) return;
       const cancelled = e.type === 'pointercancel';
       if (this.press?.house) {
         if (!cancelled && Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) < 5) {
@@ -280,6 +283,7 @@ export class RoomScene {
       this.press = null;
     };
     this.double = (e) => {
+      if (this.walkMode) return;
       if (this.state.scope === 'house') {
         const id = this.pickRoom(e);
         if (id) this.cb.editSpace?.(id);
@@ -306,7 +310,8 @@ export class RoomScene {
     this.home();
     this.dirty = true;
     this.renderer.setAnimationLoop(() => {
-      const moved = this.controls.update();
+      // 1인칭에서는 궤도 조작 대신 걷기가 카메라를 움직인다.
+      const moved = this.walkMode ? this.walkMode.update() : this.controls.update();
       if (moved || this.dirty) {
         this.dirty = false;
         this.renderer.render(this.scene, this.camera);
@@ -405,7 +410,7 @@ export class RoomScene {
       );
       const layout = this.extent(),
         span = Math.max(layout.w, layout.d, 4);
-      this.room.add(houseStructure(this.state, { plankTexture }));
+      this.room.add(houseStructure(this.state, { plankTexture, full: !!this.walkMode }));
       this.roomTapes = [];
       Object.assign(this.sun.shadow.camera, {
         left: -span,
@@ -633,7 +638,27 @@ export class RoomScene {
     this.controls.update();
     this.controls.enableDamping = damping;
   }
+  // 1인칭으로 걷기. opts가 없으면 끝내고 둘러보기 시점으로 돌아간다.
+  setWalk(opts) {
+    if (!!opts === !!this.walkMode) return;
+    if (opts) {
+      this.drag = null;
+      this.press = null;
+      this.walkMode = new WalkMode(this, opts);
+    } else {
+      this.walkMode.dispose();
+      this.walkMode = null;
+    }
+    this.renderRoom();
+    this.setAvatar();
+    if (!this.walkMode) this.home();
+    this.dirty = true;
+  }
   home() {
+    if (this.walkMode) {
+      this.walkMode.apply();
+      return;
+    }
     this.userMoved = false;
     this.stopInertia();
     const { h, x, z } = this.extent();
@@ -653,6 +678,7 @@ export class RoomScene {
     this.dirty = true;
   }
   zoom(f) {
+    if (this.walkMode) return;
     this.userMoved = true;
     this.camera.position.sub(this.controls.target).multiplyScalar(f).add(this.controls.target);
     this.dirty = true;
@@ -668,6 +694,11 @@ export class RoomScene {
     this.renderer.shadowMap.needsUpdate = true;
     this.clear(this.comparison);
     this.avatarAt = null;
+    // 1인칭에서는 내가 아바타다. 모형은 숨긴다.
+    if (this.walkMode) {
+      this.dirty = true;
+      return;
+    }
     const house = this.state.scope === 'house';
     const space = house && avatarSpace(this.state, spaces(this.state));
     const context = space ? { ...this.state, ...space } : this.state;
@@ -899,6 +930,8 @@ export class RoomScene {
     return out.toDataURL('image/png');
   }
   dispose() {
+    this.walkMode?.dispose();
+    this.walkMode = null;
     this.resize.disconnect();
     this.renderer.setAnimationLoop(null);
     this.controls.dispose();
