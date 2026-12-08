@@ -349,22 +349,50 @@ test('1인칭에서 못 놓는 자리는 이유를 보이고 놓지 않으며 �
   await expect.poll(async () => (await walker(page)).yaw).not.toBeCloseTo(yaw0, 2);
   const camYaw = await page.evaluate(() => window.__roomggu.app.scenes.three.camera.rotation.y);
   expect(camYaw).toBeCloseTo((await walker(page)).yaw, 3);
+  // 마우스 잠금은 브라우저마다 다르게 동작한다(맥 헤드리스는 거절하고 GitHub의 리눅스는 잠근 뒤 풀지 않았다).
+  // 잠금을 흉내 내 걷기 화면의 규칙만 본다.
+  await page.evaluate(() => {
+    document.exitPointerLock?.();
+    const w = window.__roomggu.app.scenes.three.walkMode;
+    let locked = null;
+    const fire = () => document.dispatchEvent(new Event('pointerlockchange'));
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => locked });
+    document.exitPointerLock = () => {
+      locked = null;
+      fire();
+    };
+    w.el.requestPointerLock = () => {
+      locked = w.el;
+      fire();
+      return Promise.resolve();
+    };
+    w.noLock = false;
+    w.el.requestPointerLock();
+  });
   const isLocked = () => page.evaluate(() => !!document.pointerLockElement);
-  if (await isLocked()) {
-    // 잠긴 채로 가구 찾기를 열면 잠금을 풀고, 크기를 누르면 다시 잠근다.
-    await page.keyboard.press('b');
-    const finder = page.getByRole('dialog', { name: '가구 찾기' });
-    await expect(finder).toBeVisible();
-    await expect.poll(isLocked).toBe(false);
-    await finder.getByRole('textbox', { name: '가구 검색' }).fill('화분');
-    await finder.getByRole('button', { name: /화분 작은 화분/ }).click();
-    await expect.poll(isLocked).toBe(true);
-    await expect(hud.locator('.walk-aim.is-hold')).toContainText('화분');
-    // 잠금이 풀리면(브라우저에서 Esc) 들고 있던 가구를 원래대로 두고 그 안내를 남긴다.
-    await page.evaluate(() => document.exitPointerLock());
-    await expect(hud.locator('.walk-note')).toContainText('원래대로');
-    await expect(hud.locator('.walk-aim.is-hold')).toHaveCount(0);
-  }
+  await expect.poll(isLocked).toBe(true);
+  // 잠긴 채로 가구 찾기를 열면 잠금을 풀고, 크기를 누르면 다시 잠근다.
+  await page.keyboard.press('b');
+  const finder = page.getByRole('dialog', { name: '가구 찾기' });
+  await expect(finder).toBeVisible();
+  await expect.poll(isLocked).toBe(false);
+  await finder.getByRole('textbox', { name: '가구 검색' }).fill('화분');
+  await finder.getByRole('button', { name: /화분 작은 화분/ }).click();
+  await expect.poll(isLocked).toBe(true);
+  await expect(hud.locator('.walk-aim.is-hold')).toContainText('화분');
+  // 잠금이 풀리면(브라우저에서 Esc) 들고 있던 가구를 원래대로 두고 그 안내를 남긴다.
+  await page.evaluate(() => document.exitPointerLock());
+  await expect(hud.locator('.walk-note')).toContainText('원래대로');
+  await expect(hud.locator('.walk-aim.is-hold')).toHaveCount(0);
+  // 잠그지 않고 끌어 둘러본 사람은 크기를 골라도 잠그지 않는다.
+  await page.keyboard.press('b');
+  await expect(finder).toBeVisible();
+  await finder.getByRole('textbox', { name: '가구 검색' }).fill('화분');
+  await finder.getByRole('button', { name: /화분 작은 화분/ }).click();
+  await expect(hud.locator('.walk-aim.is-hold')).toContainText('화분');
+  expect(await isLocked()).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(hud.locator('.walk-aim.is-hold')).toHaveCount(0);
   const before = await items(page);
   // 짧게 누르면 조준점의 가구를 집는다(포인터 잠금이 안 되는 환경).
   await page.evaluate(() => {

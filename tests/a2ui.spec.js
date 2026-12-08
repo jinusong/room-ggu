@@ -130,7 +130,8 @@ for (const width of [320, 1440]) {
     await expect(row).toBeFocused();
     const down = controls.getByRole('button', { name: '아래 5cm 이동' });
     const bounds = await down.boundingBox();
-    expect(Math.min(bounds.width, bounds.height)).toBeGreaterThanOrEqual(44);
+    // 44px 버튼도 좁은 화면 배치에서 43.9999px로 잴 때가 있어 소수점 오차만 허용한다.
+    expect(Math.min(bounds.width, bounds.height)).toBeGreaterThanOrEqual(43.9);
     await down.click();
     await expect(position).toHaveText('방 중심에서 왼쪽 17cm · 아래 5cm');
     await down.press('Control+z');

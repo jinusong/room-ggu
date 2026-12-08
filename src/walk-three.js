@@ -309,10 +309,11 @@ export class WalkMode {
     if (this.hold) this.cancel(true);
     this.paused = true;
     // 열 때 마우스가 잠겨 있었으면 고른 뒤 다시 잠근다. 끌어 둘러보던 사람은 그대로 둔다.
-    this.relock = document.pointerLockElement === this.el;
+    // 이 화면에서 잠그는 것은 걷기 화면뿐이라 무엇이 잠겨 있든 푼다(찾기 창을 마우스로 눌러야 한다).
+    this.relock = !!document.pointerLockElement;
     this.held.clear();
     this.dragging = null;
-    if (document.pointerLockElement === this.el) document.exitPointerLock?.();
+    if (document.pointerLockElement) document.exitPointerLock?.();
   }
   // lock: 단추를 누른 직후처럼 사용자 동작 안에서 부를 때만 마우스를 다시 잠근다.
   resume({ lock = false } = {}) {
