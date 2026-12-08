@@ -11,7 +11,7 @@ import {
   SLOT_COUNT,
 } from '../app/walk-picks.js';
 import { Icon } from './icons.js';
-import { useThumbnails } from './use-thumbnails.js';
+import { useSeenTypes, useThumbnails } from './use-thumbnails.js';
 
 const size = (d) => `${d[0]}×${d[2]}`;
 
@@ -21,8 +21,9 @@ export function WalkFinder() {
   const inputRef = useRef(null);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('all');
-  const thumbs = useThumbnails();
   const list = findTypes(q, cat);
+  // 보이는 줄의 그림만 그린다(93종을 한 번에 그리면 처음 여는 동안 화면이 무거워진다).
+  const thumbs = useThumbnails(useSeenTypes(ref, [q, cat]));
   // 그려지자마자 키를 받는다. 화면이 바쁠 때 열자마자 누른 Esc가 걷기로 넘어가지 않게 한다.
   useLayoutEffect(() => {
     const before = document.activeElement;
