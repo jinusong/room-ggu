@@ -12,7 +12,7 @@
 }
 .studio-brand,
 .studio-views,
-.studio-bar a,
+.studio-bar .studio-start,
 .studio-views button,
 .desk-actions button,
 .desk-inventory header,
@@ -42,7 +42,7 @@
   gap: 2px;
 }
 .studio-views button,
-.studio-bar a {
+.studio-bar .studio-start {
   min-height: var(--rg-control-height);
   justify-content: center;
   gap: 7px;
@@ -62,10 +62,10 @@
   background: var(--rg-surface);
 }
 .studio-views button:hover:not([aria-pressed='true']),
-.studio-bar a:hover {
+.studio-bar .studio-start:hover {
   background: var(--rg-text-muted);
 }
-.studio-bar a {
+.studio-bar .studio-start {
   justify-self: end;
   padding-inline: 12px;
 }
@@ -238,7 +238,7 @@
 .is-mobile .studio-views button {
   min-width: 44px;
 }
-.is-mobile .studio-bar a {
+.is-mobile .studio-bar .studio-start {
   padding-inline: 4px;
 }
 .sheet.is-mobile .desk-overview {

@@ -5,6 +5,7 @@ import { StudioBar } from './Workspace.jsx';
 import { Stage } from './Stage.jsx';
 import { Sheet } from './Sheet.jsx';
 import { ModelIsland } from './ModelIsland.jsx';
+import { StartDialog } from './StartDialog.jsx';
 import { Icon } from './icons.js';
 import { isPhotoFile } from '../photo-input.js';
 import { DESKTOP_WIDTH, ITEM_DIRECTIONS, isComposingKey } from '../ui-input.js';
@@ -241,6 +242,7 @@ export function App() {
         </div>
       )}
       <ModelIsland />
+      {app.view.start && <StartDialog />}
       <Toast />
       <input
         id="photo-file"

@@ -40,9 +40,9 @@ try {
   }
   const pictures = 'docs/screenshots/weekly-1207/';
   page('.cover').append(
-    photo(image(pictures + 'furnished-plan.webp', 'webp'), '26A 평면도', '26A 공식 도면의 거실에 놓은 침대와 책상'),
+    photo(image(pictures + 'start-cover.webp', 'webp'), '행복주택 26형으로 시작', '행복주택 26형 구조와 고른 가구 다섯 개를 미리 보는 시작 창'),
     page('<span class="arrow" aria-hidden="true">→</span>'),
-    photo(image(pictures + 'furnished-three.webp', 'webp'), '같은 배치를 3D로', '같은 침대와 책상을 남긴 26A 집 전체 입체 모형'),
+    photo(image(pictures + 'start-three.webp', 'webp'), '같은 집을 3D로', '시작 창에서 고른 26형 구조와 가구를 집 전체 3D로 본 화면'),
   );
   const panels = source('.am-doc-body > section');
   if (!panels.length) throw new Error('패치노트 원고에 날짜별 항목이 없습니다.');
@@ -73,6 +73,7 @@ try {
     if (extras.children().length) {
       if (id === 'update-12-05') details.find('summary').text('입주 준비·디자인 시스템도 보기');
       if (id === 'update-12-07') details.find('summary').text('현관·가구 배치 세부 변경 보기');
+      if (id === 'update-12-08') details.find('summary').text('시작 방법과 지운 화면 보기');
       details.find('summary').after(extras);
     }
     const paragraphs = body.find('.am-md > p');

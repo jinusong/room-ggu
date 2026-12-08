@@ -1,7 +1,6 @@
 import * as store from '../app/store.js';
 import { app } from '../app/store.js';
 import { isExampleLike } from '../app/ops.js';
-import { HOUSING_DRAWINGS } from '../app/navigation.js';
 import { TYPES } from '../catalog.js';
 import { Icon } from './icons.js';
 import { BrandMark } from './widgets.jsx';
@@ -28,10 +27,9 @@ export function StudioBar() {
           </button>
         ))}
       </div>
-      <a href={HOUSING_DRAWINGS} aria-label="행복주택 공고 도면 찾기">
-        <Icon name="folder-open" size={17} />
-        공고 도면
-      </a>
+      <button type="button" class="studio-start" onClick={() => store.openStart()}>
+        <Icon name="layout-grid" size={17} />새 구조로 시작
+      </button>
     </header>
   );
 }
@@ -84,13 +82,9 @@ export function WorkspaceDesk({ focusRequest }) {
         <button data-starter="room-size" onClick={() => open('room-size')}>
           <Icon name="ruler" size={17} />방 크기
         </button>
-        <button
-          data-starter="house-templates"
-          aria-label="집 크기 템플릿"
-          onClick={() => open('house-templates')}
-        >
+        <button data-starter="start" onClick={() => store.openStart()}>
           <Icon name="layout-grid" size={17} />
-          <span>집 템플릿</span>
+          <span>새 구조로 시작</span>
         </button>
         {room.type === 'entry' && (
           <button onClick={() => open('entry-door')}>

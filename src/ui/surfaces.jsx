@@ -1,5 +1,4 @@
 import { EntranceDoor } from './EntranceDoor.jsx';
-import { HouseTemplates } from './HouseTemplates.jsx';
 import {
   MODEL_USAGE,
   modelEvidence,
@@ -23,7 +22,6 @@ import {
 } from '../catalog.js';
 import { layoutWarnings, spaces } from '../data.js';
 import { SURFACE_KINDS } from '../ui-schema.js';
-import { HousingCheck } from './HousingCheck.jsx';
 import * as store from '../app/store.js';
 import { app } from '../app/store.js';
 import { findFreeSpot, fitStatus, clearance, pyeong, wallName, floorName } from '../app/ops.js';
@@ -1872,8 +1870,6 @@ function OtherSpace({ room, onMove }) {
 
 const BODIES = {
   'entry-door': EntranceDoor,
-  'house-templates': HouseTemplates,
-  housing: HousingCheck,
   design: Design,
   avatar: Avatar,
   floorplan: Floorplan,

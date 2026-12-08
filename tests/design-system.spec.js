@@ -85,33 +85,6 @@ test('작은 화면에서 가이드의 실제 입력 오류와 포커스를 복�
   ).toBe(true);
 });
 
-test('공고와 실제 도면이 같은 행동 토큰을 쓰고 직접 입력한 치수만 출처가 바뀐다', async ({
-  page,
-}) => {
-  await page.goto('/?view=housing');
-  const start = page.getByRole('link', { name: '내 가구로 확인하기' });
-  await expect(start).toHaveClass(/rg-action/);
-  await page.getByRole('button', { name: '도면 있는 공고' }).click();
-  const fill = await start.evaluate((el) => getComputedStyle(el).backgroundColor);
-  await page.getByRole('link', { name: '16A 가구 배치 시작' }).click();
-  const place = page.getByRole('button', { name: '평면도에 놓기' });
-  await expect(place).toHaveCSS('background-color', fill);
-  expect(await place.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(
-    44,
-  );
-  const width = page.getByRole('spinbutton', { name: '가로 (cm)', exact: true });
-  const depth = page.getByRole('spinbutton', { name: '깊이 (cm)', exact: true });
-  await expect(width).toHaveAccessibleDescription('기본 초안');
-  await width.fill('0');
-  await width.press('Tab');
-  await expect(width).toHaveAttribute('aria-invalid', 'true');
-  await expect(width).toHaveAccessibleDescription(/1~1500cm/);
-  await width.fill('101');
-  await expect(width).not.toHaveAttribute('aria-invalid', 'true');
-  await expect(width).toHaveAccessibleDescription('직접 입력');
-  await expect(depth).toHaveAccessibleDescription('기본 초안');
-});
-
 test('가이드에서 확인한 가구 치수는 제품 기록과 별도로 저장하고 지울 수 있다', async ({ page }) => {
   await page.goto('/?view=design-system#patterns');
   const pattern = page.locator('#patterns');

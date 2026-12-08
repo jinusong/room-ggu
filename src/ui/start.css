@@ -1,0 +1,502 @@
+/* 시작 창: 데스크톱에서 편집기 위에 가운데로 뜬다. 왼쪽은 고르기, 오른쪽은 실제로 만들어질 집 미리보기. */
+.start-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--rg-ink) 42%, transparent);
+}
+.start-dialog {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  width: min(1120px, 100%);
+  height: min(820px, 100%);
+  border-radius: var(--rg-radius-lg);
+  background: var(--rg-surface);
+  color: var(--rg-text);
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--rg-ink) 28%, transparent);
+  overflow: hidden;
+}
+.start-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 28px 12px;
+}
+.start-head h2 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.start-head p {
+  margin: 6px 0 0;
+  color: var(--rg-text-muted);
+  font-size: 14px;
+}
+.start-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--rg-border);
+}
+.start-tabs button {
+  min-height: var(--rg-control-height);
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--rg-text-muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.start-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--rg-action);
+  color: var(--rg-text);
+}
+.start-tabs button:focus-visible {
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: -3px;
+}
+.start-body {
+  display: grid;
+  grid-template-columns: minmax(380px, 440px) minmax(0, 1fr);
+  min-height: 0;
+}
+.start-left {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 28px 24px;
+  overflow-y: auto;
+  border-right: 1px solid var(--rg-border);
+}
+.start-options {
+  display: grid;
+  gap: 8px;
+}
+.start-options.is-sizes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.start-options.is-rooms {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.start-options button {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+  min-height: 78px;
+  padding: 10px 10px 9px;
+  border: 1px solid var(--rg-border);
+  border-radius: var(--rg-radius-md);
+  background: var(--rg-surface);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.start-options button:hover {
+  border-color: var(--rg-control-border);
+}
+.start-options button[aria-checked='true'] {
+  border: 2px solid var(--rg-action);
+  padding: 9px 9px 8px;
+  background: var(--rg-action-soft);
+}
+.start-options strong {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.start-options span {
+  font-family: var(--rg-mono);
+  font-size: 12px;
+}
+.start-options small {
+  color: var(--rg-text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.start-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.start-check input {
+  width: 18px;
+  height: 18px;
+}
+.start-note {
+  margin: -6px 0 0;
+  color: var(--rg-text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.start-furniture {
+  margin: 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--rg-border);
+}
+.start-furniture legend {
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.start-furniture p {
+  margin: 4px 0 10px;
+  color: var(--rg-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.start-furniture div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.start-furniture button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--rg-border);
+  border-radius: 999px;
+  background: var(--rg-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.start-furniture button small {
+  color: var(--rg-text-muted);
+  font-family: var(--rg-mono);
+  font-size: 11px;
+}
+.start-furniture button[aria-pressed='true'] {
+  border-color: var(--rg-action);
+  background: var(--rg-action-soft);
+  font-weight: 650;
+}
+.start-options button:focus-visible,
+.start-furniture button:focus-visible {
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
+}
+.start-preview {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  padding: 20px 28px;
+  overflow-y: auto;
+  background: var(--rg-canvas);
+}
+.start-preview figure {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.start-plan {
+  width: 100%;
+  max-height: 520px;
+}
+.start-plan rect {
+  fill: #e9dcc3;
+  stroke: none;
+}
+.start-plan rect.is-tile {
+  fill: #dfe3df;
+}
+.start-plan rect.is-out {
+  fill: #e7e5df;
+}
+.start-plan .start-item {
+  fill: color-mix(in srgb, var(--rg-ink) 14%, transparent);
+  stroke: color-mix(in srgb, var(--rg-ink) 45%, transparent);
+  stroke-width: 0.015;
+}
+.start-plan .start-item.is-picked {
+  fill: color-mix(in srgb, var(--rg-cobalt) 18%, white);
+  stroke: var(--rg-cobalt);
+}
+.start-wall {
+  stroke: var(--rg-ink);
+  stroke-width: 0.1;
+  stroke-linecap: square;
+}
+.start-window {
+  stroke: #8fb4d6;
+  stroke-width: 0.06;
+}
+.start-label text {
+  fill: var(--rg-ink);
+  font-weight: 650;
+  /* 가구 그림 위에서도 읽히게 바탕색 테두리를 먼저 칠한다 */
+  paint-order: stroke;
+  stroke: var(--rg-surface);
+  stroke-width: 0.06;
+  stroke-linejoin: round;
+}
+.start-label text.is-dim {
+  fill: var(--rg-text-muted);
+  font-family: var(--rg-mono);
+  font-weight: 400;
+}
+.start-preview figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+.start-preview figcaption span {
+  color: var(--rg-text-muted);
+}
+.start-preview figcaption .start-warn {
+  flex-basis: 100%;
+  color: var(--rg-warning);
+}
+.start-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--rg-border);
+  background: var(--rg-surface);
+}
+.start-foot p {
+  flex: 1;
+  min-width: 240px;
+  margin: 0;
+  color: var(--rg-text-muted);
+  font-size: 13px;
+}
+.start-foot .rg-notice {
+  flex-basis: 100%;
+}
+/* 사진 경로: 올린 사진과 만들어질 구조를 나란히 놓아 바로 대조한다 */
+.start-preview.is-photo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.start-preview.is-photo > .rg-notice {
+  grid-column: 1 / -1;
+}
+/* 평면도 사진 */
+.start-photo {
+  display: grid;
+  gap: 14px;
+}
+.start-drop {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 26px 18px;
+  border: 1.5px dashed var(--rg-control-border);
+  border-radius: var(--rg-radius-md);
+  text-align: center;
+}
+.start-drop p {
+  margin: 0;
+  font-weight: 650;
+}
+.start-drop small {
+  color: var(--rg-text-muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.start-photo-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -8px;
+}
+.start-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+}
+.start-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--rg-border);
+  border-top-color: var(--rg-action);
+  border-radius: 50%;
+  animation: start-spin 0.9s linear infinite;
+}
+@keyframes start-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-spinner {
+    animation: none;
+  }
+}
+.start-width {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.start-width input {
+  min-height: var(--rg-control-height);
+  max-width: 180px;
+  padding: 0 12px;
+  border: 1px solid var(--rg-control-border);
+  border-radius: var(--rg-radius-sm);
+  background: color-mix(in srgb, var(--rg-measure) 20%, var(--rg-surface));
+  font: inherit;
+  font-family: var(--rg-mono);
+}
+.start-width small {
+  color: var(--rg-text-muted);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.start-found {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.start-found li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+}
+.start-found li.is-off select {
+  opacity: 0.5;
+}
+.start-found select {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--rg-control-border);
+  border-radius: var(--rg-radius-sm);
+  background: var(--rg-surface);
+  font: inherit;
+}
+.start-found label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.start-found small {
+  color: var(--rg-warning);
+  font-size: 12px;
+}
+.start-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--rg-cobalt);
+  color: var(--rg-white);
+  font-size: 12px;
+  font-weight: 700;
+}
+.start-empty-preview {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 80px 24px;
+  color: var(--rg-text-muted);
+  text-align: center;
+}
+.start-photo-preview {
+  position: relative;
+  justify-self: center;
+  max-width: 100%;
+}
+.start-photo-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+}
+.start-photo-preview svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.start-photo-preview rect {
+  fill: color-mix(in srgb, var(--rg-cobalt) 14%, transparent);
+  stroke: var(--rg-cobalt);
+  stroke-width: 2.5;
+}
+.start-photo-preview circle {
+  fill: var(--rg-cobalt);
+}
+.start-photo-preview text {
+  fill: var(--rg-white);
+  font-size: 13px;
+  font-weight: 700;
+}
+.start-photo-preview .is-off rect {
+  fill: none;
+  stroke-dasharray: 6 4;
+  stroke: var(--rg-text-muted);
+}
+.start-photo-preview .is-off circle {
+  fill: var(--rg-text-muted);
+}
+/* 데스크톱 기준으로 설계했다. 좁은 화면에서는 가로로 넘치지 않게 한 줄로 쌓기만 한다. */
+@media (max-width: 760px) {
+  .start-scrim {
+    padding: 0;
+  }
+  .start-dialog {
+    height: 100%;
+    border-radius: 0;
+  }
+  .start-head,
+  .start-foot {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .start-tabs {
+    padding: 0 8px;
+    overflow-x: auto;
+  }
+  .start-tabs button {
+    flex: none;
+    padding: 0 10px;
+  }
+  .start-body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+  .start-left,
+  .start-preview {
+    overflow: visible;
+    padding: 16px;
+  }
+  .start-left {
+    border-right: 0;
+  }
+  .start-preview.is-photo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .start-options.is-sizes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .start-foot p {
+    flex-basis: 100%;
+  }
+}

@@ -1,19 +1,17 @@
 {
   "name": "room-ggu",
-  "version": "5.17.0",
+  "version": "5.18.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "notices:sync": "node scripts/sync-housing-notices.mjs",
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test src/*.test.js src/app/*.test.js scripts/sync-housing-notices.test.mjs",
+    "test": "node --test src/*.test.js src/app/*.test.js",
     "check": "node scripts/check-syntax.mjs",
     "skills:check": "node scripts/check-skills.mjs",
     "verify": "npm run skills:check && npm run check && npm test && npm run build",
     "test:e2e": "playwright test",
-    "test:housing-features": "node scripts/check-housing-features.mjs",
     "format": "prettier --write src tests",
     "format:check": "prettier --check src tests",
     "test:models": "node eval/chat/full-qa.mjs",
@@ -26,6 +24,7 @@
     "@mlc-ai/web-llm": "^0.2.87",
     "lucide": "^0.468.0",
     "preact": "^10.29.8",
+    "tesseract.js": "^7.0.0",
     "three": "^0.180.0"
   },
   "devDependencies": {

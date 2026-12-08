@@ -1,14 +1,8 @@
-export const ROOM_EDITOR = '?editor=free';
-export const HOUSING_HOME = '?view=housing';
-export const HOUSING_DRAWINGS = HOUSING_HOME + '&scope=plans';
-export const FURNITURE_FIT = '?tool=furniture-fit';
+export const ROOM_EDITOR = './';
 export const PATCH_NOTES = './patch-notes/2026-12-07/index.html';
 
-export function appView(params, { furnitureBridge = true } = {}) {
-  if (params.get('view') === 'design-system') return 'design-system';
-  // 기존 편집기·모델 설정 링크의 동작을 보존한다.
-  if (params.get('editor') === 'free' || params.has('model')) return 'room';
-  if (params.get('tool') === 'furniture-fit' && furnitureBridge) return 'furniture-fit';
-  if (params.get('tool') === 'housing') return 'housing-check';
-  return 'housing';
+// 디자인 가이드만 따로 열고, 나머지 주소는 모두 편집기를 연다.
+// 2026-12-07에 없앤 공고·자가진단·가구 비교 주소(?view=housing, ?notice=, ?tool=…)도 편집기로 온다.
+export function appView(params) {
+  return params.get('view') === 'design-system' ? 'design-system' : 'room';
 }
