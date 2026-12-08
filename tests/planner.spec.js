@@ -143,8 +143,18 @@ test('주방·반려동물·식물을 포함한 가구 93종을 고르고 규격
   await ready(page);
   await openTool(page, '가구 고르기');
   await expect(page.locator('.catalog-card')).toHaveCount(93);
-  // CI의 소프트웨어 WebGL은 카드 93개의 썸네일을 모두 렌더링한 뒤 이미지를 붙인다.
-  await expect(page.locator('.catalog-card img')).toHaveCount(93, { timeout: 30_000 });
+  // 보이는 카드의 그림만 그린다(93종을 한 번에 그리면 처음 여는 동안 화면이 무거워진다).
+  const drawn = () => page.locator('.catalog-card img').count();
+  await expect.poll(drawn, { timeout: 15_000 }).toBeGreaterThan(0);
+  expect(await drawn()).toBeLessThan(93);
+  // 스크롤해서 첫 카드와 마지막 카드가 보이면 그 카드도 그림을 그린다.
+  for (const card of [
+    page.locator('.catalog-card').first(),
+    page.locator('.catalog-card').last(),
+  ]) {
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.locator('img')).toBeVisible({ timeout: 15_000 });
+  }
   await expect(page.locator('.catalog-card[data-type=toilet]')).toContainText('변기');
   await page.getByRole('button', { name: '반려동물', exact: true }).click();
   await expect(page.locator('.catalog-card')).toHaveCount(11);

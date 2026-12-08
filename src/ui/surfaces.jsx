@@ -32,7 +32,7 @@ import { TEXT_MODELS, sizeText } from '../app/models.js';
 import { THEMES } from '../app/design.js';
 import { FURNITURE_SETS, HOME_OPTION_NOTE, setPicks } from '../app/start-plans.js';
 import { Icon } from './icons.js';
-import { useThumbnails } from './use-thumbnails.js';
+import { useSeenTypes, useThumbnails } from './use-thumbnails.js';
 import {
   Stepper,
   MiniPlan,
@@ -1090,7 +1090,9 @@ function Catalog() {
   const inputRef = useRef(null);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('all');
-  const thumbs = useThumbnails();
+  const gridRef = useRef(null);
+  // 보이는 카드의 그림만 그린다. 스크롤하면 새로 보이는 카드를 그린다.
+  const thumbs = useThumbnails(useSeenTypes(gridRef, [q, cat]));
   const matchingUses = activityTypes(q.trim());
   const list = Object.entries(TYPES).filter(
     ([k, t]) =>
@@ -1165,7 +1167,7 @@ function Catalog() {
         {CATEGORIES[cat]} {list.length}종
       </p>
       {list.length ? (
-        <div class="catalog-grid">
+        <div class="catalog-grid" ref={gridRef}>
           {list.map(([k, t]) => (
             <button key={k} class="catalog-card" data-type={k} onClick={() => store.createDraft(k)}>
               <span class="catalog-visual">
