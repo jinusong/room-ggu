@@ -64,21 +64,60 @@ import { roomEssentials, THEMES } from './design.js';
 import { layoutHouse } from './house-layout.js';
 import { validRoomDim, ROOM_RANGE_MESSAGE } from '../room-limits.js';
 
+// 집 전체 스타일. 벽은 모든 공간, 바닥은 물을 쓰거나 바깥과 닿는 공간(욕실·현관·발코니)을 빼고,
+// 가구는 고르는 가구 종류만 스타일 색을 돌려 칠한다. 설비·가전·식물·집 옵션은 그대로 둔다.
+const STYLE_CATEGORIES = new Set([
+  'living',
+  'bedroom',
+  'work',
+  'dining',
+  'storage',
+  'decor',
+  'kids',
+]);
+const STYLE_KEEP_TYPES = new Set(['shoe_cabinet']);
+const keepsFloor = (r) =>
+  r.room.type === 'bathroom' ||
+  r.room.type === 'entry' ||
+  /발코니|다용도|실외기/.test(r.name || '');
+export const styledItem = (i) =>
+  i.origin !== 'home' &&
+  !STYLE_KEEP_TYPES.has(i.type) &&
+  STYLE_CATEGORIES.has(TYPES[i.type]?.category);
+export function applyHouseStyle(state, key) {
+  if (!Object.hasOwn(THEMES, key)) throw Error('스타일을 다시 골라 주세요.');
+  const theme = THEMES[key];
+  const next = structuredClone(state);
+  const count = { walls: 0, floors: 0, items: 0 };
+  for (const r of [next, ...next.otherRooms]) {
+    if (r.room.wallColor !== theme.wall) count.walls++;
+    r.room.wallColor = theme.wall;
+    if (!keepsFloor(r)) {
+      if (r.room.floorColor !== theme.floor) count.floors++;
+      r.room.floorColor = theme.floor;
+    }
+    let n = 0;
+    for (const i of r.items) {
+      if (!styledItem(i)) continue;
+      const color = theme.colors[n++ % theme.colors.length];
+      if (i.color !== color) count.items++;
+      i.color = color;
+    }
+  }
+  // 스타일 색은 검증된 상수라 상태 모양(보기·범위)을 그대로 둔 채 돌려준다.
+  return { state: next, count };
+}
+
 // 일괄 상담도 이 경계에서만 실제 상태로 바꾼다. 완성한 별도 상태를 검증한 뒤 store가 한 번에 적용한다.
 export function buildDesign(state, spec) {
   if (!Object.hasOwn(THEMES, spec.theme)) throw Error('테마를 다시 골라 주세요.');
   const theme = THEMES[spec.theme];
-  if (spec.mode === 'theme') {
-    const next = structuredClone(state);
-    for (const r of [next, ...next.otherRooms]) {
-      r.room.wallColor = theme.wall;
-      r.room.floorColor = r.room.type === 'bathroom' ? '#dce1dc' : theme.floor;
-      r.items.forEach((i, n) => {
-        i.color = theme.colors[n % theme.colors.length];
-      });
-    }
-    return { state: validateState(next), omitted: [], skipped: [] };
-  }
+  if (spec.mode === 'theme')
+    return {
+      state: validateState(applyHouseStyle(state, spec.theme).state),
+      omitted: [],
+      skipped: [],
+    };
   if (spec.rooms.length < 2 || spec.rooms.length > 12)
     throw Error('공간 구성을 다시 요청해 주세요.');
   let rooms = [...spec.rooms].sort((a, b) => b.weight - a.weight);

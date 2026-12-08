@@ -146,3 +146,39 @@ test('시작 창의 집 옵션과 가져갈 냉장고·세탁기는 하나만 �
   assert.equal(items.find((i) => i.name === '냉장고').origin, 'home');
   assert.equal(items.find((i) => i.name === '싱글 침대').origin, undefined);
 });
+
+test('집 전체 스타일은 벽·바닥·고르는 가구만 칠하고 욕실·현관·발코니 바닥과 설비·집 옵션은 그대로 둔다', async () => {
+  const { applyHouseStyle, styledItem } = await import('./ops.js');
+  const { THEMES } = await import('./design.js');
+  const plan = LH_PLANS.find((p) => p.id === 'lh-36');
+  const { state } = buildStartPlan(plan, {
+    source: LH_SOURCE,
+    furniture: [pickById('bed-single'), pickById('desk'), pickById('sofa'), pickById('opt-fridge')],
+  });
+  const before = structuredClone(state);
+  const { state: out, count } = applyHouseStyle(state, 'nordic');
+  const t = THEMES.nordic;
+  assert.deepEqual(state, before, '입력 상태는 바꾸지 않는다');
+  assert.equal(out.view, state.view);
+  assert.equal(out.scope, state.scope);
+  assert.ok(count.walls > 0 && count.floors > 0 && count.items > 0);
+  for (const r of spaces(out)) {
+    assert.equal(r.room.wallColor, t.wall, r.name);
+    const keep = r.room.type === 'bathroom' || r.room.type === 'entry' || /발코니/.test(r.name);
+    const was = spaces(before).find((b) => b.roomId === r.roomId);
+    assert.equal(r.room.floorColor, keep ? was.room.floorColor : t.floor, r.name);
+    for (const i of r.items) {
+      const old = was.items.find((x) => x.id === i.id);
+      if (styledItem(i)) assert.ok(t.colors.includes(i.color), i.name);
+      else assert.equal(i.color, old.color, i.name + ' 색 그대로');
+      assert.deepEqual([i.x, i.z, i.dims, i.angle], [old.x, old.z, old.dims, old.angle]);
+    }
+  }
+  const fridge = allItems(out).find((i) => i.origin === 'home');
+  assert.equal(styledItem(fridge), false);
+  assert.ok(allItems(out).some((i) => i.name === '변기' && !styledItem(i)));
+  // 같은 스타일을 다시 적용하면 바뀌는 것이 없다.
+  const again = applyHouseStyle(out, 'nordic').count;
+  assert.deepEqual(again, { walls: 0, floors: 0, items: 0 });
+  assert.throws(() => applyHouseStyle(out, 'nope'), /스타일/);
+});

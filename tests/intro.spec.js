@@ -103,3 +103,57 @@ test('집 옵션을 시작 창에서 고르고 작업실에서 세트를 한 번
   expect(items.length).toBe(count);
   expect(items.filter((i) => i.origin === 'home')).toHaveLength(2);
 });
+
+test('벽과 바닥에서 집 전체 스타일을 미리 보고 적용한 뒤 한 번에 되돌린다', async ({ page }) => {
+  await page.goto('/?model=off');
+  await page.waitForFunction(() => window.__roomggu?.ready());
+  await page.getByRole('banner').getByRole('button', { name: '새 구조로 시작' }).click();
+  const dialog = page.getByRole('dialog', { name: '어떻게 시작할까요?' });
+  await dialog.getByRole('radio', { name: /^36형/ }).click();
+  await dialog
+    .getByRole('group', { name: '가져갈 가구' })
+    .getByRole('button', { name: /소파/ })
+    .click();
+  await dialog
+    .getByRole('group', { name: '집 옵션' })
+    .getByRole('button', { name: /냉장고/ })
+    .click();
+  await dialog.getByRole('button', { name: '이 구조로 시작' }).click();
+  await expect(dialog).toHaveCount(0);
+  const read = () =>
+    page.evaluate(() => {
+      const s = window.__roomggu.app.state;
+      return [s, ...s.otherRooms].map((r) => ({
+        name: r.name,
+        wall: r.room.wallColor,
+        floor: r.room.floorColor,
+        items: r.items.map((i) => [i.name, i.origin || '', i.color]),
+      }));
+    });
+  const before = await read();
+  await page.evaluate(() => window.__roomggu.store.openTool('finishes'));
+  const styles = page.getByRole('region', { name: '집 전체 스타일' }).last();
+  await expect(styles.getByRole('button')).toHaveCount(8);
+  // 키보드로 고르면 미리보기 칸에 그 스타일 이름이 뜬다.
+  await styles.getByRole('button', { name: /빈티지/ }).focus();
+  await expect(page.locator('.corners').last()).toContainText('빈티지 미리보기');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.thread')).toContainText('빈티지 스타일을 집 전체에 적용했어요');
+  const after = await read();
+  for (const r of after) expect(r.wall).toBe('#e0cfb9');
+  const bath = after.find((r) => r.name === '욕실'),
+    living = after.find((r) => r.name === '거실');
+  expect(bath.floor).toBe(before.find((r) => r.name === '욕실').floor);
+  expect(living.floor).toBe('#93785c');
+  const all = (rooms) => rooms.flatMap((r) => r.items);
+  const fridge = (rooms) => all(rooms).find(([n, o]) => n === '냉장고' && o === 'home')[2];
+  expect(fridge(after)).toBe(fridge(before));
+  expect(all(after).find(([n]) => n === '2인 소파')[2]).not.toBe(
+    all(before).find(([n]) => n === '2인 소파')[2],
+  );
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+  await expect.poll(read).toEqual(before);
+  await page.reload();
+  await page.waitForFunction(() => window.__roomggu?.ready());
+  expect(await read()).toEqual(before);
+});

@@ -2373,6 +2373,35 @@ export function updateSpace({ name, type = app.state.room.type, dims }) {
     return e.message;
   }
 }
+// 집 전체 스타일: 모든 공간의 벽·바닥·가구 색을 한 번에 바꾸고 실행 취소 한 번으로 되돌린다.
+export function applyHouseStyle(key) {
+  cancelModel();
+  finishSceneGesture(true);
+  finishWindowGesture(true);
+  let result;
+  try {
+    result = ops.applyHouseStyle(app.state, key);
+  } catch (e) {
+    toast(e.message);
+    return e.message;
+  }
+  const name = THEMES[key].name;
+  const { walls, floors, items } = result.count;
+  if (!walls && !floors && !items) {
+    toast(`이미 ${name} 스타일이에요.`);
+    return null;
+  }
+  snapshot();
+  Object.assign(app.state, result.state);
+  app.view.lastFinish = null;
+  app.view.lastStyle = key;
+  push({
+    role: 'event',
+    text: `${name} 스타일을 집 전체에 적용했어요. 벽 ${walls}곳, 바닥 ${floors}곳, 가구 ${items}개를 바꿨어요. 실행 취소로 되돌릴 수 있어요.`,
+  });
+  commit();
+  return null;
+}
 export function setFinish(key, color) {
   if (app.state.room[key] === color) return;
   const before = app.state.room;

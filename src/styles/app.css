@@ -1147,6 +1147,68 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
 }
 
 /* 마감 */
+/* 집 전체 스타일: 벽·바닥·가구 색 견본 다섯 칸과 이름 */
+.house-styles {
+  margin-bottom: 14px;
+}
+.house-styles h4,
+.finish-scope {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.house-styles > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.house-styles button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 8px 6px 6px;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.house-styles button:hover {
+  border-color: var(--ink-3);
+}
+.house-styles button.is-last {
+  border-color: var(--ink);
+}
+.style-chips {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1.4fr 1.4fr 1fr 1fr 1fr;
+  width: 52px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgba(31, 29, 25, 0.14);
+}
+.style-chips i.is-floor {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(40, 28, 16, 0.16) 0 1px,
+    transparent 1px 6px
+  );
+}
+.house-styles .surface-hint {
+  margin-top: 8px;
+}
+.finish-scope {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
 .corners {
   display: grid;
   grid-template-columns: 1fr 1fr;
