@@ -10,6 +10,7 @@ import {
   estimateWidth,
   cleanForText,
   mergeLines,
+  narrowParts,
 } from './plan-reader.js';
 import { buildStartPlan } from './ops.js';
 import { spaces } from '../data.js';
@@ -221,5 +222,59 @@ test('글자 인식용 흑백 사진은 어두운 글자만 검게 남기고 같
   assert.deepEqual(
     mergeLines(a, b).map((x) => x.text),
     ['거실', '3620', '주방'],
+  );
+});
+
+test('50cm보다 좁은 조각은 벽 없이 이어진 옆 공간에 합치고 1m보다 좁은 드레스룸은 그대로 넣는다', () => {
+  // 1px = 1cm. 위쪽 조리대 띠(40cm)는 아래 주방과 같은 바닥 덩어리, 오른쪽 드레스룸은 90cm.
+  const rooms = [
+    { x: 0, y: 40, w: 200, h: 260, name: '주방', type: 'kitchen', read: true, struct: 1 },
+    { x: 0, y: 0, w: 300, h: 40, name: '공간', type: 'studio', read: false, struct: 1 },
+    { x: 200, y: 40, w: 90, h: 150, name: '드레스룸', type: 'studio', read: true, struct: 2 },
+    { x: 200, y: 190, w: 100, h: 30, name: '공간', type: 'studio', read: false, struct: 3 },
+  ];
+  const result = {
+    extent: { x0: 0, y0: 0, x1: 299, y1: 299 },
+    wall: 0,
+    links: [
+      { a: 0, b: 1, same: true, edge: { vertical: false, at: 40, s: 0, e: 200 } },
+      {
+        a: 0,
+        b: 2,
+        same: false,
+        edge: { vertical: true, at: 200, s: 40, e: 190 },
+        gap: { start: 60, len: 70 },
+      },
+      { a: 2, b: 3, same: false, edge: { vertical: false, at: 190, s: 200, e: 290 } },
+    ],
+  };
+  const narrow = narrowParts(result, rooms, 300);
+  assert.deepEqual(narrow.get(1), { into: 0, len: 200, vertical: false });
+  assert.deepEqual(narrow.get(3), { drop: true }, '벽 너머의 좁은 조각은 넣지 않는다');
+  assert.equal(narrow.has(2), false, '90cm 드레스룸은 그대로 넣는다');
+  const spec = planSpec(result, rooms, 300);
+  assert.deepEqual(
+    spec.rooms.map((r) => [r.name, r.box]),
+    [
+      ['주방', { x: 0, y: 0, w: 200, d: 300 }],
+      ['드레스룸', { x: 200, y: 40, w: 90, d: 150 }],
+    ],
+  );
+  assert.equal(spec.skipped.length, 1);
+  assert.equal(spec.links.length, 1, '주방–드레스룸 문');
+  // 주방을 끄면 띠도 합칠 곳이 없어 빠진다.
+  const off = narrowParts(
+    result,
+    rooms.map((r, i) => (i === 0 ? { ...r, keep: false } : r)),
+    300,
+  );
+  assert.deepEqual(off.get(1), { drop: true });
+  const { state } = buildStartPlan(spec, { source: '평면도 사진에서 읽은 크기' });
+  assert.deepEqual(
+    spaces(state).map((r) => [r.name, r.room.w]),
+    [
+      ['주방', 2],
+      ['드레스룸', 0.9],
+    ],
   );
 });

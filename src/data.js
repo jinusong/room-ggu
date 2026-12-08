@@ -1,4 +1,5 @@
 import { normalizeAngle } from './angles.js';
+import { validRoomDim, ROOM_RANGE_MESSAGE } from './room-limits.js';
 import { validateWindows, windowOpenings } from './windows.js';
 import { TYPES, ROOM_TYPES, FLAT_TYPES, makeRoom } from './catalog.js';
 import { defaultAvatar, validateAvatar } from './avatar.js';
@@ -57,8 +58,7 @@ const finite = (n, min, max) => typeof n === 'number' && Number.isFinite(n) && n
 function validateSpace(v, roomIds) {
   if (!v || !v.room || !Array.isArray(v.items) || v.items.length > 100)
     throw Error('룸꾸 배치 파일인지 확인해주세요.');
-  for (const k of ['w', 'd', 'h'])
-    if (!finite(v.room[k], 1, 15)) throw Error('방 크기는 1~15m로 입력해주세요.');
+  for (const k of ['w', 'd', 'h']) if (!validRoomDim(k, v.room[k])) throw Error(ROOM_RANGE_MESSAGE);
   const id = v.roomId || v.id || newId();
   if (typeof id !== 'string' || !id || id === OUTSIDE || id.length > 100 || roomIds.has(id))
     throw Error('공간 ID가 올바르지 않습니다.');

@@ -352,8 +352,8 @@ test('방 종류를 고르기 전에 치수를 고쳐도 기준 방은 유지한
   await send('화장실 하나 추가해줘');
   const before = await read();
   await send('화장실 오른쪽에 가로 3m 세로 2.5m짜리 방 하나 추가해줘');
-  await send('가로 50cm로 해줘');
-  await expect(page.locator('.msg.assistant').last()).toContainText('1~15m');
+  await send('가로 30cm로 해줘');
+  await expect(page.locator('.msg.assistant').last()).toContainText('0.5~15m');
   expect(await read()).toEqual(before);
   await send('가로 3.2m로 해줘');
   await expect(page.locator('.msg.assistant').last()).toContainText('가로 3.2m로 적어 뒀어요');
@@ -382,8 +382,8 @@ for (const correction of ['한 문장으로 다시 답하기', '새로고침 후
     await send('화장실 하나 추가해줘');
     const before = await read();
     await send('화장실 오른쪽에 가로 3m 세로 2.5m짜리 방 하나 추가해줘');
-    await send('부엌으로 하고 가로 50cm로 해줘');
-    await expect(page.locator('.msg.assistant').last()).toContainText('1~15m');
+    await send('부엌으로 하고 가로 30cm로 해줘');
+    await expect(page.locator('.msg.assistant').last()).toContainText('0.5~15m');
     expect(await read()).toEqual(before);
     if (correction.startsWith('새로고침')) {
       await page.reload();

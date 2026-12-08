@@ -5,6 +5,8 @@
 // 4) 맞닿은 방 사이의 벽에 빈틈이 있으면 문으로 본다.
 // 결과 좌표는 이미지 픽셀이다. 실제 크기는 사용자가 확인한 가로 치수로 나중에 바꾼다.
 
+import { ROOM_SIDE } from '../room-limits.js';
+
 export const MAX_SIDE = 900;
 
 function luma(data, i) {
@@ -955,23 +957,64 @@ export function mergeLines(a, b) {
 }
 
 // 픽셀 결과를 시작 구조(cm)로 바꾼다. widthCm은 바깥 벽 중심선 사이의 가로 길이다.
-// labeled의 각 방에 keep:false를 주면 뺀다. 1m보다 좁은 방(설비 덕트 등)은 편집기가 받지 않으므로 뺀다.
-// 편집기의 방은 한 변이 1m 이상이어야 한다. 그보다 좁은 공간(붙박이장·설비 칸)은 구조에 넣지 않는다.
+// labeled의 각 방에 keep:false를 주면 뺀다. 50cm보다 좁은 조각은 narrowParts대로 옆 공간에 합치거나 뺀다.
+// 편집기의 방은 한 변이 50cm 이상이어야 한다(room-limits.js). 드레스룸·실외기실은 들어가고
+// 조리대 앞 띠처럼 그보다 좁은 조각만 남는다.
 export function fitsRoom(result, room, widthCm) {
   const cm = widthCm / (result.extent.x1 - result.extent.x0 + 1 - result.wall);
-  return Math.min(room.w, room.h) * cm >= 100 && Math.max(room.w, room.h) * cm <= 1500;
+  return (
+    Math.min(room.w, room.h) * cm >= ROOM_SIDE[0] * 100 &&
+    Math.max(room.w, room.h) * cm <= ROOM_SIDE[1] * 100
+  );
+}
+
+// 50cm보다 좁은 조각을 어떻게 할지 정한다. 벽 없이 이어진 옆 공간(같은 구조 덩어리)에 긴 변이 닿으면
+// 그 공간을 조각 두께만큼 넓혀 합치고(into), 아니면 넣지 않는다(drop). 끈 공간에는 합치지 않는다.
+export function narrowParts(result, labeled, widthCm) {
+  const out = new Map(),
+    usable = (r) => r && r.keep !== false && fitsRoom(result, r, widthCm);
+  labeled.forEach((r, i) => {
+    if (r.keep === false || fitsRoom(result, r, widthCm)) return;
+    let best = null;
+    for (const l of result.links || []) {
+      const j = l.a === i ? l.b : l.b === i ? l.a : -1;
+      if (j < 0 || !l.same || !usable(labeled[j])) continue;
+      // 세로 경계면 조각은 옆에 붙어 있으니 가로가 좁아야 하고, 가로 경계면 세로가 좁아야 한다.
+      if (l.edge.vertical ? r.w > r.h : r.h > r.w) continue;
+      const len = l.edge.e - l.edge.s;
+      if (!best || len > best.len) best = { into: j, len, vertical: l.edge.vertical };
+    }
+    out.set(i, best || { drop: true });
+  });
+  return out;
 }
 
 export function planSpec(result, labeled, widthCm) {
   const { extent, wall } = result;
   const pxWidth = extent.x1 - extent.x0 + 1 - wall; // 바깥 벽 중심선 사이
   const cm = widthCm / pxWidth;
+  const narrow = narrowParts(result, labeled, widthCm);
   const keep = labeled
     .map((r, i) => ({ ...r, index: i }))
-    .filter((r) => r.keep !== false && fitsRoom(result, r, widthCm));
-  const skipped = labeled.filter(
-    (r) => r.keep !== false && !keep.some((k) => k.x === r.x && k.y === r.y),
-  );
+    .filter((r) => r.keep !== false && !narrow.has(r.index));
+  // 좁은 조각을 합칠 공간을 조각 쪽으로 넓힌다. 공간의 다른 쪽 길이는 그대로 둔다.
+  for (const [i, n] of narrow) {
+    if (!n.into && n.into !== 0) continue;
+    const part = labeled[i],
+      room = keep.find((k) => k.index === n.into);
+    if (n.vertical) {
+      const x0 = Math.min(room.x, part.x),
+        x1 = Math.max(room.x + room.w, part.x + part.w);
+      room.x = x0;
+      room.w = x1 - x0;
+    } else {
+      const y0 = Math.min(room.y, part.y),
+        y1 = Math.max(room.y + room.h, part.y + part.h);
+      room.y = y0;
+      room.h = y1 - y0;
+    }
+  }
+  const skipped = [...narrow].filter(([, n]) => n.drop).map(([i]) => labeled[i]);
   if (!keep.length) return { rooms: [], links: [], cmPerPx: cm, skipped };
   const minX = Math.min(...keep.map((r) => r.x)),
     minY = Math.min(...keep.map((r) => r.y));
@@ -1011,7 +1054,8 @@ export function planSpec(result, labeled, widthCm) {
         b.box.d -= oy;
       }
     }
-  const ids = new Set(rooms.filter((r) => r.box.w >= 100 && r.box.d >= 100).map((r) => r.id));
+  const min = ROOM_SIDE[0] * 100,
+    ids = new Set(rooms.filter((r) => r.box.w >= min && r.box.d >= min).map((r) => r.id));
   // 같은 이름이 여럿이면 번호를 붙인다.
   for (const r of rooms) if ((used.get(r.name) || 0) > 1) r.name = `${r.name} ${r.count}`;
   const links = [];

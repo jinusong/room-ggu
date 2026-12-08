@@ -2637,6 +2637,12 @@ button.row:hover,
 .room-tag.is-icon .tag-main {
   padding: 0 7px;
 }
+.room-tag.is-bare .tag-main .icon {
+  display: none;
+}
+.room-tag.is-bare .tag-main {
+  padding: 0 6px;
+}
 .tag-edit {
   display: flex;
   align-items: center;

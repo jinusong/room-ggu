@@ -55,6 +55,7 @@ import {
   modelMissing,
   handheld,
 } from './models.js';
+import { validRoomDim } from '../room-limits.js';
 export { modelName, TEXT_MODELS };
 
 export const KEY = 'room-ggu-v2';
@@ -286,7 +287,7 @@ function sanitizeTurn(t) {
       const dims = Object.fromEntries(
         ['w', 'd', 'h'].flatMap((key) => {
           const n = t.spaceDims?.[key];
-          return Number.isFinite(n) && n >= 1 && n <= 15 ? [[key, n]] : [];
+          return validRoomDim(key, n) ? [[key, n]] : [];
         }),
       );
       if (Object.keys(dims).length) turn.spaceDims = dims;

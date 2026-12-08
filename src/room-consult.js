@@ -3,6 +3,7 @@ import { UI_SURFACES } from './ui-schema.js';
 import { detectType } from './estimator.js';
 import { ROOM_TYPES, makeRoom, retypeRoom } from './catalog.js';
 import { josa } from './app/text.js';
+import { ROOM_RANGE_MESSAGE } from './room-limits.js';
 const roomAliases = {
   entry: /현관|출입구/,
   studio: /원룸|스튜디오/,
@@ -230,7 +231,7 @@ export function consultationScope(text, requested = 'auto') {
 const round = (n) => Math.round(n * 100) / 100;
 export function parseRoomDimensions(text, overrides) {
   const { values, issue } = sizeFields(text, true);
-  if (issue?.kind === 'range') throw Error('방 치수는 1~15m 범위로 알려주세요.');
+  if (issue?.kind === 'range') throw Error(ROOM_RANGE_MESSAGE);
   if (issue?.kind === 'conflict')
     throw Error('같은 치수에 숫자가 두 개 있어요. 어느 값으로 맞출까요?');
   return {
