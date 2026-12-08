@@ -1,3 +1,4 @@
+import { roomLimit } from './room-limits.js';
 // 사용자 문장의 단위와 축을 읽는다. 모델 출력에는 치수 값을 맡기지 않는다.
 export const AXES = {
   width: '가로|너비|폭|길이|width|length',
@@ -52,7 +53,8 @@ export function sizeFields(text, room = false) {
     const cm = lengthCm(n, unit);
     const value = room ? Math.round(cm) / 100 : Math.round(cm * 10) / 10;
     const key = keys[axis];
-    if (room ? cm < 100 || cm > 1500 : cm < 1 || cm > 1500) {
+    const min = room ? roomLimit(keys[axis])[0] * 100 : 1;
+    if (room ? cm < min || cm > 1500 : cm < 1 || cm > 1500) {
       issue ||= { kind: 'range', axis };
       return;
     }

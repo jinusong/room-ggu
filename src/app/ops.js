@@ -62,6 +62,7 @@ import { bathroomFixtures } from '../house-geometry.js';
 import { josa } from './text.js';
 import { roomEssentials, THEMES } from './design.js';
 import { layoutHouse } from './house-layout.js';
+import { validRoomDim, ROOM_RANGE_MESSAGE } from '../room-limits.js';
 
 // 일괄 상담도 이 경계에서만 실제 상태로 바꾼다. 완성한 별도 상태를 검증한 뒤 store가 한 번에 적용한다.
 export function buildDesign(state, spec) {
@@ -318,7 +319,6 @@ export function diffItem(before, after) {
   return rows;
 }
 
-const validRoomNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 1 && n <= 15;
 const validDim = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 1 && n <= 1500;
 const validColor = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 
@@ -331,8 +331,7 @@ function assertPlanWindowDoors(list, floorplan) {
 export function setRoom(state, room) {
   const original = state;
   state = structuredClone(state);
-  for (const k of ['w', 'd', 'h'])
-    if (!validRoomNumber(room[k])) throw Error('방 치수는 1~15m 범위로 알려주세요.');
+  for (const k of ['w', 'd', 'h']) if (!validRoomDim(k, room[k])) throw Error(ROOM_RANGE_MESSAGE);
   if (!Object.hasOwn(ROOM_TYPES, room.type)) throw Error('알 수 없는 공간 유형이에요.');
   if (!validColor(room.wallColor) || !validColor(room.floorColor))
     throw Error('마감 색상이 올바르지 않아요.');
@@ -458,7 +457,7 @@ export function roomWithDims(room, patch, source = '사용자 설정') {
   const next = structuredClone(room);
   for (const [k, v] of Object.entries(patch)) {
     if (!['w', 'd', 'h'].includes(k)) continue;
-    if (!validRoomNumber(v)) throw Error('방 치수는 1~15m 범위로 알려주세요.');
+    if (!validRoomDim(k, v)) throw Error(ROOM_RANGE_MESSAGE);
     next[k] = round2(v);
     next.sources[k] = source;
   }
@@ -769,8 +768,7 @@ export function addSpace(
     from = spaces(state).find((r) => r.roomId === anchor) || null,
     anchorId = from?.roomId || state.roomId;
   if (anchor && !from) throw Error('기준 공간이 평면도에 없어요. 붙일 공간을 다시 골라 주세요.');
-  for (const k of ['w', 'd', 'h'])
-    if (!validRoomNumber(size[k])) throw Error('방 치수는 1~15m 범위로 알려주세요.');
+  for (const k of ['w', 'd', 'h']) if (!validRoomDim(k, size[k])) throw Error(ROOM_RANGE_MESSAGE);
   let slot = side ? sideSlot(state, side, size, anchorId) : null;
   if (side && !slot && strict)
     throw Error(

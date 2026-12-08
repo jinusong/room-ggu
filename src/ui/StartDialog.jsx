@@ -14,7 +14,7 @@ import {
   FURNITURE_GROUPS,
   mirrorPlan,
 } from '../app/start-plans.js';
-import { nameFor, planSpec, estimateWidth, fitsRoom } from '../app/plan-reader.js';
+import { nameFor, planSpec, estimateWidth, narrowParts } from '../app/plan-reader.js';
 
 // 전체 가로를 어디서 얻었는지: 치수선에서 읽음(read), 방 넓이로 어림(estimate), 이름 없이 거칠게 어림(rough).
 // 읽은 치수가 방 넓이 어림과 30% 넘게 다르면 세부 치수 하나를 전체로 잘못 읽은 경우가 많아 어림값을 넣는다
@@ -336,7 +336,8 @@ function PhotoPath({ photo, setPhoto }) {
   }
   const { status, url, result, rooms = [] } = photo;
   const width = Number(photo.widthCm),
-    widthOk = width >= 150 && width <= 1500;
+    widthOk = width >= 150 && width <= 1500,
+    narrow = widthOk && result ? narrowParts(result, rooms, width) : new Map();
   return (
     <div class="start-photo">
       <input
@@ -425,10 +426,11 @@ function PhotoPath({ photo, setPhoto }) {
           </label>
           <ol class="start-found" aria-label="찾은 공간">
             {rooms.map((r, i) => {
-              // 한 변이 1m보다 좁은 칸은 편집기에 넣을 수 없어 끄고 이유를 적는다.
-              const narrow = widthOk && !fitsRoom(result, r, width);
+              // 50cm보다 좁은 조각은 벽 없이 이어진 옆 공간에 합치거나 넣지 않는다. 고를 수 없게 하고 이유를 적는다.
+              const part = narrow.get(i),
+                into = part && !part.drop ? rooms[part.into] : null;
               return (
-                <li key={i} class={r.keep === false || narrow ? 'is-off' : ''}>
+                <li key={i} class={r.keep === false || part?.drop ? 'is-off' : ''}>
                   <span class="start-badge">{i + 1}</span>
                   <select
                     aria-label={`${i + 1}번 공간 이름`}
@@ -455,8 +457,8 @@ function PhotoPath({ photo, setPhoto }) {
                   <label>
                     <input
                       type="checkbox"
-                      checked={r.keep !== false && !narrow}
-                      disabled={narrow}
+                      checked={r.keep !== false && !part?.drop}
+                      disabled={!!part}
                       onChange={(e) => {
                         const keep = e.currentTarget.checked;
                         setPhoto((p) => ({
@@ -467,8 +469,12 @@ function PhotoPath({ photo, setPhoto }) {
                     />
                     포함
                   </label>
-                  {narrow ? (
-                    <small>1m보다 좁아 넣지 않아요</small>
+                  {part ? (
+                    <small>
+                      {into
+                        ? `50cm보다 좁아 ${part.into + 1}번 ${into.name}에 합쳐요`
+                        : '50cm보다 좁아 넣지 않아요'}
+                    </small>
                   ) : (
                     !r.read && <small>이름을 읽지 못했어요</small>
                   )}
@@ -485,7 +491,9 @@ function PhotoPath({ photo, setPhoto }) {
 function PhotoPreview({ photo }) {
   const { url, result, rooms = [] } = photo;
   const width = Number(photo.widthCm),
-    off = (r) => r.keep === false || (width >= 150 && width <= 1500 && !fitsRoom(result, r, width));
+    narrow =
+      result && width >= 150 && width <= 1500 ? narrowParts(result, rooms, width) : new Map(),
+    off = (r, i) => r.keep === false || narrow.get(i)?.drop;
   if (!url)
     return (
       <div class="start-empty-preview">
@@ -499,7 +507,7 @@ function PhotoPreview({ photo }) {
       {result && (
         <svg viewBox={`0 0 ${result.width} ${result.height}`} aria-hidden="true">
           {rooms.map((r, i) => (
-            <g key={i} class={off(r) ? 'is-off' : ''}>
+            <g key={i} class={off(r, i) ? 'is-off' : ''}>
               <rect x={r.x} y={r.y} width={r.w} height={r.h} />
               <circle cx={r.x + 14} cy={r.y + 14} r="11" />
               <text x={r.x + 14} y={r.y + 14} textAnchor="middle" dominantBaseline="central">

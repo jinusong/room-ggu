@@ -41,6 +41,7 @@ import {
   HeightScale,
   sourceLabel,
 } from './widgets.jsx';
+import { roomLimit } from '../room-limits.js';
 
 function Head({ icon, title, meta, children }) {
   return (
@@ -404,7 +405,7 @@ function RoomSize() {
               unit="m"
               value={r[k]}
               step={0.1}
-              min={1}
+              min={roomLimit(k)[0]}
               max={15}
               source={r.sources[k]}
               ariaLabel={`방 ${label === '천장' ? '천장 높이' : label}`}

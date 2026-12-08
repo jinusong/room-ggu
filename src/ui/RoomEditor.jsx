@@ -3,6 +3,7 @@ import { ROOM_TYPES } from '../catalog.js';
 import * as store from '../app/store.js';
 import { Icon } from './icons.js';
 import { Action, Notice } from '../design/components.jsx';
+import { roomLimit } from '../room-limits.js';
 
 export function RoomEditor({ room, name }) {
   const [error, setError] = useState('');
@@ -76,7 +77,7 @@ export function RoomEditor({ room, name }) {
             <input
               name={key}
               type="number"
-              min="1"
+              min={roomLimit(key)[0]}
               max="15"
               step={room[key] === Number(room[key].toFixed(2)) ? '0.01' : 'any'}
               defaultValue={room[key]}

@@ -1,8 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { freshState, spaces, makeRoom } from './data.js';
+import { freshState, spaces, makeRoom, validateState } from './data.js';
+import { sizeFields } from './dimensions.js';
 import { connections, roomBounds, rectanglesOverlap } from './floorplan.js';
-import { addSpace, sideSlot, switchSpace, moveSpace, SIDES } from './app/ops.js';
+import {
+  addSpace,
+  sideSlot,
+  switchSpace,
+  moveSpace,
+  SIDES,
+  setRoom,
+  roomWithDims,
+} from './app/ops.js';
 
 const bounds = (s, id) =>
   roomBounds(
@@ -72,4 +81,17 @@ test('공간을 옮겨 벽을 비우면 그 벽에 다시 붙일 수 있고, 벽
     ),
     false,
   );
+});
+
+test('드레스룸·실외기실처럼 1m보다 좁은 공간도 50cm부터 만들고 고치고 다시 불러온다', () => {
+  const s = freshState();
+  const id = addSpace(s, 'studio', 'right', { room: { ...makeRoom('studio'), w: 0.9, d: 1.5 } });
+  assert.equal(spaces(s).find((r) => r.roomId === id).room.w, 0.9);
+  setRoom(s, roomWithDims(s.room, { w: 0.5 }));
+  assert.equal(s.room.w, 0.5);
+  assert.throws(() => roomWithDims(s.room, { w: 0.4 }), /가로·세로 0\.5~15m/);
+  assert.throws(() => roomWithDims(s.room, { h: 0.9 }), /천장 1~15m/);
+  assert.doesNotThrow(() => validateState(JSON.parse(JSON.stringify(s))));
+  assert.equal(sizeFields('방 가로 60cm', true).values.w.value, 0.6);
+  assert.equal(sizeFields('방 가로 40cm', true).issue.kind, 'range');
 });

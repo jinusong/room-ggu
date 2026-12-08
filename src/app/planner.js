@@ -1025,7 +1025,7 @@ function consultationGuard(text, ctx, request, furniturePurpose) {
               : issue.kind === 'unit'
                 ? '가로와 깊이에 cm나 m 단위를 붙여 주세요.'
                 : room
-                  ? '방 치수는 1~15m 범위로 알려 주세요.'
+                  ? '방 치수는 가로·세로 0.5~15m, 천장 1~15m 범위로 알려 주세요.'
                   : '가구 치수는 1~1500cm 범위로 알려 주세요.',
         };
     }

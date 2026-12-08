@@ -894,6 +894,8 @@ export function Stage({ mobile, sheetRef }) {
         crowd = p.corner || selected ? 0 : density;
       el.classList.toggle('is-icon', room < 64 || crowd === 2);
       el.classList.toggle('is-narrow', room < name * 12 + 112 || crowd >= 1);
+      // 드레스룸·실외기실처럼 1m 안팎인 방은 아이콘을 빼고 이름을 끝까지 보인다.
+      el.classList.toggle('is-bare', room >= 64 && room < name * 12 + 40);
       el.style.maxWidth =
         Number.isFinite(room) && room >= 64 ? `${Math.max(44, Math.round(room))}px` : '';
       if (p.corner) put(el, p.x - r.left + 8, p.y - r.top + 8);
