@@ -151,6 +151,35 @@ test('키보드만으로 1인칭을 켜고 입력창 글자는 걷기로 쓰지 
   await expect(page.locator('#walk-start')).toBeFocused();
 });
 
+test('현관이 집 안과 막혀 있으면 현관에 갇히지 않게 가장 큰 방에서 시작한다', async ({ page }) => {
+  await start26(page);
+  // 현관과 맞닿은 안쪽 문을 모두 막는다(사진에서 문을 못 찾은 집과 같은 상태).
+  await page.evaluate(() => {
+    const { app, store } = window.__roomggu,
+      list = [app.state, ...app.state.otherRooms],
+      entry = list.find((r) => r.room.type === 'entry').roomId;
+    for (const r of list) if (r.roomId !== entry) store.setDoor(entry, r.roomId, { closed: true });
+  });
+  await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
+  // 26형에서 가장 큰 방은 거실·침실이다.
+  await expect(page.locator('.walk-status')).toContainText('거실·침실');
+  expect((await walker(page)).room).toBe('거실·침실');
+  await page.keyboard.press('Escape');
+  // 막은 벽 하나를 벽 없이 트면 다시 현관에서 시작해 걸어 들어간다.
+  await page.evaluate(() => {
+    const { app, store } = window.__roomggu,
+      entry = [app.state, ...app.state.otherRooms].find((r) => r.room.type === 'entry').roomId,
+      shut = app.state.floorplan.doors.find((d) => d.closed && d.rooms.includes(entry));
+    store.setDoor(...shut.rooms, { closed: false });
+    store.setDoor(...shut.rooms, { open: true });
+  });
+  await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
+  await expect(page.locator('.walk-status')).toContainText('현관');
+  await page.keyboard.down('KeyW');
+  await expect.poll(async () => (await walker(page)).room, { timeout: 15000 }).not.toBe('현관');
+  await page.keyboard.up('KeyW');
+});
+
 test('390px에서는 1인칭 버튼을 두지 않는다', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?model=off');

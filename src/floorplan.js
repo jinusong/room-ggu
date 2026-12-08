@@ -43,6 +43,13 @@ function normalizeDoors(value, list) {
     }
     if (d.closed === true) door.closed = true;
     if (d.flip === true) door.flip = true;
+    // 벽 없이 트인 통로(거실·주방·현관처럼 한 바닥으로 이어진 곳). 폭·위치 없이 맞닿은 구간 전체를 연다.
+    if (d.open === true) {
+      door.open = true;
+      delete door.width;
+      delete door.offset;
+      delete door.flip;
+    }
     if (Object.keys(door).length > 1) doors.push(door);
   }
   return doors;
@@ -120,6 +127,12 @@ export function sharedWall(a, ap, b, bp) {
 // 벽 구간 안에서 문이 놓일 자리. 문을 낼 길이가 안 되면 null이다.
 // 직접 정한 위치가 구간을 벗어나면 구간 안으로 당겨 그리되 저장한 값은 바꾸지 않는다.
 export function doorPlacement(wall, door = {}) {
+  if (door.open) {
+    const length = wall.end - wall.start;
+    return length >= DOOR.min
+      ? { width: length, center: (wall.start + wall.end) / 2, reach: 0, length }
+      : null;
+  }
   const length = wall.end - wall.start,
     usable = length - 2 * DOOR.margin,
     want = door.width ?? DOOR.width;
@@ -166,7 +179,11 @@ export function sharedOpening(a, ap, b, bp, door = {}) {
     place = wall && !door.closed ? doorPlacement(wall, door) : null;
   if (!place) return null;
   // 자동 문은 창문을 피한 빈 구간으로 옮긴다. 직접 정한 문은 ops에서 충돌을 거절한다.
-  if (door.offset === undefined && (a.room.windows?.length || b.room.windows?.length)) {
+  if (
+    !door.open &&
+    door.offset === undefined &&
+    (a.room.windows?.length || b.room.windows?.length)
+  ) {
     const windows = [...windowOpenings(a.room, ap), ...windowOpenings(b.room, bp)];
     const slots = doorGaps(wall, windows, place.width);
     if (!slots.length) return null;
@@ -189,6 +206,7 @@ export function sharedOpening(a, ap, b, bp, door = {}) {
     // 위치나 폭을 직접 정한 문인지. 화면에서 가정값과 구별해 그린다.
     custom: door.offset !== undefined || door.width !== undefined,
     measured: door.width !== undefined,
+    ...(door.open ? { open: true } : {}),
   };
 }
 // 문을 낼 수 있는 맞닿은 벽 전부. 막아 둔 벽도 다시 열 수 있게 함께 돌려준다.
@@ -248,6 +266,7 @@ export function roomOpenings(list, floorplan, roomId) {
       inward: o.side > 0 !== positive,
       custom: o.custom,
       measured: o.measured,
+      ...(o.open ? { open: true } : {}),
       roomId: other.roomId,
       name: other.name,
       type: other.room.type,

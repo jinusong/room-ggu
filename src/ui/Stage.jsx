@@ -465,6 +465,34 @@ function DoorBar() {
     cm = Math.round(link.width * 100),
     set = link.exterior ? !!link.door.widthSet : link.door.width !== undefined,
     max = Math.min(DOOR.max * 100, Math.floor((link.length - 0.1) * 100 + 1e-6));
+  // 트인 통로는 폭·여는 방향이 없다. 문으로 바꾸거나 벽으로 막는 것만 둔다.
+  if (link.door.open)
+    return (
+      <div
+        class="stage-tag door-bar"
+        data-door-bar
+        role="group"
+        aria-label={`${josa(link.names[0], '과/와')} ${link.names[1]} 사이 트인 통로`}
+      >
+        <span class="tape is-draft" title="사진에서 벽 없이 이어진 바닥으로 읽었어요">
+          트인 통로 {cm}cm
+        </span>
+        <button class="bar-btn bar-text" onClick={() => store.setDoor(a, b, { open: false })}>
+          문으로 바꾸기
+        </button>
+        <button class="bar-btn bar-text" data-door-close onClick={() => store.closeDoor(a, b)}>
+          벽으로 막기
+        </button>
+        <button
+          class="bar-btn"
+          aria-label="문 막대 닫기"
+          title="닫기"
+          onClick={() => store.pickDoor(null)}
+        >
+          <Icon name="x" />
+        </button>
+      </div>
+    );
   return (
     <div
       class="stage-tag door-bar"

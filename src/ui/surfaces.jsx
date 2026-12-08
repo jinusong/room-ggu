@@ -171,7 +171,7 @@ function DoorRow({ link }) {
         <strong>{title}</strong>
         <small class="mono">
           {link.exterior ? '외벽' : '맞닿은 벽'} {cm(link.length)}cm
-          {link.closed ? '' : `, ${from} 끝부터 잼`}
+          {link.closed || link.door.open ? '' : `, ${from} 끝부터 잼`}
         </small>
       </div>
       {link.closed ? (
@@ -183,6 +183,18 @@ function DoorRow({ link }) {
             onClick={() => store.setDoor(a, b, { closed: false })}
           >
             <Icon name="door-open" size={16} />문 내기
+          </button>
+        </div>
+      ) : link.door.open ? (
+        <div class="door-actions">
+          <span class="tape">벽 없이 트임</span>
+          <button class="btn small" onClick={() => store.setDoor(a, b, { open: false })}>
+            <Icon name="door-open" size={16} />
+            문으로 바꾸기
+          </button>
+          <button class="btn small" data-door-close onClick={() => store.closeDoor(a, b)}>
+            <Icon name="door-closed" size={16} />
+            벽으로 막기
           </button>
         </div>
       ) : (
@@ -244,6 +256,11 @@ function DoorRow({ link }) {
                 자동으로 되돌리기
               </button>
             )}
+            {!link.exterior && (
+              <button class="btn small" onClick={() => store.setDoor(a, b, { open: true })}>
+                벽 없이 트기
+              </button>
+            )}
             <button class="btn small" data-door-close onClick={() => store.closeDoor(a, b)}>
               <Icon name="door-closed" size={16} />문 막기
             </button>
@@ -259,7 +276,8 @@ function Floorplan() {
     list = spaces(s),
     conflicts = floorplanWarnings(list, s.floorplan),
     links = connections(list, s.floorplan),
-    blocked = links.filter((l) => l.closed).length;
+    blocked = links.filter((l) => l.closed).length,
+    passages = links.filter((l) => !l.closed && l.door.open).length;
   return (
     <>
       <Head
@@ -361,7 +379,8 @@ function Floorplan() {
           onToggle={(e) => store.setDoorList(e.currentTarget.open)}
         >
           <summary>
-            문 {links.length - blocked}개{blocked ? `, 막은 벽 ${blocked}곳` : ''}, 위치와 폭 맞추기
+            문 {links.length - blocked - passages}개{passages ? `, 트인 통로 ${passages}곳` : ''}
+            {blocked ? `, 막은 벽 ${blocked}곳` : ''}, 위치와 폭 맞추기
           </summary>
           <p class="surface-hint">
             평면도에서 문을 끌어 옮길 수 있어요. 문을 누르면 폭과 여는 방향, 막기를 고르는 막대가

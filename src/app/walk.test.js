@@ -15,7 +15,11 @@ import {
   sitView,
   standUp,
   roomAt,
+  reachable,
 } from './walk.js';
+import { setDoor } from './ops.js';
+import { spaces } from '../data.js';
+import { connections } from '../floorplan.js';
 
 const pick = (...ids) => ids.map((id) => FURNITURE_OPTIONS.find((o) => o.id === id));
 const house = (id = 'lh-26', furniture = pick('bed-super', 'desk', 'chair', 'sofa')) =>
@@ -111,4 +115,46 @@ test('느린 화면에서 한 번에 멀리 움직여도 벽을 뚫지 않는다
   let p = stepWalk(w, { x: (living.x0 + living.x1) / 2, z }, 10, 0);
   for (let i = 0; i < 5; i++) p = stepWalk(w, p, 0.42, 0);
   assert.equal(roomAt(w, p.x, p.z)?.name, '거실·침실');
+});
+
+test('현관이 문·통로로 집 안과 이어지지 않았으면 가장 큰 방에서 시작하고 이어졌으면 현관에서 집 안쪽 문을 본다', () => {
+  const s = house(),
+    entry = spaces(s).find((r) => r.room.type === 'entry');
+  const linked = walkWorld(s),
+    at = startSpot(linked);
+  assert.equal(roomAt(linked, at.x, at.z).type, 'entry');
+  const door = linked.links.find((l) => l.ids.includes(entry.roomId));
+  // 바라보는 쪽(yaw 0이면 -z)이 현관에서 집 안으로 난 문을 향한다.
+  const want = Math.atan2(-(door.x - at.x), -(door.z - at.z));
+  assert.ok(Math.abs(Math.atan2(Math.sin(at.yaw - want), Math.cos(at.yaw - want))) < 0.01);
+  // 현관의 안쪽 문을 모두 막으면 현관에 갇히지 않게 가장 큰 방에서 시작한다.
+  for (const l of connections(spaces(s), s.floorplan))
+    if (l.ids.includes(entry.roomId)) setDoor(s, ...l.ids, { closed: true });
+  const shut = walkWorld(s);
+  assert.equal(reachable(shut, entry.roomId).size, 1);
+  const moved = startSpot(shut),
+    big = shut.rooms.reduce((a, b) =>
+      (b.x1 - b.x0) * (b.z1 - b.z0) > (a.x1 - a.x0) * (a.z1 - a.z0) ? b : a,
+    );
+  assert.equal(roomAt(shut, moved.x, moved.z).roomId, big.roomId);
+});
+
+test('트인 통로는 문틀 없이 지나간다', () => {
+  const s = house(),
+    [l] = connections(spaces(s), s.floorplan).filter(
+      (c) => !c.closed && c.wall.end - c.wall.start > 1.2,
+    );
+  setDoor(s, ...l.ids, { open: true });
+  const w = walkWorld(s),
+    mid = (l.wall.start + l.wall.end) / 2;
+  // 통로 가운데에서 문 폭(80cm)보다 먼 곳도 벽에 막히지 않는다.
+  const along = Math.min(0.55, (l.wall.end - l.wall.start) / 2 - RADIUS - 0.05);
+  const p = l.wall.vertical ? { x: l.wall.at, z: mid + along } : { x: mid + along, z: l.wall.at };
+  assert.equal(
+    w.walls.some(
+      (b) =>
+        p.x + RADIUS > b.x0 && p.x - RADIUS < b.x1 && p.z + RADIUS > b.z0 && p.z - RADIUS < b.z1,
+    ),
+    false,
+  );
 });

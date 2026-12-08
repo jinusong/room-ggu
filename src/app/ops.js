@@ -1147,8 +1147,21 @@ export function setDoor(state, a, b, patch = {}) {
     throw Error('벽이 60cm 넘게 맞닿은 두 공간 사이에만 문을 낼 수 있어요.');
   const next = patch.reset ? { rooms: [a, b] } : { rooms: [a, b], ...findDoor(plan, a, b) },
     length = wall.end - wall.start,
-    mid = (wall.start + wall.end) / 2,
-    before = doorPlacement(wall, next);
+    mid = (wall.start + wall.end) / 2;
+  // 트인 통로: 문짝 없이 맞닿은 구간 전체를 연다. 끄면 가운데 80cm 문으로 돌아간다.
+  if (patch.open !== undefined) {
+    if (patch.open) {
+      next.open = true;
+      for (const k of ['closed', 'width', 'offset', 'flip']) delete next[k];
+    } else delete next.open;
+  } else if (
+    next.open &&
+    !patch.closed &&
+    [patch.width, patch.center, patch.edge, patch.flip].some((v) => v !== undefined)
+  )
+    // 트인 통로에는 위치·폭·여는 방향이 없다. 끌어도 그대로 둔다.
+    return sharedOpening(A, plan.positions[a], B, plan.positions[b], findDoor(plan, a, b));
+  const before = doorPlacement(wall, next);
   if (patch.closed !== undefined) {
     if (patch.closed) next.closed = true;
     else delete next.closed;
@@ -1388,11 +1401,19 @@ export function buildStartPlan(spec, { source, furniture = [] } = {}) {
       next.floorplan.positions[b.roomId],
     );
     if (!wall) continue;
+    // 트인 통로는 맞닿은 구간 전체를 연다. 어림한 문인지(guessed)는 문 설정에 남기지 않는다.
+    const { guessed, ...door } = config;
+    if (door.open) {
+      if (wall.end - wall.start >= DOOR.min) setDoor(next, a.roomId, b.roomId, { open: true });
+      continue;
+    }
     const fits = Math.floor((wall.end - wall.start - 0.1) * 100) / 100,
-      width = Math.min(config.width ?? 0.8, fits),
+      width = Math.min(door.width ?? 0.8, fits),
       center = doorCenter(wall.start, wall.end, width, { align, offset });
+    // 사진에서 읽은 구조는 맞닿은 벽이 문보다 짧을 수 있다. 그 문은 건너뛰고 나머지로 시작한다.
+    if (width < DOOR.min) continue;
     setDoor(next, a.roomId, b.roomId, {
-      ...config,
+      ...door,
       width,
       ...(center !== undefined ? { center, exact: true } : {}),
     });

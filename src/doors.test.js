@@ -257,3 +257,40 @@ test('문이 두 벽에 나도 설비는 두 문 앞을 모두 비운다', () =>
     }
   }
 });
+
+test('트인 통로는 맞닿은 벽 전체를 열고 문짝·문 위 벽 없이 지나가며 문으로 되돌릴 수 있다', () => {
+  const { s, studio, bath, link } = home();
+  const opening = setDoor(s, studio, bath, { open: true });
+  assert.equal(opening.open, true);
+  assert.ok(Math.abs(opening.width - link.length) < 1e-9, '맞닿은 구간 전체');
+  assert.deepEqual(findDoor(s.floorplan, studio, bath), { rooms: [studio, bath], open: true });
+  // 집 전체 모형에는 그 구간의 벽이 하나도 남지 않는다(1인칭 걷기도 같은 벽을 쓴다).
+  const at = link.wall.at,
+    layout = houseLayout(s, { full: true });
+  const left = layout.walls.filter(
+    (w) =>
+      w.axis === 'x' &&
+      Math.abs(w.at - at) < 0.02 &&
+      w.end > link.wall.start + 0.01 &&
+      w.start < link.wall.end - 0.01,
+  );
+  assert.deepEqual(left, []);
+  assert.equal(layout.openings.find((o) => o.open)?.width, opening.width);
+  // 끌어도 위치·폭이 없는 통로는 그대로다.
+  setDoor(s, studio, bath, { center: link.wall.start + 0.5 });
+  assert.deepEqual(findDoor(s.floorplan, studio, bath), { rooms: [studio, bath], open: true });
+  // 벽으로 막았다가 다시 열면 트인 통로로 돌아오고 문으로 바꾸면 가정 폭 80cm 문이 된다.
+  setDoor(s, studio, bath, { closed: true });
+  assert.equal(roomOpenings(spaces(s), s.floorplan, studio).length, 0);
+  setDoor(s, studio, bath, { closed: false });
+  assert.equal(roomOpenings(spaces(s), s.floorplan, studio)[0].open, true);
+  setDoor(s, studio, bath, { open: false });
+  assert.equal(roomOpenings(spaces(s), s.floorplan, studio)[0].width, DOOR.width);
+  // 저장 파일에 남은 폭·위치 값은 통로에서 버린다.
+  const plan = normalizeFloorplan(
+    { ...s.floorplan, doors: [{ rooms: [studio, bath], open: true, width: 0.9, offset: 0.3 }] },
+    spaces(s),
+  );
+  assert.deepEqual(plan.doors, [{ rooms: [studio, bath], open: true }]);
+  assert.doesNotThrow(() => validateState({ ...s, floorplan: plan }));
+});
