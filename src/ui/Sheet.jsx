@@ -45,7 +45,9 @@ function Status() {
     return (
       <span class="status-line">
         <span class="status-dot is-loading" />
-        상담 모델 준비 중<span class="status-extra">, 그동안 규칙으로 답해요</span>
+        <span class="status-text">
+          상담 모델 준비 중<span class="status-extra">, 그동안 규칙으로 답해요</span>
+        </span>
         <button type="button" class="link" onClick={() => store.setModelOn(false)}>
           끄기
         </button>

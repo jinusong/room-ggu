@@ -11,6 +11,8 @@ export function useThumbnails(types) {
       id = 0,
       mod = null;
     const list = key === '*' ? undefined : key.split(',').filter(Boolean);
+    // 그릴 것이 없으면 3D 모듈을 불러오지 않는다.
+    if (list && !list.length) return;
     const step = () => {
       if (!live) return;
       let left = 0;

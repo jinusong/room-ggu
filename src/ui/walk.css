@@ -219,10 +219,10 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 1px;
+  gap: 2px;
   width: 72px;
-  height: 54px;
-  padding: 17px 6px 3px;
+  height: 76px;
+  padding: 5px 5px 4px;
   box-sizing: border-box;
   border: 1px solid transparent;
   border-radius: var(--rg-radius-sm);
@@ -257,14 +257,38 @@
   border-color: color-mix(in srgb, var(--rg-white) 30%, transparent);
   color: color-mix(in srgb, var(--rg-white) 78%, transparent);
 }
-/* 네모 칸: 번호는 왼쪽 위, 이름은 가운데. 7~9(최근에 찾은 가구)는 규격 이름을 한 줄 더 적는다. */
+/* 네모 칸: 번호는 왼쪽 위, 가구 그림 아래 이름. 7~9(최근에 찾은 가구)는 규격 이름을 한 줄 더 적는다. */
+.walk-bar-thumb {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--rg-white) 12%, transparent);
+}
+.walk-bar-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.walk-bar button.is-recent {
+  gap: 0;
+}
+.walk-bar button.is-recent .walk-bar-thumb {
+  height: 30px;
+}
 .walk-bar button kbd {
   position: absolute;
+  z-index: 1;
   top: 3px;
   left: 3px;
   min-width: 15px;
   height: 15px;
   padding: 0 3px;
+  /* 밝은 가구 그림 위에서도 읽히게 진한 바탕을 깐다. */
+  background: var(--rg-ink);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rg-white) 24%, transparent);
   font-size: 10px;
 }
 .walk-bar button strong,
@@ -282,8 +306,13 @@
   color: color-mix(in srgb, var(--rg-white) 66%, transparent);
   font-size: 10.5px;
 }
+.walk-bar .walk-bar-find + .walk-bar-find {
+  margin-left: 0;
+}
 .walk-bar .walk-bar-find {
+  gap: 4px;
   width: 84px;
+  padding-top: 14px;
   margin-left: 4px;
   border-color: color-mix(in srgb, var(--rg-white) 28%, transparent);
 }
@@ -295,6 +324,137 @@
   /* 숨겨도 포커스는 남겨 둔다. 닫으면 연 단추로 돌아간다. */
   opacity: 0;
   pointer-events: none;
+}
+
+/* 꾸미기: 걷기를 멈추고 뒤 장면을 가리지 않는 자리에 색을 늘어놓는다. 누르면 바로 장면에 반영된다. */
+.walk-hud.is-painting .walk-bar,
+.walk-hud.is-painting .walk-keys,
+.walk-hud.is-painting .walk-actions,
+.walk-hud.is-painting .walk-aim,
+.walk-hud.is-painting .walk-cross {
+  opacity: 0;
+  pointer-events: none;
+}
+.walk-paint {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border-radius: var(--rg-radius-lg);
+  background: var(--rg-surface);
+  color: var(--rg-text);
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--rg-ink) 26%, transparent);
+  pointer-events: auto;
+}
+/* 오른쪽에 세워 조준점과 바닥이 가려지지 않게 한다(아래 서랍 안은 바닥과 가구 아래쪽을 가렸다). */
+.walk-paint {
+  top: 72px;
+  right: 16px;
+  width: 320px;
+  max-height: calc(100% - 88px);
+}
+.walk-paint-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 10px 18px;
+}
+.walk-paint-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.walk-paint-head span {
+  color: var(--rg-text-muted);
+  font-size: 13px;
+}
+.walk-paint-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 18px 12px;
+}
+.walk-paint-body > section + section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rg-border);
+}
+.walk-paint h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.walk-paint h3:not(:first-child) {
+  margin-top: 12px;
+}
+.walk-paint h3 small {
+  color: var(--rg-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.walk-paint-hint {
+  margin: 0;
+  color: var(--rg-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.walk-paint kbd,
+.walk-paint-foot kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--rg-border);
+  border-radius: 4px;
+  font-family: var(--rg-mono);
+  font-size: 11px;
+}
+.walk-paint-styles > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.walk-paint-styles button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 8px 6px 6px;
+  border: 1px solid var(--rg-border);
+  border-radius: var(--rg-radius-sm);
+  background: var(--rg-surface);
+  color: var(--rg-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.walk-paint-styles button:hover {
+  border-color: var(--rg-text-muted);
+}
+.walk-paint-styles button.is-last {
+  border-color: var(--rg-text);
+}
+.walk-paint button:focus-visible,
+.walk-paint .swatch:focus-visible {
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
+}
+.walk-paint-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 14px;
+  border-top: 1px solid var(--rg-border);
+  color: var(--rg-text-muted);
+  font-size: 12.5px;
+}
+.walk-paint-foot .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* 가구 찾기: 걷는 화면 위에 띄우는 카탈로그. 크기 단추를 누르면 그 규격을 들고 돌아간다. */

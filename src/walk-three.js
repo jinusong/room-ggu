@@ -38,6 +38,7 @@ const EDIT = {
   KeyR: 'rotate',
   KeyC: 'copy',
   KeyB: 'find',
+  KeyT: 'paint',
   Delete: 'remove',
   Backspace: 'remove',
 };
@@ -50,10 +51,14 @@ const TURN = 1.8; // 방향키 회전 속도(rad/s)
 const PITCH = 1.35;
 
 export class WalkMode {
-  constructor(scene, { heightCm, onStatus, onExit, onCheck, onPlace, onRemove, onSlot, onFind }) {
+  constructor(
+    scene,
+    { heightCm, onStatus, onExit, onCheck, onPlace, onRemove, onSlot, onFind, onPaint },
+  ) {
     this.scene = scene;
     this.onSlot = onSlot;
     this.onFind = onFind;
+    this.onPaint = onPaint;
     this.heightCm = heightCm;
     this.onStatus = onStatus;
     this.onExit = onExit;
@@ -303,6 +308,19 @@ export class WalkMode {
   }
   find() {
     this.onFind?.();
+  }
+  // 꾸미기: 서 있는 공간의 벽·바닥과 바라본 가구 색을 바꾼다. 앉은 채로도 열어 앉은 눈높이에서 본다.
+  paint() {
+    if (this.hold) {
+      this.status('들고 있는 가구를 놓거나 Esc로 원래대로 둔 뒤 꾸밀 수 있어요.');
+      return;
+    }
+    const r = roomAt(this.world, this.pos.x, this.pos.z),
+      a = this.aim;
+    this.onPaint?.({
+      roomId: r?.roomId || null,
+      aim: a ? { id: a.item.id, roomId: a.roomId, name: a.name } : null,
+    });
   }
   // 가구 찾기를 여는 동안 멈춘다. 들고 있던 가구는 원래대로 두고 마우스 잠금을 푼다.
   pause() {

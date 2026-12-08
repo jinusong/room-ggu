@@ -277,8 +277,8 @@ test('1440px 1인칭에서 가구를 집어 다른 방으로 옮기고 새 가�
   await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
   await expect.poll(() => walker(page)).not.toBeNull();
   const hud = page.locator('.walk-hud');
-  // 기본 가구 1~6과 가구 찾기 단추. 7~9는 가구 찾기로 고르기 전에는 비어 있다.
-  await expect(hud.getByRole('group', { name: '새 가구 들기' }).getByRole('button')).toHaveCount(7);
+  // 기본 가구 1~6과 가구 찾기(B)·꾸미기(T) 단추. 7~9는 가구 찾기로 고르기 전에는 비어 있다.
+  await expect(hud.getByRole('group', { name: '새 가구 들기' }).getByRole('button')).toHaveCount(8);
   const before = await items(page);
   const chair = before.find((i) => i.name === '의자');
   // 바라본 가구의 이름과 치수가 조준점 아래에 뜬다.
@@ -356,7 +356,10 @@ test('1인칭에서 못 놓는 자리는 이유를 보이고 놓지 않으며 �
     const w = window.__roomggu.app.scenes.three.walkMode;
     let locked = null;
     const fire = () => document.dispatchEvent(new Event('pointerlockchange'));
-    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => locked });
+    Object.defineProperty(document, 'pointerLockElement', {
+      configurable: true,
+      get: () => locked,
+    });
     document.exitPointerLock = () => {
       locked = null;
       fire();
@@ -510,5 +513,119 @@ test('1440px 1인칭 가구 찾기로 카탈로그 가구를 골라 놓고 7번 
   await page.waitForFunction(() => window.__roomggu?.ready());
   await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
   await expect(bar.getByRole('button', { name: /캣타워 높은 캣타워/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// ---------- 1인칭 꾸미기 ----------
+const roomColors = (page) =>
+  page.evaluate(() => {
+    const s = window.__roomggu.app.state;
+    return Object.fromEntries(
+      [s, ...s.otherRooms].map((r) => [
+        r.name,
+        { wall: r.room.wallColor, floor: r.room.floorColor },
+      ]),
+    );
+  });
+const sofaColor = (page) =>
+  page.evaluate(() => {
+    const s = window.__roomggu.app.state;
+    return [s, ...s.otherRooms].flatMap((r) => r.items).find((i) => i.name === '2인 소파').color;
+  });
+
+test('1440px 1인칭 꾸미기로 서 있는 방의 벽·바닥과 바라본 가구 색을 바꾸고 되돌린다', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await start26(page);
+  await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
+  await expect.poll(() => walker(page)).not.toBeNull();
+  await page.evaluate(() => {
+    document.exitPointerLock?.();
+    window.__roomggu.app.scenes.three.walkMode.noLock = true;
+  });
+  const hud = page.locator('.walk-hud');
+  // 아래 칸 1~6에 가구 그림이 붙는다.
+  await expect(hud.locator('.walk-bar-thumb img')).toHaveCount(6);
+  expect(await aimItem(page, '2인 소파', 1.6)).toBe('2인 소파');
+  await expect(hud.locator('.walk-aim')).toContainText('T 색');
+  const before = await roomColors(page);
+  const sofa0 = await sofaColor(page);
+  const room = (await walker(page)).room;
+  await page.keyboard.press('t');
+  const panel = page.getByRole('dialog', { name: '꾸미기' });
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText(`${room}에서 보는 중`);
+  await expect(panel).toContainText('2인 소파');
+  await expect(page.locator(':focus')).toHaveAttribute('aria-label', /^2인 소파 색/);
+  await expect(hud).toHaveClass(/is-painting/);
+  // 꾸미는 동안에는 걷지 않는다.
+  const here = await walker(page);
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(300);
+  await page.keyboard.up('KeyW');
+  expect((await walker(page)).z).toBeCloseTo(here.z, 5);
+  // 서 있는 방의 벽만 바뀌고 다른 공간은 그대로다.
+  await panel.getByRole('button', { name: `${room} 벽 세이지` }).click();
+  await expect.poll(async () => (await roomColors(page))[room].wall).toBe('#c0cbbb');
+  const after = await roomColors(page);
+  for (const name of Object.keys(before).filter((n) => n !== room))
+    expect(after[name]).toEqual(before[name]);
+  await panel.getByRole('button', { name: `${room} 바닥 월넛` }).click();
+  await expect.poll(async () => (await roomColors(page))[room].floor).toBe('#93785c');
+  await panel.getByRole('button', { name: '2인 소파 색 테라코타' }).click();
+  await expect.poll(() => sofaColor(page)).toBe('#bc8065');
+  await expect(panel.getByRole('button', { name: '2인 소파 색 테라코타' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  // 누를 때마다 실행 취소 한 번이다.
+  await panel.getByRole('button', { name: '되돌리기' }).click();
+  await expect.poll(() => sofaColor(page)).toBe(sofa0);
+  expect((await roomColors(page))[room].floor).toBe('#93785c');
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => (await roomColors(page))[room].floor).toBe(before[room].floor);
+  expect((await roomColors(page))[room].wall).toBe('#c0cbbb');
+  // 집 전체 스타일도 여기서 고른다.
+  await panel.getByRole('button', { name: /북유럽/ }).click();
+  await expect.poll(async () => (await roomColors(page))[room].wall).toBe('#bfcbd1');
+  // T로 닫으면 다시 걷는다.
+  await page.keyboard.press('t');
+  await expect(panel).toHaveCount(0);
+  await expect(hud).not.toHaveClass(/is-painting/);
+  const turn = await walker(page);
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => (await walker(page)).yaw).toBeGreaterThan(turn.yaw + 0.2);
+  await page.keyboard.up('ArrowLeft');
+  // 바라본 가구가 없으면 방만 꾸민다.
+  await page.evaluate(() => {
+    const w = window.__roomggu.app.scenes.three.walkMode;
+    w.pitch = 1.2;
+    w.apply();
+  });
+  await hud.getByRole('button', { name: /꾸미기/ }).click();
+  await expect(panel).toContainText('가구를 조준점 가운데에 두고');
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(hud.getByRole('button', { name: /꾸미기/ })).toBeFocused();
+  // 들고 있는 동안에는 열지 않는다.
+  await page.keyboard.press('2');
+  await page.keyboard.press('t');
+  await expect(hud.locator('.walk-note')).toContainText('들고 있는 가구를 놓거나');
+  await expect(panel).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // 앉은 채로 열어 앉은 눈높이에서 색을 본다.
+  await faceSeat(page, 'chair');
+  await page.keyboard.press('e');
+  await expect(page.locator('.walk-status')).toContainText('앉아 보는 중');
+  await page.keyboard.press('t');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.walk-status')).toContainText('앉아 보는 중');
+  // 새로고침해도 바꾼 색이 남는다.
+  await page.reload();
+  await page.waitForFunction(() => window.__roomggu?.ready());
+  expect((await roomColors(page))[room].wall).toBe('#bfcbd1');
   expect(errors).toEqual([]);
 });

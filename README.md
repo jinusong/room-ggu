@@ -59,6 +59,10 @@
 [사이트 열기](https://jinusong.github.io/room-ggu/), [한국어 상담과 성능 QA 보고서](https://jinusong.github.io/room-ggu/review/), [v5.12 사진 검증](https://jinusong.github.io/room-ggu/review/photo/), [v5.10 개선 리뷰](https://room-ggu-review-20261117.divine-angel-0926.chatgpt.site), [기획](docs/product-plan.md) ([HTML](docs/product-plan.html)), [디자인 방향](docs/design-direction.md), [검증 기록](docs/verification.md)
 
 
+## v5.26.0 1인칭 꾸미기
+
+1인칭으로 걷다가 **T**를 누르거나 아래 칸 끝 **꾸미기**를 누르면 오른쪽에 색 창이 열립니다. 조준점에 둔 가구의 색, 지금 서 있는 공간의 벽과 바닥, 집 전체 스타일을 고르면 바로 뒤 장면이 바뀝니다. 앉은 채로 열어 앉은 눈높이에서도 봅니다. 누를 때마다 실행 취소 한 번으로 되돌립니다. 아래 칸에는 가구 그림을 붙였습니다.
+
 ## v5.25.0 1인칭 가구 찾기
 
 1인칭에서 **B**를 누르거나 아래 칸 끝 **가구 찾기**를 누르면 2D 가구 고르기와 같은 93종·282가지 크기를 찾습니다. 이름이나 용도(예: 독서, 고양이)로 찾고 크기 단추를 누르면 그 크기로 들고 걷기로 돌아갑니다. 고른 가구는 아래 칸 **7~9**에 남아 숫자로 다시 듭니다. 바라본 가구는 **C**(또는 마우스 가운데 단추)로 같은 크기·색을 하나 더 듭니다. 새로 든 가구는 눈앞을 가리지 않게 2m쯤 앞에 보여 줍니다.
