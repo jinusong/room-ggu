@@ -571,6 +571,7 @@ export function sanitizeItem(a) {
     x: Number.isFinite(a.x) ? a.x : 0,
     z: Number.isFinite(a.z) ? a.z : 0,
     angle: Number.isFinite(a.angle) ? normalizeAngle(a.angle) : 0,
+    ...(a.origin === 'home' ? { origin: 'home' } : {}),
   };
 }
 
@@ -1483,10 +1484,21 @@ export function buildStartPlan(spec, { source, furniture = [] } = {}) {
       },
     ];
   }
-  const unplaced = [];
-  for (const pick of furniture) {
+  const { unplaced } = placePicks(next, furniture, '시작 가구 기본 크기');
+  switchSpace(next, list[0].roomId);
+  return { state: validateState(next), unplaced };
+}
+
+// 고른 가구를 맞는 방의 빈자리에 차례로 놓는다. 맞는 방부터 찾고 어디에도 자리가 없으면
+// 줄이거나 겹쳐 놓지 않고 이름을 돌려준다. 고른 공간(roomId)은 그대로 둔다.
+// pick: { type, name, dims, room: bed|living|kitchen|balcony, origin? }
+function placePicks(state, picks, source) {
+  const list = spaces(state),
+    back = state.roomId,
+    placed = [],
+    unplaced = [];
+  for (const pick of picks) {
     const kinds = PICK_ROOMS[pick.room] || PICK_ROOMS.bed;
-    // 맞는 방부터 차례로 빈자리를 찾는다. 어디에도 없으면 겹쳐 놓지 않고 알린다.
     const targets = [
       ...new Set(
         kinds.flatMap((kind) =>
@@ -1497,21 +1509,29 @@ export function buildStartPlan(spec, { source, furniture = [] } = {}) {
       ),
     ];
     const base = makeItem(pick.type);
-    const placed = targets.some((target) => {
-      switchSpace(next, target.roomId);
-      const { item, free } = placeItem(next, {
+    const room = targets.find((target) => {
+      switchSpace(state, target.roomId);
+      if (state.items.length >= MAX_ITEMS) return false;
+      const { item, free } = placeItem(state, {
         ...base,
-        name: pick.name,
-        dims: pick.dims,
-        sources: ['시작 가구 기본 크기', '시작 가구 기본 크기', '시작 가구 기본 크기'],
+        name: pick.name || base.name,
+        dims: pick.dims || base.dims,
+        sources: [source, source, source],
+        ...(pick.origin ? { origin: pick.origin } : {}),
       });
-      if (!free) next.items = next.items.filter((a) => a.id !== item.id);
+      if (!free) state.items = state.items.filter((a) => a.id !== item.id);
       return free;
     });
-    if (!placed) unplaced.push(pick.name);
+    if (room) placed.push({ name: pick.name || base.name, room: room.name, roomId: room.roomId });
+    else unplaced.push(pick.name || base.name);
   }
-  switchSpace(next, list[0].roomId);
-  return { state: validateState(next), unplaced };
+  switchSpace(state, back);
+  return { placed, unplaced };
+}
+
+// 작업실에서 가구 묶음(세트)을 한 번에 넣는다. 지금 집의 방 가운데 맞는 방을 고른다.
+export function placeFurnitureSet(state, picks) {
+  return placePicks(state, picks, '세트 기본 크기');
 }
 
 export function setEntrance(state, roomId, patch = {}) {

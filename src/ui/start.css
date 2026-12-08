@@ -155,6 +155,11 @@
   font-size: 13px;
   line-height: 1.5;
 }
+.start-furniture .start-sub {
+  margin: 16px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
 .start-furniture div {
   display: flex;
   flex-wrap: wrap;

@@ -1,0 +1,166 @@
+/* 첫 화면 인트로. 작업실 위를 덮는 한 화면이고 데스크톱(1440×900) 기준으로 짰다. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: auto;
+  background: var(--rg-canvas);
+  color: var(--rg-text);
+  font-family: var(--rg-font);
+}
+.intro-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 40px;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.intro h1 {
+  margin: 0;
+  max-width: 15em;
+  font-size: 44px;
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  font-weight: 750;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+.intro-lead {
+  margin: 20px 0 0;
+  max-width: 34em;
+  color: var(--rg-text-muted);
+  font-size: 17px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.intro-num {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--rg-text);
+  color: var(--rg-surface);
+  font-family: var(--rg-mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 32px;
+}
+.intro-actions .rg-action {
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 17px;
+  gap: 8px;
+}
+.intro-skip {
+  font-size: 15px;
+}
+.intro-note {
+  margin: 16px 0 0;
+  color: var(--rg-text-muted);
+  font-size: 13px;
+}
+
+/* 왼쪽에 글·단계·단추, 오른쪽에 같은 집의 실제 화면 세 장(3D를 크게, 평면도·1인칭을 아래에) */
+.intro-a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: 56px;
+  max-width: 1280px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 48px 64px;
+  box-sizing: border-box;
+}
+.intro-steps {
+  display: grid;
+  gap: 14px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.intro-steps li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.intro-steps li div {
+  display: grid;
+  gap: 2px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.intro-steps li strong {
+  font-size: 16px;
+}
+.intro-steps li div span {
+  color: var(--rg-text-muted);
+}
+.intro-shots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+}
+.intro-shots > div {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--rg-border);
+  border-radius: var(--rg-radius-lg);
+  background: var(--rg-surface);
+}
+.intro-shots > div.is-main {
+  grid-column: 1 / -1;
+}
+.intro-shots img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.intro-shots > div.is-main img {
+  aspect-ratio: 16 / 9.5;
+}
+.intro-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+  border-radius: 999px;
+  background: var(--rg-surface);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--rg-ink) 18%, transparent);
+  font-size: 13px;
+  font-weight: 650;
+}
+.intro-tag .intro-num {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+.intro-shots figcaption {
+  grid-column: 1 / -1;
+  color: var(--rg-text-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 960px) {
+  .intro-a {
+    grid-template-columns: 1fr;
+    padding: 32px 24px;
+  }
+  .intro h1 {
+    font-size: 32px;
+  }
+}

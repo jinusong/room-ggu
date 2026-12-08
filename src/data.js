@@ -96,6 +96,7 @@ function validateSpace(v, roomIds) {
       x: a.x,
       z: a.z,
       angle: normalizeAngle(a.angle),
+      ...(a.origin === 'home' ? { origin: 'home' } : {}),
     };
   });
   const room = makeRoom(Object.hasOwn(ROOM_TYPES, v.room.type) ? v.room.type : 'studio');

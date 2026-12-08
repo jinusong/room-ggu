@@ -9,11 +9,16 @@ import './workspace.css';
 export function StudioBar() {
   return (
     <header class="studio-bar">
-      <div class="studio-brand">
+      <button
+        type="button"
+        class="studio-brand"
+        aria-label="룸꾸 소개 열기"
+        onClick={() => store.openIntro()}
+      >
         <BrandMark />
         <strong>룸꾸</strong>
         <span>배치 작업실</span>
-      </div>
+      </button>
       <div class="studio-views" role="group" aria-label="보기 방식">
         {['2D', '3D'].map((label) => (
           <button

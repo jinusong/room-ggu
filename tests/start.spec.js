@@ -44,6 +44,12 @@ for (const width of [1440, 1024, 390])
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
     await page.waitForFunction(() => window.__roomggu?.ready());
+    // 첫 방문은 인트로부터 연다. 단추에 포커스가 있어 Enter로 바로 시작 창을 연다.
+    const intro = page.getByRole('main', { name: '이사 가기 전에 내 가구로 새 집을 꾸며 보세요' });
+    await expect(intro).toBeVisible();
+    await expect(intro.getByRole('button', { name: '룸 꾸미기 시작' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(intro).toHaveCount(0);
     const dialog = page.getByRole('dialog', { name: '어떻게 시작할까요?' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('tab', { name: '행복주택 평수' })).toBeFocused();
@@ -174,6 +180,7 @@ test('GPU가 없는 첫 방문도 시작 창을 닫고 바로 말로 방을 고�
   );
   await page.goto('/');
   await page.waitForFunction(() => window.__roomggu?.ready());
+  await page.getByRole('button', { name: '룸 꾸미기 시작' }).click();
   await page.getByRole('button', { name: '지금 방 그대로 두기' }).click();
   await page.locator('#chat-input').fill('거실 가로 4m 세로 3m');
   await page.locator('#chat-input').press('Enter');

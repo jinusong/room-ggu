@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact
 import * as store from '../app/store.js';
 import { app } from '../app/store.js';
 import { StudioBar } from './Workspace.jsx';
+import { Intro } from './Intro.jsx';
 import { Stage } from './Stage.jsx';
 import { Sheet } from './Sheet.jsx';
 import { ModelIsland } from './ModelIsland.jsx';
@@ -243,6 +244,7 @@ export function App() {
       )}
       <ModelIsland />
       {app.view.start && <StartDialog />}
+      {app.view.intro && <Intro />}
       <Toast />
       <input
         id="photo-file"
