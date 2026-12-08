@@ -1405,6 +1405,65 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   font-size: 15px;
   color: var(--ink);
 }
+/* 세트로 한 번에 넣기: 가구 고르기 맨 위의 네 묶음 */
+.catalog-sets {
+  margin-bottom: 14px;
+}
+.catalog-sets h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.catalog-sets > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.catalog-sets button {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.catalog-sets button:hover {
+  border-color: var(--ink-3);
+}
+.catalog-sets strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.catalog-sets small {
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.catalog-sets .surface-hint {
+  margin-top: 8px;
+}
+/* 집 옵션: 세대에 원래 있는 것. 가져갈 가구와 구분해 읽게 한다. */
+.home-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  vertical-align: 1px;
+}
 .catalog-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));

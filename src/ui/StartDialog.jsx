@@ -11,6 +11,9 @@ import {
   ROOM_COUNT_PLANS,
   ROOMS_SOURCE,
   FURNITURE_OPTIONS,
+  HOME_OPTIONS,
+  HOME_OPTION_NOTE,
+  pickById,
   FURNITURE_GROUPS,
   mirrorPlan,
 } from '../app/start-plans.js';
@@ -219,6 +222,20 @@ function FurniturePicker({ picked, onChange }) {
     }
     onChange([...next]);
   };
+  const button = (o) => (
+    <button
+      type="button"
+      key={o.id}
+      aria-pressed={picked.includes(o.id)}
+      onClick={() => toggle(o.id)}
+    >
+      {picked.includes(o.id) && <Icon name="check" size={14} />}
+      {o.name}
+      <small>
+        {o.dims[0]}×{o.dims[2]}
+      </small>
+    </button>
+  );
   return (
     <fieldset class="start-furniture">
       <legend>같이 놓을 가구</legend>
@@ -226,21 +243,13 @@ function FurniturePicker({ picked, onChange }) {
         고른 가구는 맞는 방의 빈자리에 놓여요. 크기는 흔한 제품 치수이고 놓은 뒤 바로 고칠 수
         있어요.
       </p>
-      <div>
-        {FURNITURE_OPTIONS.map((o) => (
-          <button
-            type="button"
-            key={o.id}
-            aria-pressed={picked.includes(o.id)}
-            onClick={() => toggle(o.id)}
-          >
-            {picked.includes(o.id) && <Icon name="check" size={14} />}
-            {o.name}
-            <small>
-              {o.dims[0]}×{o.dims[2]}
-            </small>
-          </button>
-        ))}
+      <div role="group" aria-label="가져갈 가구">
+        {FURNITURE_OPTIONS.map(button)}
+      </div>
+      <h4 class="start-sub">이 집에 원래 있는 옵션</h4>
+      <p>{HOME_OPTION_NOTE} 목록에 집 옵션으로 따로 표시해요.</p>
+      <div role="group" aria-label="집 옵션">
+        {HOME_OPTIONS.map(button)}
       </div>
     </fieldset>
   );
@@ -532,7 +541,7 @@ export function StartDialog() {
   const [error, setError] = useState('');
   const current = spaces(app.state);
   const itemCount = current.reduce((n, r) => n + r.items.length, 0);
-  const furniture = picked.map((id) => FURNITURE_OPTIONS.find((o) => o.id === id));
+  const furniture = picked.map(pickById).filter(Boolean);
 
   // 고른 경로의 시작 구조. 사진은 가로 치수가 있어야 만든다.
   const choice = useMemo(() => {

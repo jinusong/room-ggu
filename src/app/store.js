@@ -56,6 +56,7 @@ import {
   handheld,
 } from './models.js';
 import { validRoomDim } from '../room-limits.js';
+import { FURNITURE_SETS, setPicks } from './start-plans.js';
 export { modelName, TEXT_MODELS };
 
 export const KEY = 'room-ggu-v2';
@@ -94,16 +95,17 @@ function loadState(raw) {
 }
 let readError = false;
 let initial = floorplanView(exampleState());
-// 저장본이 없는 첫 방문이면 시작 창을 연다. 모델 설정 링크(?model=)나 예전 첫 화면의
-// '내 방 꾸미기' 링크(?editor=free)로 들어온 사람은 바로 편집기를 쓴다.
+// 저장본이 없는 첫 방문이면 인트로를 띄우고 거기서 '룸 꾸미기 시작'을 누르면 시작 창을 연다.
+// 모델 설정 링크(?model=)나 예전 첫 화면의 '내 방 꾸미기' 링크(?editor=free)로 들어온 사람은
+// 바로 편집기를 쓴다. ?intro는 저장본이 있어도 인트로를 연다.
 let firstVisit = false;
+let introParam = false;
 try {
+  const params = new URLSearchParams(location.search);
+  introParam = params.has('intro');
   const raw = localStorage.getItem(KEY);
   if (raw) initial = loadState(JSON.parse(raw));
-  else {
-    const params = new URLSearchParams(location.search);
-    firstVisit = !params.has('model') && !params.has('editor');
-  }
+  else firstVisit = !params.has('model') && !params.has('editor');
 } catch {
   readError = true;
 }
@@ -165,8 +167,10 @@ export const app = {
     modelAsk: null,
     toast: null,
     menu: null,
+    // 첫 화면 인트로. { returning }은 저장본이 있는 사람이 다시 연 경우다.
+    intro: firstVisit || introParam ? { returning: !firstVisit } : null,
     // 시작 창(평수 템플릿·방 개수·평면도 사진)을 띄웠는지
-    start: firstVisit,
+    start: false,
     saveStatus: '이 기기에 저장됨',
   },
   history: [],
@@ -1602,6 +1606,55 @@ export function openStart() {
 }
 export function closeStart() {
   app.view.start = false;
+  emit();
+}
+// 가구 묶음(세트)을 맞는 방의 빈자리에 한 번에 놓는다. 실행 취소 한 번으로 모두 뺀다.
+export function addFurnitureSet(id) {
+  const set = FURNITURE_SETS.find((s) => s.id === id);
+  if (!set) return null;
+  cancelModel();
+  const next = structuredClone(app.state);
+  const result = ops.placeFurnitureSet(next, setPicks(id));
+  push({ role: 'user', text: `${set.name} 넣기`, action: true });
+  const missed = result.unplaced.length
+    ? ` 자리가 없어 뺀 가구: ${result.unplaced.join(', ')}. 크기는 줄이지 않았어요.`
+    : '';
+  if (!result.placed.length) {
+    push({
+      role: 'assistant',
+      text: `${josa(set.name, '을/를')} 놓을 빈자리가 없어요.${missed}`,
+      tone: 'error',
+    });
+    commit();
+    return result;
+  }
+  snapshot();
+  Object.assign(app.state, next);
+  app.selected = null;
+  app.draft = null;
+  app.queue = [];
+  if (app.target.type !== 'room') app.target = { type: 'room' };
+  const where = [...new Set(result.placed.map((p) => p.room))].join('·');
+  push({
+    role: 'assistant',
+    text: `${set.name} ${result.placed.length}개를 ${where}에 놓았어요.${missed} 실행 취소 한 번으로 모두 뺄 수 있어요.`,
+    suggestions: [{ label: '되돌리기', action: 'undo' }],
+  });
+  commit();
+  return result;
+}
+// 인트로. 로고로 다시 열면 지금 배치를 이어 꾸밀 수 있게 returning으로 연다.
+export function openIntro() {
+  app.view.menu = null;
+  app.view.walk = null;
+  app.view.start = false;
+  app.view.intro = { returning: true };
+  emit();
+}
+// start가 참이면 인트로를 닫고 시작 창을 연다. 아니면 작업실로 바로 간다.
+export function closeIntro({ start = false } = {}) {
+  app.view.intro = null;
+  app.view.start = start;
   emit();
 }
 function applyEditorLayout(next, message, { three = app.view.three } = {}) {

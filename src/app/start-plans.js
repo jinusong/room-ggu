@@ -316,8 +316,54 @@ export const FURNITURE_OPTIONS = [
   { id: 'fridge', type: 'fridge', name: '냉장고', dims: [70, 180, 70], room: 'kitchen' },
   { id: 'washer', type: 'washer', name: '세탁기', dims: [60, 85, 60], room: 'balcony' },
 ];
-// 같은 칸에서는 하나만 고른다(침대 셋 중 하나).
-export const FURNITURE_GROUPS = { bed: ['bed-single', 'bed-super', 'bed-queen'] };
+// 집 옵션: 세대에 원래 붙어 있는 가전·수납. 무엇을 주는지는 단지·세대마다 달라 확인을 맡긴다.
+// 2026-12-08에 읽은 LH 행복주택 표준 입주자 모집공고문에는 세대별 제공 품목이 적혀 있지 않았다.
+export const HOME_OPTION_NOTE = '집 옵션은 단지·세대마다 달라요. 공고문이나 현장에서 확인하세요.';
+export const HOME_OPTIONS = [
+  { id: 'opt-fridge', type: 'fridge', name: '냉장고', dims: [60, 180, 65], room: 'kitchen' },
+  { id: 'opt-washer', type: 'washer', name: '세탁기', dims: [60, 85, 60], room: 'balcony' },
+  { id: 'opt-wardrobe', type: 'wardrobe', name: '붙박이장', dims: [120, 220, 60], room: 'bed' },
+  {
+    id: 'opt-microwave',
+    type: 'microwave_stand',
+    name: '렌지대',
+    dims: [60, 120, 40],
+    room: 'kitchen',
+  },
+].map((o) => ({ ...o, origin: 'home' }));
+// 같은 칸에서는 하나만 고른다(침대 셋 중 하나, 집 옵션 냉장고·세탁기와 가져갈 냉장고·세탁기 중 하나).
+export const FURNITURE_GROUPS = {
+  bed: ['bed-single', 'bed-super', 'bed-queen'],
+  fridge: ['fridge', 'opt-fridge'],
+  washer: ['washer', 'opt-washer'],
+};
+export const pickById = (id) =>
+  FURNITURE_OPTIONS.find((o) => o.id === id) ||
+  HOME_OPTIONS.find((o) => o.id === id) ||
+  SET_ONLY.find((o) => o.id === id);
+// 세트에만 쓰는 가구. 크기는 흔한 제품 치수의 초안이다.
+const SET_ONLY = [
+  {
+    id: 'office-chair',
+    type: 'office_chair',
+    name: '사무용 의자',
+    dims: [65, 110, 65],
+    room: 'bed',
+  },
+  { id: 'lamp', type: 'lamp', name: '스탠드조명', dims: [40, 160, 40], room: 'living' },
+  { id: 'rug', type: 'rug', name: '러그', dims: [160, 1, 230], room: 'living' },
+  { id: 'plant', type: 'plant', name: '화분', dims: [40, 100, 40], room: 'living' },
+  { id: 'mirror', type: 'mirror', name: '전신거울', dims: [60, 170, 40], room: 'bed' },
+];
+// 작업실의 '가구 고르기'에서 한 번에 넣는 묶음.
+export const FURNITURE_SETS = [
+  { id: 'home', name: '집 옵션', items: HOME_OPTIONS.map((o) => o.id) },
+  { id: 'basic', name: '자취 기본', items: ['bed-single', 'desk', 'chair', 'wardrobe'] },
+  { id: 'work', name: '재택', items: ['desk', 'office-chair', 'shelf', 'lamp'] },
+  { id: 'decor', name: '꾸밈 소품', items: ['rug', 'lamp', 'plant', 'mirror'] },
+];
+export const setPicks = (id) =>
+  (FURNITURE_SETS.find((s) => s.id === id)?.items || []).map(pickById).filter(Boolean);
 
 // 좌우 반전. 같은 단지에도 거울 대칭 세대가 많다. 가로로 맞닿은 벽(위·아래)의 문 위치는 반대쪽 끝으로 옮긴다.
 const FLIP_ALIGN = { start: 'end', end: 'start' };

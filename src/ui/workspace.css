@@ -23,6 +23,16 @@
 }
 .studio-brand {
   gap: 9px;
+  padding: 4px 8px 4px 4px;
+  border: 0;
+  border-radius: var(--rg-radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.studio-brand:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .studio-brand .chat-avatar {
   width: 32px;

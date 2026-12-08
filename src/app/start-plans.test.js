@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStartPlan, switchSpace } from './ops.js';
-import { spaces, layoutWarnings } from '../data.js';
+import { buildStartPlan, switchSpace, placeFurnitureSet } from './ops.js';
+import { spaces, layoutWarnings, validateState } from '../data.js';
 import { connections } from '../floorplan.js';
 import {
   LH_PLANS,
@@ -10,6 +10,10 @@ import {
   FURNITURE_GROUPS,
   LH_SOURCE,
   mirrorPlan,
+  FURNITURE_SETS,
+  HOME_OPTIONS,
+  setPicks,
+  pickById,
 } from './start-plans.js';
 
 const pick = (...ids) => ids.map((id) => FURNITURE_OPTIONS.find((o) => o.id === id));
@@ -80,4 +84,65 @@ test('좌우 반전은 방 상자·설비·창을 거울처럼 옮기고 다시 
     assert.deepEqual(mirrorPlan(m).rooms, p.rooms);
     assert.doesNotThrow(() => buildStartPlan(m, { source: '테스트' }));
   }
+});
+
+const allItems = (state) =>
+  spaces(state).flatMap((r) => r.items.map((i) => ({ ...i, room: r.name })));
+
+test('세트는 맞는 방의 빈자리에 한 번에 놓이고 집 옵션 표시가 저장·복원된다', () => {
+  const plan = LH_PLANS.find((p) => p.id === 'lh-36');
+  const { state } = buildStartPlan(plan, { source: LH_SOURCE });
+  const before = state.roomId;
+  const ids = FURNITURE_SETS.map((s) => s.id);
+  assert.deepEqual(ids, ['home', 'basic', 'work', 'decor']);
+  const r = placeFurnitureSet(state, setPicks('home'));
+  assert.equal(state.roomId, before, '고른 공간은 그대로다');
+  assert.deepEqual(r.unplaced, []);
+  const home = allItems(state).filter((i) => i.origin === 'home');
+  assert.deepEqual(home.map((i) => i.name).sort(), ['냉장고', '렌지대', '붙박이장', '세탁기']);
+  // 세탁기는 발코니, 냉장고·렌지대는 주방에 놓인다.
+  assert.equal(home.find((i) => i.name === '세탁기').room, '발코니');
+  assert.match(home.find((i) => i.name === '냉장고').room, /주방/);
+  for (const r of spaces(state)) {
+    const s = { ...state, ...r };
+    assert.equal(layoutWarnings(s).all.size, 0, r.name + '에 겹침·문 막힘이 없다');
+  }
+  const back = validateState(JSON.parse(JSON.stringify(state)));
+  assert.equal(allItems(back).filter((i) => i.origin === 'home').length, 4);
+  // 가져갈 가구 세트에는 집 옵션 표시가 붙지 않는다.
+  placeFurnitureSet(state, setPicks('basic'));
+  assert.equal(allItems(state).filter((i) => i.origin === 'home').length, 4);
+  assert.equal(allItems(state).length - home.length > 4, true);
+});
+
+test('세트에서 자리가 없는 가구는 줄이지 않고 빼고 알린다', () => {
+  const plan = LH_PLANS.find((p) => p.id === 'lh-14');
+  const { state } = buildStartPlan(plan, {
+    source: LH_SOURCE,
+    furniture: [pickById('bed-queen'), pickById('wardrobe'), pickById('desk'), pickById('sofa')],
+  });
+  const count = allItems(state).length;
+  const r = placeFurnitureSet(state, setPicks('basic'));
+  assert.ok(r.unplaced.length > 0);
+  assert.equal(allItems(state).length, count + r.placed.length);
+  for (const i of allItems(state)) {
+    const p = pickById(
+      ['bed-single', 'desk', 'chair', 'wardrobe'].find((id) => pickById(id).name === i.name) || '',
+    );
+    if (p) assert.deepEqual(i.dims, p.dims, i.name + ' 크기를 줄이지 않는다');
+  }
+});
+
+test('시작 창의 집 옵션과 가져갈 냉장고·세탁기는 하나만 고른다', () => {
+  assert.deepEqual(FURNITURE_GROUPS.fridge, ['fridge', 'opt-fridge']);
+  assert.deepEqual(FURNITURE_GROUPS.washer, ['washer', 'opt-washer']);
+  assert.ok(HOME_OPTIONS.every((o) => o.origin === 'home'));
+  const plan = LH_PLANS.find((p) => p.id === 'lh-26');
+  const { state } = buildStartPlan(plan, {
+    source: LH_SOURCE,
+    furniture: [pickById('opt-fridge'), pickById('bed-single')],
+  });
+  const items = allItems(state);
+  assert.equal(items.find((i) => i.name === '냉장고').origin, 'home');
+  assert.equal(items.find((i) => i.name === '싱글 침대').origin, undefined);
 });

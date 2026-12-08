@@ -30,6 +30,7 @@ import { avatarLayout, poseAccepts, poseFor, POSES } from '../avatar.js';
 import { floorplanWarnings, doorLinks as connections, DOOR } from '../floorplan.js';
 import { TEXT_MODELS, sizeText } from '../app/models.js';
 import { THEMES } from '../app/design.js';
+import { FURNITURE_SETS, HOME_OPTION_NOTE, setPicks } from '../app/start-plans.js';
 import { Icon } from './icons.js';
 import {
   Stepper,
@@ -1083,6 +1084,29 @@ function Catalog() {
         title="가구 고르기"
         meta={`${Object.keys(TYPES).length}종, ${total}가지 크기`}
       />
+      <section class="catalog-sets" aria-labelledby="catalog-sets-title">
+        <h4 id="catalog-sets-title">세트로 한 번에 넣기</h4>
+        <div>
+          {FURNITURE_SETS.map((set) => (
+            <button
+              type="button"
+              key={set.id}
+              data-set={set.id}
+              onClick={() => store.addFurnitureSet(set.id)}
+            >
+              <strong>{set.name}</strong>
+              <small>
+                {setPicks(set.id)
+                  .map((p) => p.name)
+                  .join('·')}
+              </small>
+            </button>
+          ))}
+        </div>
+        <p class="surface-hint">
+          맞는 방의 빈자리에 놓고 자리가 없으면 빼고 알려요. {HOME_OPTION_NOTE}
+        </p>
+      </section>
       <div class="search catalog-search">
         <Icon name="search" size={16} />
         <input
@@ -1345,7 +1369,10 @@ function Items() {
                   aria-pressed={a.id === app.selected}
                   onClick={() => store.selectRoomItem(a.id)}
                 >
-                  <strong>{a.name}</strong>
+                  <strong>
+                    {a.name}
+                    {a.origin === 'home' && <span class="home-tag">집 옵션</span>}
+                  </strong>
                   <small class="mono">
                     {a.dims[0]} × {a.dims[2]} × {a.dims[1]}cm
                     {warn.all.has(a.id) ? ', 확인 필요' : ''}

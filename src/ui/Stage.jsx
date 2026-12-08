@@ -263,6 +263,10 @@ function MoreMenu({ mobile }) {
             <Icon name="layout-grid" size={16} />
             <span>새 구조로 시작</span>
           </button>
+          <button role="menuitem" class="pop-row" onClick={run(() => store.openIntro())}>
+            <Icon name="house" size={16} />
+            <span>룸꾸 소개</span>
+          </button>
           <button role="menuitem" class="pop-row" onClick={() => location.assign(PATCH_NOTES)}>
             <Icon name="library" size={16} />
             <span>룸꾸 패치노트</span>
