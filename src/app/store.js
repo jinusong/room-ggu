@@ -2773,6 +2773,60 @@ export function walkStatus(next) {
   app.view.walk = { ...app.view.walk, ...next };
   emit();
 }
+// 1인칭 편집. 장면은 바라본 자리(공간 가운데 기준 m)만 넘기고 판정·저장은 여기서 한다.
+export function walkCheck(args) {
+  try {
+    const r = ops.walkPlacement(app.state, args);
+    return {
+      status: r.status,
+      reason: ops.WALK_REASONS[r.status] || null,
+      note: r.note || null,
+      room: r.roomName,
+      x: r.item?.x,
+      z: r.item?.z,
+    };
+  } catch (e) {
+    return { status: 'error', reason: e.message };
+  }
+}
+export function walkPlace(args) {
+  let r;
+  try {
+    r = ops.walkPlacement(app.state, args);
+  } catch (e) {
+    return { status: 'error', reason: e.message };
+  }
+  if (r.status !== 'fits') return { status: r.status, reason: ops.WALK_REASONS[r.status] };
+  cancelModel();
+  snapshot();
+  Object.assign(app.state, r.state);
+  app.selected = null;
+  commit();
+  const moved =
+    args.id && args.from !== args.to ? `${josa(r.roomName, '으로/로')} 옮겼어요` : '놓았어요';
+  return {
+    status: 'fits',
+    message: `${josa(r.item.name, '을/를')} ${moved}.${r.note ? ` ${r.note}` : ''} 실행 취소로 되돌릴 수 있어요.`,
+  };
+}
+export function walkRemove(roomId, id) {
+  let r;
+  try {
+    r = ops.walkRemove(app.state, roomId, id);
+  } catch (e) {
+    return e.message;
+  }
+  cancelModel();
+  snapshot();
+  Object.assign(app.state, r.state);
+  if (app.selected === id) app.selected = null;
+  commit();
+  return `${josa(r.item.name, '을/를')} 뺐어요. 실행 취소로 되살릴 수 있어요.`;
+}
+// 아래 칸의 새 가구를 들고 시작한다(1~6과 같다).
+export function walkHotbar(slot) {
+  app.scenes.three?.walkMode?.startNew(slot);
+}
 export function walkSit() {
   app.scenes.three?.walkMode?.toggleSit();
 }

@@ -117,3 +117,115 @@
   outline: var(--rg-ring-width) solid var(--rg-focus);
   outline-offset: var(--rg-ring-offset);
 }
+/* 1인칭 편집: 조준점이 가구에 닿으면 커지고 아래에 이름·치수와 놓을 수 있는지를 적는다. */
+.walk-cross.is-on {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  background: transparent;
+  box-shadow:
+    inset 0 0 0 2px var(--rg-white),
+    0 0 0 1.5px color-mix(in srgb, var(--rg-ink) 60%, transparent);
+}
+.walk-aim {
+  position: absolute;
+  top: calc(50% + 22px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 8px 14px;
+  border-radius: var(--rg-radius-md);
+  background: color-mix(in srgb, var(--rg-ink) 86%, transparent);
+  color: var(--rg-white);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.walk-aim .mono {
+  font-family: var(--rg-mono);
+  color: var(--rg-measure);
+  font-weight: 500;
+}
+.walk-aim.is-hold {
+  background: var(--rg-surface);
+  color: var(--rg-text);
+  border-left: 3px solid var(--rg-success);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--rg-ink) 18%, transparent);
+}
+.walk-aim.is-hold .mono {
+  color: var(--rg-text-muted);
+}
+.walk-aim.is-hold.is-ok > span:not(.walk-aim-keys) {
+  color: var(--rg-success);
+  font-weight: 600;
+}
+.walk-aim.is-hold.is-bad {
+  border-left-color: var(--rg-danger);
+}
+.walk-aim.is-hold.is-bad > span:not(.walk-aim-keys) {
+  color: var(--rg-danger);
+  font-weight: 600;
+}
+.walk-aim.is-hold .walk-aim-keys {
+  color: var(--rg-text-muted);
+}
+.walk-aim.is-hold kbd {
+  border: 1px solid var(--rg-border);
+  background: var(--rg-surface);
+}
+.walk-aim-keys {
+  color: color-mix(in srgb, var(--rg-white) 72%, transparent);
+  font-size: 12px;
+}
+.walk-aim kbd,
+.walk-bar kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--rg-white) 18%, transparent);
+  font-family: var(--rg-mono);
+  font-size: 11px;
+}
+/* 아래 가운데 새 가구 칸. 조작법(왼쪽 아래)과 나가기(오른쪽 아래) 위에 둔다. */
+.walk-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 112px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--rg-radius-md);
+  background: color-mix(in srgb, var(--rg-ink) 80%, transparent);
+  pointer-events: auto;
+}
+.walk-bar button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--rg-radius-sm);
+  background: transparent;
+  color: var(--rg-white);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.walk-bar button:hover {
+  background: color-mix(in srgb, var(--rg-white) 10%, transparent);
+}
+.walk-bar button.is-held {
+  border-color: var(--rg-white);
+  background: color-mix(in srgb, var(--rg-white) 16%, transparent);
+}
+.walk-bar button:focus-visible {
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
+}
