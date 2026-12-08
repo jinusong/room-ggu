@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 
+// GitHub의 테스트 브라우저는 3D를 소프트웨어로 그려 걷기 테스트 하나가 10~27초 걸린다(내 컴퓨터는 1~5초).
+// 기본 30초 한도에 붙어 있어 이 파일만 90초로 둔다.
+test.describe.configure({ timeout: 90_000 });
+
 const read = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__roomggu.app.state)));
 const walker = (page) =>
   page.evaluate(() => {
@@ -275,7 +279,7 @@ test('1440px 1인칭에서 가구를 집어 다른 방으로 옮기고 새 가�
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
-  await expect.poll(() => walker(page)).not.toBeNull();
+  await expect.poll(() => walker(page), { timeout: 15_000 }).not.toBeNull();
   const hud = page.locator('.walk-hud');
   // 기본 가구 1~6과 가구 찾기(B)·꾸미기(T) 단추. 7~9는 가구 찾기로 고르기 전에는 비어 있다.
   await expect(hud.getByRole('group', { name: '새 가구 들기' }).getByRole('button')).toHaveCount(8);
@@ -335,7 +339,7 @@ test('1인칭에서 못 놓는 자리는 이유를 보이고 놓지 않으며 �
 }) => {
   await start26(page);
   await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
-  await expect.poll(() => walker(page)).not.toBeNull();
+  await expect.poll(() => walker(page), { timeout: 15_000 }).not.toBeNull();
   const hud = page.locator('.walk-hud');
   const canvas = page.locator('.stage canvas').last();
   await expect(page.locator('.walk-status')).toBeVisible();
@@ -349,6 +353,49 @@ test('1인칭에서 못 놓는 자리는 이유를 보이고 놓지 않으며 �
   await expect.poll(async () => (await walker(page)).yaw).not.toBeCloseTo(yaw0, 2);
   const camYaw = await page.evaluate(() => window.__roomggu.app.scenes.three.camera.rotation.y);
   expect(camYaw).toBeCloseTo((await walker(page)).yaw, 3);
+  const before = await items(page);
+  // 짧게 누르면 조준점의 가구를 집는다(포인터 잠금이 안 되는 환경).
+  await page.evaluate(() => {
+    document.exitPointerLock?.();
+    window.__roomggu.app.scenes.three.walkMode.noLock = true;
+  });
+  await expect.poll(() => page.evaluate(() => !document.pointerLockElement)).toBe(true);
+  await aimItem(page, '슈퍼싱글 침대', 1.6);
+  await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  await expect(hud.locator('.walk-aim')).toContainText('놓기');
+  // 소파 위로 가져가면 붉게 이유를 보이고 눌러도 놓지 않는다.
+  const blocked = await page.evaluate(() => {
+    const w = window.__roomggu.app.scenes.three.walkMode;
+    const sofa = w.world.items.find((i) => i.name === '2인 소파');
+    const cx = (sofa.x0 + sofa.x1) / 2,
+      cz = (sofa.z0 + sofa.z1) / 2;
+    w.pos = { x: cx, z: cz + 1.2 };
+    w.yaw = 0;
+    w.pitch = -Math.atan2(w.eye, 1.2);
+    w.lastKey = null;
+    w.apply();
+    return w.hold.check;
+  });
+  expect(blocked.status).not.toBe('fits');
+  await expect(hud.locator('.walk-aim.is-bad')).toBeVisible();
+  await page.keyboard.press('f');
+  await expect(hud.locator('.walk-note')).toContainText('놓을 수 없어요');
+  expect(await items(page)).toEqual(before);
+  // 앉은 채로는 옮기지 않는다.
+  await page.keyboard.press('Escape');
+  await faceSeat(page, 'chair');
+  await page.keyboard.press('e');
+  await expect(page.locator('.walk-status')).toContainText('앉아 보는 중');
+  await page.keyboard.press('f');
+  await expect(hud.locator('.walk-note')).toContainText('일어선 뒤');
+  expect(await items(page)).toEqual(before);
+});
+
+test('1인칭 가구 찾기는 잠긴 마우스를 풀고 크기를 고르면 다시 잠근다', async ({ page }) => {
+  await start26(page);
+  await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
+  await expect.poll(() => walker(page), { timeout: 15_000 }).not.toBeNull();
+  const hud = page.locator('.walk-hud');
   // 마우스 잠금은 브라우저마다 다르게 동작한다(맥 헤드리스는 거절하고 GitHub의 리눅스는 잠근 뒤 풀지 않았다).
   // 잠금을 흉내 내 걷기 화면의 규칙만 본다.
   await page.evaluate(() => {
@@ -396,42 +443,6 @@ test('1인칭에서 못 놓는 자리는 이유를 보이고 놓지 않으며 �
   expect(await isLocked()).toBe(false);
   await page.keyboard.press('Escape');
   await expect(hud.locator('.walk-aim.is-hold')).toHaveCount(0);
-  const before = await items(page);
-  // 짧게 누르면 조준점의 가구를 집는다(포인터 잠금이 안 되는 환경).
-  await page.evaluate(() => {
-    document.exitPointerLock?.();
-    window.__roomggu.app.scenes.three.walkMode.noLock = true;
-  });
-  await expect.poll(() => page.evaluate(() => !document.pointerLockElement)).toBe(true);
-  await aimItem(page, '슈퍼싱글 침대', 1.6);
-  await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-  await expect(hud.locator('.walk-aim')).toContainText('놓기');
-  // 소파 위로 가져가면 붉게 이유를 보이고 눌러도 놓지 않는다.
-  const blocked = await page.evaluate(() => {
-    const w = window.__roomggu.app.scenes.three.walkMode;
-    const sofa = w.world.items.find((i) => i.name === '2인 소파');
-    const cx = (sofa.x0 + sofa.x1) / 2,
-      cz = (sofa.z0 + sofa.z1) / 2;
-    w.pos = { x: cx, z: cz + 1.2 };
-    w.yaw = 0;
-    w.pitch = -Math.atan2(w.eye, 1.2);
-    w.lastKey = null;
-    w.apply();
-    return w.hold.check;
-  });
-  expect(blocked.status).not.toBe('fits');
-  await expect(hud.locator('.walk-aim.is-bad')).toBeVisible();
-  await page.keyboard.press('f');
-  await expect(hud.locator('.walk-note')).toContainText('놓을 수 없어요');
-  expect(await items(page)).toEqual(before);
-  // 앉은 채로는 옮기지 않는다.
-  await page.keyboard.press('Escape');
-  await faceSeat(page, 'chair');
-  await page.keyboard.press('e');
-  await expect(page.locator('.walk-status')).toContainText('앉아 보는 중');
-  await page.keyboard.press('f');
-  await expect(hud.locator('.walk-note')).toContainText('일어선 뒤');
-  expect(await items(page)).toEqual(before);
 });
 
 test('1440px 1인칭 가구 찾기로 카탈로그 가구를 골라 놓고 7번 칸·하나 더 들기로 다시 든다', async ({
@@ -441,7 +452,7 @@ test('1440px 1인칭 가구 찾기로 카탈로그 가구를 골라 놓고 7번 
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
-  await expect.poll(() => walker(page)).not.toBeNull();
+  await expect.poll(() => walker(page), { timeout: 15_000 }).not.toBeNull();
   const hud = page.locator('.walk-hud');
   const bar = hud.getByRole('group', { name: '새 가구 들기' });
   // 7번 칸은 비어 있으면 가구 찾기를 알려 준다.
@@ -540,7 +551,7 @@ test('1440px 1인칭 꾸미기로 서 있는 방의 벽·바닥과 바라본 가
   page.on('pageerror', (e) => errors.push(e.message));
   await start26(page);
   await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
-  await expect.poll(() => walker(page)).not.toBeNull();
+  await expect.poll(() => walker(page), { timeout: 15_000 }).not.toBeNull();
   await page.evaluate(() => {
     document.exitPointerLock?.();
     window.__roomggu.app.scenes.three.walkMode.noLock = true;
