@@ -79,7 +79,14 @@ function syncThree(force = false) {
   if (walk !== !!sc.walkMode)
     sc.setWalk(
       walk
-        ? { heightCm: app.view.walk.height, onStatus: store.walkStatus, onExit: store.stopWalk }
+        ? {
+            heightCm: app.view.walk.height,
+            onStatus: store.walkStatus,
+            onExit: store.stopWalk,
+            onCheck: store.walkCheck,
+            onPlace: store.walkPlace,
+            onRemove: store.walkRemove,
+          }
         : null,
     );
   if (sc.walkMode && (room !== last3d.room || items !== last3d.items)) sc.walkMode.refresh();

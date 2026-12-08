@@ -186,3 +186,202 @@ test('390px에서는 1인칭 버튼을 두지 않는다', async ({ page }) => {
   await page.waitForFunction(() => window.__roomggu?.ready());
   await expect(page.locator('#walk-start')).toHaveCount(0);
 });
+
+// ---------- 1인칭 편집 ----------
+const items = (page) =>
+  page.evaluate(() => {
+    const s = window.__roomggu.app.state;
+    return [s, ...s.otherRooms].flatMap((r) =>
+      r.items.map((i) => ({
+        id: i.id,
+        name: i.name,
+        room: r.name,
+        x: i.x,
+        z: i.z,
+        angle: i.angle,
+      })),
+    );
+  });
+// 이름이 같은 가구를 가운데에 두고 바라본다.
+const aimItem = (page, name, dist = 1.4) =>
+  page.evaluate(
+    ({ name, dist }) => {
+      const w = window.__roomggu.app.scenes.three.walkMode;
+      const it = w.world.items.find((i) => i.name === name);
+      const room = w.world.rooms.find((r) => r.roomId === it.roomId);
+      const cx = (it.x0 + it.x1) / 2,
+        cz = (it.z0 + it.z1) / 2;
+      let vx = (room.x0 + room.x1) / 2 - cx,
+        vz = (room.z0 + room.z1) / 2 - cz;
+      const L = Math.hypot(vx, vz) || 1;
+      w.pos = { x: cx + (vx / L) * dist, z: cz + (vz / L) * dist };
+      w.yaw = Math.atan2(-(cx - w.pos.x), -(cz - w.pos.z));
+      w.pitch = Math.atan2(it.h / 2 - w.eye, Math.hypot(cx - w.pos.x, cz - w.pos.z));
+      w.apply();
+      return w.aim?.name || null;
+    },
+    { name, dist },
+  );
+// 들고 있는 가구가 들어가는 바닥을 공간 안에서 찾아 그 바닥을 본다.
+const aimFit = (page, roomName) =>
+  page.evaluate((roomName) => {
+    const { store, app } = window.__roomggu;
+    const w = app.scenes.three.walkMode,
+      h = w.hold,
+      r = w.world.rooms.find((x) => x.name === roomName);
+    const fits = [];
+    for (let x = r.x0 + 0.3; x < r.x1 - 0.3; x += 0.1)
+      for (let z = r.z0 + 0.3; z < r.z1 - 0.3; z += 0.1) {
+        const lx = Math.round((x - r.cx) * 20) / 20,
+          lz = Math.round((z - r.cz) * 20) / 20;
+        const c = store.walkCheck({
+          id: h.id,
+          from: h.from,
+          pick: h.pick,
+          to: r.roomId,
+          x: lx,
+          z: lz,
+          angle: h.angle,
+        });
+        if (c.status === 'fits' && c.x === lx && c.z === lz)
+          fits.push({ x: r.cx + lx, z: r.cz + lz });
+      }
+    const t = fits[Math.floor(fits.length / 2)];
+    if (!t) return null;
+    // 놓을 자리 1m 뒤(+z)에 서서 내려다본다. 그 자리가 막혔으면 옆에서 본다.
+    for (const [ox, oz] of [
+      [0, 1],
+      [0, -1],
+      [1, 0],
+      [-1, 0],
+    ]) {
+      const pos = { x: t.x + ox, z: t.z + oz };
+      if (!w.world.rooms.some((q) => pos.x > q.x0 && pos.x < q.x1 && pos.z > q.z0 && pos.z < q.z1))
+        continue;
+      w.pos = pos;
+      w.yaw = Math.atan2(-(t.x - pos.x), -(t.z - pos.z));
+      w.pitch = -Math.atan2(w.eye, 1);
+      w.lastKey = null;
+      w.apply();
+      if (h.check?.status === 'fits') return h.target;
+    }
+    return null;
+  }, roomName);
+
+test('1440px 1인칭에서 가구를 집어 다른 방으로 옮기고 새 가구를 놓고 빼고 되돌린다', async ({
+  page,
+}) => {
+  await start26(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
+  await expect.poll(() => walker(page)).not.toBeNull();
+  const hud = page.locator('.walk-hud');
+  await expect(hud.getByRole('group', { name: '새 가구 들기' }).getByRole('button')).toHaveCount(6);
+  const before = await items(page);
+  const chair = before.find((i) => i.name === '의자');
+  // 바라본 가구의 이름과 치수가 조준점 아래에 뜬다.
+  expect(await aimItem(page, '의자')).toBe('의자');
+  await expect(hud.locator('.walk-aim')).toContainText('의자');
+  await expect(hud.locator('.walk-aim')).toContainText('F 집기');
+  await page.keyboard.press('f');
+  await expect(hud.locator('.walk-aim')).toContainText('놓기');
+  // 들고 있으면 Esc는 1인칭을 끝내지 않고 원래대로 둔다.
+  await page.keyboard.press('Escape');
+  await expect(hud.locator('.walk-note')).toContainText('원래대로');
+  await expect(page.locator('.walk-status')).toBeVisible();
+  expect(await items(page)).toEqual(before);
+  // 다시 집어 주방 빈자리로 옮긴다.
+  await aimItem(page, '의자');
+  await page.keyboard.press('f');
+  expect(await aimFit(page, '주방')).not.toBeNull();
+  await expect(hud.locator('.walk-aim')).toContainText('주방에 놓을 수 있어요');
+  await page.keyboard.press('f');
+  await expect(hud.locator('.walk-note')).toContainText('의자를 주방으로 옮겼어요');
+  let now = await items(page);
+  expect(now.find((i) => i.id === chair.id).room).toBe('주방');
+  expect(now).toHaveLength(before.length);
+  // 실행 취소 한 번이면 원래 방, 원래 자리로 돌아간다.
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+  await expect.poll(() => items(page)).toEqual(before);
+  // 아래 칸 2번(책상)을 들고 거실·침실 빈자리에 놓는다.
+  await page.keyboard.press('2');
+  await expect(hud.getByRole('button', { name: /책상/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(await aimFit(page, '거실·침실')).not.toBeNull();
+  await page.keyboard.press('f');
+  await expect(hud.locator('.walk-note')).toContainText('책상을 놓았어요');
+  now = await items(page);
+  expect(now.filter((i) => i.name === '책상')).toHaveLength(2);
+  // 바라본 가구를 Delete로 빼고 되살린다.
+  await aimItem(page, '2인 소파');
+  await page.keyboard.press('Delete');
+  await expect(hud.locator('.walk-note')).toContainText('2인 소파를 뺐어요');
+  expect((await items(page)).some((i) => i.name === '2인 소파')).toBe(false);
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+  await expect.poll(async () => (await items(page)).some((i) => i.name === '2인 소파')).toBe(true);
+  // 1인칭을 나가도, 새로고침해도 배치가 남는다.
+  const saved = await items(page);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.walk-status')).toHaveCount(0);
+  await page.reload();
+  await page.waitForFunction(() => window.__roomggu?.ready());
+  expect(await items(page)).toEqual(saved);
+  expect(errors).toEqual([]);
+});
+
+test('1인칭에서 못 놓는 자리는 이유를 보이고 놓지 않으며 마우스로 둘러보고 눌러 집는다', async ({
+  page,
+}) => {
+  await start26(page);
+  await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
+  await expect.poll(() => walker(page)).not.toBeNull();
+  const hud = page.locator('.walk-hud');
+  const canvas = page.locator('.stage canvas').last();
+  await expect(page.locator('.walk-status')).toBeVisible();
+  // 마우스를 끌면 키를 누르지 않아도 시점이 돈다.
+  const yaw0 = (await walker(page)).yaw;
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await walker(page)).yaw).not.toBeCloseTo(yaw0, 2);
+  const camYaw = await page.evaluate(() => window.__roomggu.app.scenes.three.camera.rotation.y);
+  expect(camYaw).toBeCloseTo((await walker(page)).yaw, 3);
+  const before = await items(page);
+  // 짧게 누르면 조준점의 가구를 집는다(포인터 잠금이 안 되는 환경).
+  await page.evaluate(() => {
+    document.exitPointerLock?.();
+    window.__roomggu.app.scenes.three.walkMode.noLock = true;
+  });
+  await expect.poll(() => page.evaluate(() => !document.pointerLockElement)).toBe(true);
+  await aimItem(page, '슈퍼싱글 침대', 1.6);
+  await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  await expect(hud.locator('.walk-aim')).toContainText('놓기');
+  // 소파 위로 가져가면 붉게 이유를 보이고 눌러도 놓지 않는다.
+  const blocked = await page.evaluate(() => {
+    const w = window.__roomggu.app.scenes.three.walkMode;
+    const sofa = w.world.items.find((i) => i.name === '2인 소파');
+    const cx = (sofa.x0 + sofa.x1) / 2,
+      cz = (sofa.z0 + sofa.z1) / 2;
+    w.pos = { x: cx, z: cz + 1.2 };
+    w.yaw = 0;
+    w.pitch = -Math.atan2(w.eye, 1.2);
+    w.lastKey = null;
+    w.apply();
+    return w.hold.check;
+  });
+  expect(blocked.status).not.toBe('fits');
+  await expect(hud.locator('.walk-aim.is-bad')).toBeVisible();
+  await page.keyboard.press('f');
+  await expect(hud.locator('.walk-note')).toContainText('놓을 수 없어요');
+  expect(await items(page)).toEqual(before);
+  // 앉은 채로는 옮기지 않는다.
+  await page.keyboard.press('Escape');
+  await faceSeat(page, 'chair');
+  await page.keyboard.press('e');
+  await expect(page.locator('.walk-status')).toContainText('앉아 보는 중');
+  await page.keyboard.press('f');
+  await expect(hud.locator('.walk-note')).toContainText('일어선 뒤');
+  expect(await items(page)).toEqual(before);
+});

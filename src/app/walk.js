@@ -30,12 +30,25 @@ export function walkWorld(state, layout = houseLayout(state, { full: true })) {
         : { x0: w.start, x1: w.end, z0: w.at - WALL, z1: w.at + WALL, wall: true },
     );
   const blockers = [],
-    seats = [];
+    seats = [],
+    items = [];
   for (const r of layout.rooms)
     for (const item of r.items) {
       const f = footprint(item),
         x = r.position.x + item.x,
         z = r.position.z + item.z;
+      // 바라보고 집을 수 있는 가구. 러그처럼 낮은 가구도 고를 수 있게 높이를 2cm 이상으로 둔다.
+      items.push({
+        id: item.id,
+        roomId: r.roomId,
+        name: item.name,
+        item,
+        x0: x - f.w / 2,
+        x1: x + f.w / 2,
+        z0: z - f.d / 2,
+        z1: z + f.d / 2,
+        h: Math.max(0.02, item.dims[1] / 100),
+      });
       if (item.dims[1] / 100 >= LOW)
         blockers.push({
           x0: x - f.w / 2,
@@ -63,6 +76,8 @@ export function walkWorld(state, layout = houseLayout(state, { full: true })) {
     roomId: r.roomId,
     name: r.name,
     type: r.room.type,
+    cx: r.position.x,
+    cz: r.position.z,
     x0: r.bounds.left,
     x1: r.bounds.right,
     z0: r.bounds.top,
@@ -79,7 +94,7 @@ export function walkWorld(state, layout = houseLayout(state, { full: true })) {
     z0: Math.min(...rooms.map((r) => r.z0)) - pad,
     z1: Math.max(...rooms.map((r) => r.z1)) + pad,
   };
-  return { walls, blockers, seats, rooms, box, links };
+  return { walls, blockers, seats, items, rooms, box, links };
 }
 
 // 한 방에서 문·통로로 걸어 갈 수 있는 방들.
@@ -212,3 +227,86 @@ export function standUp(world, view, before) {
   }
   return before;
 }
+
+// ---------- 1인칭 편집: 조준점으로 가구를 고르고 바닥에 내려놓는다 ----------
+export const REACH = 3.5; // 손이 닿는 거리(m). 이보다 먼 가구는 집지 않는다.
+const WALL_TOP = 2.6;
+
+// 눈에서 화면 가운데로 나가는 방향. 카메라는 YXZ 순서로 yaw 다음 pitch를 돌린다.
+export const rayDir = (yaw, pitch) => ({
+  x: -Math.sin(yaw) * Math.cos(pitch),
+  y: Math.sin(pitch),
+  z: -Math.cos(yaw) * Math.cos(pitch),
+});
+
+// 축에 나란한 상자와 반직선이 처음 만나는 거리. 만나지 않으면 Infinity.
+export function rayBox(o, d, b) {
+  let t0 = 0,
+    t1 = Infinity;
+  for (const [p, v, lo, hi] of [
+    [o.x, d.x, b.x0, b.x1],
+    [o.y, d.y, b.y0 ?? 0, b.y1],
+    [o.z, d.z, b.z0, b.z1],
+  ]) {
+    if (Math.abs(v) < 1e-9) {
+      if (p < lo || p > hi) return Infinity;
+      continue;
+    }
+    let a = (lo - p) / v,
+      c = (hi - p) / v;
+    if (a > c) [a, c] = [c, a];
+    t0 = Math.max(t0, a);
+    t1 = Math.min(t1, c);
+    if (t0 > t1) return Infinity;
+  }
+  return t0;
+}
+
+const wallT = (world, o, d) =>
+  Math.min(Infinity, ...world.walls.map((w) => rayBox(o, d, { ...w, y0: 0, y1: WALL_TOP })));
+
+// 조준점이 가리키는 가구와 바닥. 벽 너머의 가구와 바닥은 고르지 않는다.
+export function aimAt(world, o, d, { ignore = null, reach = REACH } = {}) {
+  const wall = wallT(world, o, d);
+  let item = null,
+    t = Infinity;
+  for (const i of world.items) {
+    if (i.id === ignore) continue;
+    const hit = rayBox(o, d, { x0: i.x0, x1: i.x1, z0: i.z0, z1: i.z1, y0: 0, y1: i.h });
+    if (hit < t) {
+      t = hit;
+      item = i;
+    }
+  }
+  if (t > wall || t > reach) item = null;
+  let floor = null;
+  if (d.y < -0.02) {
+    const tf = -o.y / d.y;
+    if (tf < wall) floor = { x: o.x + d.x * tf, z: o.z + d.z * tf, t: tf };
+  }
+  return { item, t: item ? t : Infinity, floor, wall };
+}
+
+// 들고 있는 가구를 놓을 바닥 위치. 조준점이 바닥을 가리키면 그 점, 멀거나 위를 보면
+// 앞쪽 벽 바로 앞(최대 손 닿는 거리)으로 끌어온다.
+export function holdSpot(world, pos, eye, yaw, pitch, reach = REACH) {
+  const o = { x: pos.x, y: eye, z: pos.z },
+    d = rayDir(yaw, pitch);
+  const { floor } = aimAt(world, o, d, { reach: 0 });
+  const fx = -Math.sin(yaw),
+    fz = -Math.cos(yaw);
+  if (floor) {
+    const far = Math.hypot(floor.x - pos.x, floor.z - pos.z);
+    if (far <= reach) return { x: floor.x, z: floor.z };
+  }
+  const flat = { x: fx, y: 0, z: fz };
+  const wall = wallT(world, { x: pos.x, y: 0.5, z: pos.z }, flat);
+  const dist = Math.max(0.6, Math.min(reach, 1.6, wall - 0.3));
+  return { x: pos.x + fx * dist, z: pos.z + fz * dist };
+}
+
+// 내려놓을 상자가 서 있는 사람 자리를 덮는지. 덮으면 그 자리에서 움직일 수 없게 된다.
+export const coversPlayer = (pos, b, r = RADIUS) =>
+  pos.x + r > b.x0 && pos.x - r < b.x1 && pos.z + r > b.z0 && pos.z - r < b.z1;
+
+export const snap = (v, step = 0.05) => Math.round(v / step) * step;

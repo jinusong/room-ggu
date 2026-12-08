@@ -1568,6 +1568,72 @@ function placePicks(state, picks, source) {
   return { placed, unplaced };
 }
 
+// 1인칭 편집. 가구 하나를 다른 자리·다른 공간으로 옮기거나 새로 놓을 수 있는지 2D와 같은 기준으로 본다.
+// x·z는 놓을 공간 가운데 기준 좌표(m)다. 놓을 수 있으면 바뀐 상태를, 아니면 이유를 돌려준다.
+export const WALK_REASONS = {
+  oversize: '이 공간보다 커서 놓을 수 없어요.',
+  door: '문 앞을 막아서 놓을 수 없어요.',
+  overlap: '다른 가구와 겹쳐서 놓을 수 없어요.',
+  full: '이 공간에는 가구를 더 넣을 수 없어요.',
+  outside: '집 밖에는 놓을 수 없어요.',
+  player: '내가 서 있는 자리예요. 조금 물러나서 놓아 주세요.',
+};
+export function walkPlacement(state, { id = null, from = null, to, x, z, angle = 0, pick = null }) {
+  const next = structuredClone(state);
+  const back = next.roomId;
+  if (!to || !spaces(next).some((r) => r.roomId === to)) return { status: 'outside' };
+  let item;
+  if (id) {
+    switchSpace(next, from);
+    const src = next.items.find((a) => a.id === id);
+    if (!src) throw Error('가구를 찾지 못했어요.');
+    next.items = next.items.filter((a) => a.id !== id);
+    item = { ...src };
+  } else {
+    const base = makeItem(pick.type);
+    item = {
+      ...base,
+      name: pick.name || base.name,
+      dims: [...(pick.dims || base.dims)],
+      sources: ['1인칭 기본 크기', '1인칭 기본 크기', '1인칭 기본 크기'],
+      ...(pick.origin ? { origin: pick.origin } : {}),
+    };
+  }
+  switchSpace(next, to);
+  if (next.items.length >= MAX_ITEMS && !(id && from === to)) {
+    switchSpace(next, back);
+    return { status: 'full', item };
+  }
+  item = { ...item, x, z, angle: (((Math.round(angle / 90) * 90) % 360) + 360) % 360 };
+  const status = clampItem(item, next.room)
+    ? 'oversize'
+    : doorZones(next).some((o) => overlaps(item, o))
+      ? 'door'
+      : next.items.some((o) => overlaps(item, o) && !tucked(item, o))
+        ? 'overlap'
+        : 'fits';
+  // 창 앞을 가리는 것은 막지 않고 알리기만 한다(2D와 같다).
+  const note =
+    status === 'fits' && windowZones(next, item).some((o) => overlaps(item, o))
+      ? '창 앞을 가려요.'
+      : null;
+  const roomName = next.name;
+  if (status !== 'fits') return { status, item, roomName };
+  next.items.push(sanitizeItem(item));
+  switchSpace(next, back);
+  return { status, item, roomName, note, state: next };
+}
+export function walkRemove(state, roomId, id) {
+  const next = structuredClone(state);
+  const back = next.roomId;
+  switchSpace(next, roomId);
+  const item = next.items.find((a) => a.id === id);
+  if (!item) throw Error('가구를 찾지 못했어요.');
+  next.items = next.items.filter((a) => a.id !== id);
+  switchSpace(next, back);
+  return { state: next, item };
+}
+
 // 작업실에서 가구 묶음(세트)을 한 번에 넣는다. 지금 집의 방 가운데 맞는 방을 고른다.
 export function placeFurnitureSet(state, picks) {
   return placePicks(state, picks, '세트 기본 크기');
