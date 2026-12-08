@@ -88,6 +88,7 @@ function syncThree(force = false) {
             onRemove: store.walkRemove,
             onSlot: store.walkHotbar,
             onFind: store.openWalkFinder,
+            onPaint: store.openWalkPaint,
           }
         : null,
     );

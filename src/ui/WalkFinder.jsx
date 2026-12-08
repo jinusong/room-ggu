@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { TYPES } from '../catalog.js';
 import { closeWalkFinder, walkHold } from '../app/store.js';
 import {
@@ -23,7 +23,8 @@ export function WalkFinder() {
   const [cat, setCat] = useState('all');
   const thumbs = useThumbnails();
   const list = findTypes(q, cat);
-  useEffect(() => {
+  // 그려지자마자 키를 받는다. 화면이 바쁠 때 열자마자 누른 Esc가 걷기로 넘어가지 않게 한다.
+  useLayoutEffect(() => {
     const before = document.activeElement;
     inputRef.current?.focus({ preventScroll: true });
     const onKey = (e) => {

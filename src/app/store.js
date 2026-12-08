@@ -2837,10 +2837,54 @@ export function walkHotbar(slot) {
       `${slot + 1}번 칸은 비어 있어요. B로 가구 찾기를 열어 고르면 ${HOTBAR.length + 1}~${SLOT_COUNT}번 칸에 남아요.`,
     );
 }
+// 1인칭 꾸미기. 여는 동안 걷기를 멈추고 바로 뒤 장면에서 바뀐 색을 본다.
+// target: 장면이 알려 준 서 있는 공간과 바라본 가구({ id, roomId, name }).
+export function openWalkPaint(target) {
+  const walker = app.scenes.three?.walkMode;
+  if (!app.view.walk || app.view.walk.finder || app.view.walk.paint || !walker) return;
+  if (!spaces(app.state).some((r) => r.roomId === target?.roomId)) {
+    walker.status('집 안 공간에 서서 T를 누르면 그 공간을 꾸밀 수 있어요.');
+    return;
+  }
+  walker.pause();
+  app.view.walk = { ...app.view.walk, paint: { roomId: target.roomId, aim: target.aim || null } };
+  emit();
+}
+export function closeWalkPaint() {
+  if (!app.view.walk?.paint) return;
+  app.view.walk = { ...app.view.walk, paint: null };
+  app.scenes.three?.walkMode?.resume();
+  emit();
+}
+function walkRecolor(change) {
+  let r;
+  try {
+    r = change(app.state);
+  } catch (e) {
+    toast(e.message);
+    return e.message;
+  }
+  if (!r.changed) return null;
+  cancelModel();
+  snapshot();
+  Object.assign(app.state, r.state);
+  app.view.lastFinish = null;
+  commit();
+  return null;
+}
+// 꾸미기 창에서 고른 색. 한 번 누를 때마다 실행 취소 한 번으로 되돌린다.
+export function walkPaintFinish(key, color) {
+  const p = app.view.walk?.paint;
+  if (p) return walkRecolor((s) => ops.walkFinish(s, p.roomId, key, color));
+}
+export function walkPaintItem(color) {
+  const a = app.view.walk?.paint?.aim;
+  if (a) return walkRecolor((s) => ops.walkColor(s, a.roomId, a.id, color));
+}
 // 1인칭 가구 찾기. 여는 동안 마우스 잠금을 풀고 걷기를 멈춘다.
 export function openWalkFinder() {
   const walker = app.scenes.three?.walkMode;
-  if (!app.view.walk || app.view.walk.finder || !walker?.editable()) return;
+  if (!app.view.walk || app.view.walk.finder || app.view.walk.paint || !walker?.editable()) return;
   walker.pause();
   app.view.walk = { ...app.view.walk, finder: true };
   emit();

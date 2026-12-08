@@ -1,5 +1,8 @@
 import { app, stopWalk, walkSit, walkHotbar, openWalkFinder } from '../app/store.js';
+import { WalkPaint } from './WalkPaint.jsx';
 import { HOTBAR, slotPick, SLOT_COUNT } from '../app/walk-picks.js';
+import { TYPES } from '../catalog.js';
+import { useThumbnails } from './use-thumbnails.js';
 import { Icon } from './icons.js';
 import { WalkFinder } from './WalkFinder.jsx';
 
@@ -37,7 +40,7 @@ function Aim({ w }) {
         </strong>
         {w.aim.room && <span>{w.aim.room}</span>}
         <span class="walk-aim-keys">
-          <kbd>F</kbd> 집기 <kbd>C</kbd> 하나 더 <kbd>Del</kbd> 빼기
+          <kbd>F</kbd> 집기 <kbd>C</kbd> 하나 더 <kbd>T</kbd> 색 <kbd>Del</kbd> 빼기
         </span>
       </div>
     );
@@ -53,6 +56,7 @@ function Hotbar({ w }) {
     const p = slotPick(i, recent);
     if (p) slots.push([i, p]);
   }
+  const thumbs = useThumbnails(slots.map(([, p]) => p.type));
   return (
     <div class="walk-bar" role="group" aria-label="새 가구 들기">
       {slots.map(([i, p]) => (
@@ -66,6 +70,13 @@ function Hotbar({ w }) {
           onClick={() => walkHotbar(i)}
         >
           <kbd>{i + 1}</kbd>
+          <span class="walk-bar-thumb" aria-hidden="true">
+            {thumbs?.get(p.type) ? (
+              <img src={thumbs.get(p.type)} alt="" />
+            ) : (
+              <Icon name={TYPES[p.type]?.icon || 'armchair'} size={18} />
+            )}
+          </span>
           <strong>{p.name}</strong>
           {i >= HOTBAR.length && <small>{p.label}</small>}
         </button>
@@ -81,6 +92,17 @@ function Hotbar({ w }) {
         <Icon name="search" size={16} />
         <strong>가구 찾기</strong>
       </button>
+      <button
+        type="button"
+        class="walk-bar-find"
+        aria-haspopup="dialog"
+        aria-expanded={!!w.paint}
+        onClick={() => app.scenes.three?.walkMode?.paint()}
+      >
+        <kbd>T</kbd>
+        <Icon name="palette" size={16} />
+        <strong>꾸미기</strong>
+      </button>
     </div>
   );
 }
@@ -90,7 +112,7 @@ export function WalkHud() {
   if (!w) return null;
   const pose = w.pose === 'sitting' ? `${w.seat || '자리'}에 앉아 보는 중` : '서서 보는 중';
   return (
-    <div class={`walk-hud ${w.finder ? 'is-finding' : ''}`}>
+    <div class={`walk-hud ${w.finder ? 'is-finding' : ''} ${w.paint ? 'is-painting' : ''}`}>
       <div class="walk-status" role="status">
         <Icon name="footprints" size={16} />
         <strong>1인칭</strong>
@@ -145,6 +167,9 @@ export function WalkHud() {
             <kbd>C</kbd> 하나 더
           </span>
           <span>
+            <kbd>T</kbd> 꾸미기
+          </span>
+          <span>
             <kbd>Del</kbd> 빼기
           </span>
           <span>
@@ -162,6 +187,7 @@ export function WalkHud() {
         </button>
       </div>
       {w.finder && <WalkFinder />}
+      {w.paint && <WalkPaint />}
     </div>
   );
 }

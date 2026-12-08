@@ -4,6 +4,7 @@ import { isExampleLike } from '../app/ops.js';
 import { TYPES } from '../catalog.js';
 import { Icon } from './icons.js';
 import { BrandMark } from './widgets.jsx';
+import { useThumbnails } from './use-thumbnails.js';
 import './workspace.css';
 
 export function StudioBar() {
@@ -44,6 +45,15 @@ const EXAMPLES = ['6평 원룸, 천장 2.4m', '혼자 기대서 책을 읽고 �
 
 export function WorkspaceDesk({ focusRequest }) {
   const { room, name, items } = app.state;
+  // 미리 만든 사진이 없는 가구(소파 등)는 3D 미리보기 그림을 그려 쓴다. 아이콘만 남지 않게 한다.
+  const thumbs = useThumbnails([
+    ...new Set(
+      items
+        .slice(0, 4)
+        .map((i) => i.type)
+        .filter((t) => !FURNITURE_IMAGES.has(t)),
+    ),
+  ]);
   const example = isExampleLike(app.state);
   function open(kind, id) {
     if (id) store.selectRoomItem(id);
@@ -120,6 +130,8 @@ export function WorkspaceDesk({ focusRequest }) {
                 <span class="desk-piece-img">
                   {FURNITURE_IMAGES.has(item.type) ? (
                     <img alt="" src={'./housing-furniture/' + item.type + '.webp'} />
+                  ) : thumbs?.get(item.type) ? (
+                    <img alt="" src={thumbs.get(item.type)} />
                   ) : (
                     <Icon name={TYPES[item.type]?.icon || 'armchair'} />
                   )}

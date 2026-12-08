@@ -1639,6 +1639,30 @@ export function walkRemove(state, roomId, id) {
   return { state: next, item };
 }
 
+// 1인칭 꾸미기: 서 있는 공간의 벽·바닥 색이나 바라본 가구 색을 바꾼다. 지금 고른 공간은 그대로 둔다.
+export function walkFinish(state, roomId, key, color) {
+  const next = structuredClone(state);
+  const back = next.roomId;
+  switchSpace(next, roomId);
+  const changed = next.room[key] !== String(color).toLowerCase();
+  next.room = roomWithFinish(next.room, key, color);
+  const name = next.name;
+  switchSpace(next, back);
+  return { state: next, name, changed };
+}
+export function walkColor(state, roomId, id, color) {
+  if (!validColor(color)) throw Error('가구 색상이 올바르지 않아요.');
+  const next = structuredClone(state);
+  const back = next.roomId;
+  switchSpace(next, roomId);
+  const item = next.items.find((a) => a.id === id);
+  if (!item) throw Error('가구를 찾지 못했어요.');
+  const changed = item.color !== color.toLowerCase();
+  item.color = color.toLowerCase();
+  switchSpace(next, back);
+  return { state: next, item, changed };
+}
+
 // 작업실에서 가구 묶음(세트)을 한 번에 넣는다. 지금 집의 방 가운데 맞는 방을 고른다.
 export function placeFurnitureSet(state, picks) {
   return placePicks(state, picks, '세트 기본 크기');
