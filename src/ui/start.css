@@ -366,6 +366,28 @@
   font-weight: 400;
   line-height: 1.5;
 }
+.start-width small[data-invalid='true'] {
+  color: var(--rg-danger);
+}
+.start-width input[aria-invalid='true'] {
+  border-color: var(--rg-danger);
+}
+.start-width-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.start-width-tag {
+  padding: 3px 8px;
+  border-radius: var(--rg-radius-sm);
+  background: var(--rg-surface-muted);
+  color: var(--rg-text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.start-width-tag.is-read {
+  color: var(--rg-text);
+}
 .start-found {
   display: grid;
   gap: 6px;

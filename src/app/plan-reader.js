@@ -530,15 +530,54 @@ function readOnce({ width: W, height: H, data }, { debug = false, lines = [], th
   }
   snapRooms(rooms, t);
   const links = findLinks(rooms, walls, W, H, t);
+  // 집의 범위는 방에 닿은 벽 덩어리로 정한다. 도면 테두리·표제란 선처럼 방과 떨어진 긴 선은 뺀다.
+  const extent = houseExtent(walls, rooms, W, H, t) || { x0, y0, x1, y1 };
+  // 영역별 실제 픽셀 넓이(설비 그림까지 포함). 직사각형 조각보다 방 넓이에 가깝다.
+  const areas = {};
+  for (let p = 0; p < n; p++) if (regionOf[p]) areas[regionOf[p]] = (areas[regionOf[p]] || 0) + 1;
   return {
     width: W,
     height: H,
     wall: t,
-    extent: { x0, y0, x1, y1 },
+    extent,
+    areas,
     rooms,
     links,
     ...(debug ? { debug: { walls: closed, inside, regionOf, smooth } } : {}),
   };
+}
+
+function houseExtent(walls, rooms, W, H, t) {
+  if (!rooms.length) return null;
+  const c = components(walls, W, H),
+    touch = new Set(),
+    reach = Math.ceil(t) + 2;
+  const look = (x, y) => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const p = y * W + x;
+    if (walls[p]) touch.add(c.labels[p]);
+  };
+  for (const r of rooms)
+    for (let d = 1; d <= reach; d++) {
+      for (let x = r.x; x < r.x + r.w; x += 2) {
+        look(x, r.y - d);
+        look(x, r.y + r.h - 1 + d);
+      }
+      for (let y = r.y; y < r.y + r.h; y += 2) {
+        look(r.x - d, y);
+        look(r.x + r.w - 1 + d, y);
+      }
+    }
+  if (!touch.size) return null;
+  const e = { x0: W, y0: H, x1: -1, y1: -1 };
+  for (const id of touch) {
+    const b = c.boxes[id];
+    e.x0 = Math.min(e.x0, b.x0);
+    e.y0 = Math.min(e.y0, b.y0);
+    e.x1 = Math.max(e.x1, b.x1);
+    e.y1 = Math.max(e.y1, b.y1);
+  }
+  return e;
 }
 
 // 칸막이벽을 남기는 방식과 두꺼운 벽만 남기는 방식을 모두 해 보고, 이름이 붙은 방이 많고 집 안을 많이 덮는 쪽을 고른다.
@@ -668,29 +707,61 @@ function findLinks(rooms, walls, W, H, t) {
 // 방 이름 글자로 공간 종류를 정한다.
 const NAMES = [
   [/현관/, '현관', 'entry'],
-  [/욕실|화장실|욕/, '욕실', 'bathroom'],
-  [/발코니|베란다|발/, '발코니', 'studio'],
+  [/욕실|화장실/, '욕실', 'bathroom'],
+  [/발코니|베란다/, '발코니', 'studio'],
   [/실외기/, '실외기실', 'studio'],
   [/드레스|파우더/, '드레스룸', 'studio'],
   [/주방|식당|부엌/, '주방', 'kitchen'],
   [/거실.*침실|침실.*거실/, '거실·침실', 'studio'],
   [/침실|방/, '침실', 'bedroom'],
   [/거실/, '거실', 'living'],
+  // 글자 인식이 자주 틀리는 모양. 나무·타일 바닥 평면도를 흑백으로 읽을 때 실제로 나왔다
+  // (심실→침실, 낭코나·발코너→발코니, 실믹기실→실외기실, 주발→주방, 헌관→현관).
+  [/외기|실.기실/, '실외기실', 'studio'],
+  [/코니|코나|코너|발코/, '발코니', 'studio'],
+  [/주발/, '주방', 'kitchen'],
+  [/헌관/, '현관', 'entry'],
+  [/심실/, '침실', 'bedroom'],
+  [/드레/, '드레스룸', 'studio'],
+  [/욕/, '욕실', 'bathroom'],
+  [/발/, '발코니', 'studio'],
 ];
-export function nameFor(text) {
+function matchName(text) {
   const clean = String(text || '').replace(/\s+/g, '');
-  for (const [re, name, type] of NAMES) if (re.test(clean)) return { name, type };
+  for (const [re, name, type] of NAMES) {
+    const m = re.exec(clean);
+    if (m) return { name, type, clean, start: m.index, end: m.index + m[0].length };
+  }
   return null;
+}
+export function nameFor(text) {
+  const m = matchName(text);
+  return m && { name: m.name, type: m.type };
+}
+// 한 낱말에 이름과 다른 글자가 붙어 읽히면("침실sssaid") 상자 가운데가 옆 방으로 밀린다.
+// 글자 폭(한글 1, 그 밖 0.55)으로 이름 부분의 가로 범위만 남긴다.
+function nameBox(bbox, m) {
+  const width = (str) => [...str].reduce((n, c) => n + (/[가-힣]/.test(c) ? 1 : 0.55), 0);
+  const total = width(m.clean);
+  if (!total) return bbox;
+  const k = (bbox.x1 - bbox.x0) / total;
+  return {
+    ...bbox,
+    x0: bbox.x0 + width(m.clean.slice(0, m.start)) * k,
+    x1: bbox.x0 + width(m.clean.slice(0, m.end)) * k,
+  };
 }
 
 // 읽은 글자(줄 단위, 픽셀 상자)를 방에 붙인다. 이름이 없으면 위치와 크기로 짐작한다.
 export function labelRooms(rooms, lines = []) {
   const named = rooms.map(() => []);
   for (const line of lines) {
-    const hit = nameFor(line.text);
-    if (!hit) continue;
-    const cx = (line.bbox.x0 + line.bbox.x1) / 2,
-      cy = (line.bbox.y0 + line.bbox.y1) / 2;
+    const m = matchName(line.text);
+    if (!m) continue;
+    const hit = { name: m.name, type: m.type },
+      box = nameBox(line.bbox, m),
+      cx = (box.x0 + box.x1) / 2,
+      cy = (box.y0 + box.y1) / 2;
     let bi = -1,
       bd = Infinity;
     rooms.forEach((r, i) => {
@@ -777,17 +848,127 @@ export function readWidth(lines, extent, wall = 0) {
   return { mm: nums[0], checked: false };
 }
 
+// 도면에 치수가 없을 때 방 넓이로 축척을 어림한다. 이름을 읽은 공간마다 흔한 넓이로 1px이 몇 cm인지 하나씩 내고
+// 무게를 준 가운데 값을 쓴다. 넓이는 영역의 실제 픽셀(설비 그림 포함)로 잰다. 흔한 넓이는 치수를 아는 공고 평면도
+// 10장에서 잰 값의 가운데 값이다. 욕실이 가장 고르고(2~3㎡) 거실·주방이 한 영역이면 둘을 합친 넓이로 본다.
+// 따로 떨어진 침실이 있는 집의 거실·침실은 거실로 본다. 이름을 하나도 못 읽으면 가장 큰 공간을 14㎡로 본다(rough).
+// 벽이 끊겨 방 둘이 한 영역으로 읽히면 넓이가 커져 축척이 작아진다. 그래서 발코니를 뺀 집 넓이가 최저주거기준
+// (1인 가구 14㎡)보다 작게 나오면 14㎡에 맞추고 floor로 알린다.
+const TYPICAL = {
+  욕실: [2.5, 3],
+  현관: [2.2, 1.5],
+  발코니: [3.8, 1],
+  침실: [8.5, 1],
+  '거실·침실': [14, 1],
+  거실: [30, 1],
+  주방: [6, 0.3],
+};
+const LIVING = ['거실·침실', '거실'];
+const OUTSIDE = ['발코니', '실외기실'];
+const MIN_HOME = 14;
+export function estimateWidth(result, labeled) {
+  const regions = new Map();
+  for (const r of labeled) {
+    const key = r.region ?? `${r.x},${r.y}`,
+      g = regions.get(key) || { rect: 0, names: new Set() };
+    g.rect += r.w * r.h;
+    if (r.read) g.names.add(r.name);
+    regions.set(key, g);
+  }
+  const area = (key, g) => result.areas?.[key] || g.rect;
+  const multi = [...regions.values()].some((g) => g.names.has('침실'));
+  const votes = [];
+  for (const [key, g] of regions) {
+    let names = [...g.names]
+      .map((n) => (multi && n === '거실·침실' ? '거실' : n))
+      .filter((n, i, all) => TYPICAL[n] && all.indexOf(n) === i);
+    if (names.some((n) => LIVING.includes(n))) names = names.filter((n) => n !== '주방');
+    if (!names.length) continue;
+    const typical = names.reduce((sum, n) => sum + TYPICAL[n][0], 0),
+      weight = Math.min(...names.map((n) => TYPICAL[n][1])) / names.length;
+    votes.push({ cm: Math.sqrt((typical * 1e4) / area(key, g)), weight, names });
+  }
+  let rough = false;
+  if (!votes.length && regions.size) {
+    const [key, g] = [...regions].reduce((m, x) => (area(...x) > area(...m) ? x : m));
+    votes.push({
+      cm: Math.sqrt((TYPICAL['거실·침실'][0] * 1e4) / area(key, g)),
+      weight: 1,
+      names: [],
+    });
+    rough = true;
+  }
+  if (!votes.length) return null;
+  votes.sort((a, b) => a.cm - b.cm);
+  const half = votes.reduce((n, v) => n + v.weight, 0) / 2;
+  let acc = 0,
+    cmPerPx = votes[0].cm;
+  for (const v of votes) {
+    acc += v.weight;
+    cmPerPx = v.cm;
+    if (acc >= half) break;
+  }
+  let floor = false,
+    insidePx = 0;
+  for (const [key, g] of regions)
+    if (![...g.names].every((n) => OUTSIDE.includes(n)) || !g.names.size) insidePx += area(key, g);
+  if (insidePx && (insidePx * cmPerPx * cmPerPx) / 1e4 < MIN_HOME) {
+    cmPerPx = Math.sqrt((MIN_HOME * 1e4) / insidePx);
+    floor = true;
+  }
+  const { extent, wall } = result;
+  const cm = (extent.x1 - extent.x0 + 1 - wall) * cmPerPx;
+  if (cm < 150 || cm > 1500) return null;
+  return {
+    cm: Math.round(cm / 10) * 10,
+    basis: [...new Set(votes.flatMap((v) => v.names))],
+    rough,
+    floor,
+  };
+}
+
+// 글자 인식용 흑백 사진. 나무 무늬·체크 타일 바닥 위의 방 이름은 그대로 읽으면 무늬에 묻힌다.
+// 어두운 글자와 벽만 검게, 나머지는 희게 바꾼다.
+export function cleanForText({ width, height, data }, threshold = 120) {
+  const out = new Uint8ClampedArray(width * height * 4);
+  for (let p = 0, i = 0; p < width * height; p++, i += 4) {
+    const v = luma(data, i) < threshold ? 0 : 255;
+    out[i] = out[i + 1] = out[i + 2] = v;
+    out[i + 3] = 255;
+  }
+  return { width, height, data: out };
+}
+
+// 두 번 읽은 글자를 합친다. 같은 자리(겹침 절반 이상)에서 같은 글자를 읽었으면 하나만 남긴다.
+export function mergeLines(a, b) {
+  const overlap = (p, q) => {
+    const w = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0),
+      h = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0);
+    if (w <= 0 || h <= 0) return 0;
+    const area = (r) => (r.x1 - r.x0) * (r.y1 - r.y0);
+    return (w * h) / Math.min(area(p), area(q));
+  };
+  const out = a.slice();
+  for (const line of b)
+    if (!out.some((x) => x.text === line.text && overlap(x.bbox, line.bbox) > 0.5)) out.push(line);
+  return out;
+}
+
 // 픽셀 결과를 시작 구조(cm)로 바꾼다. widthCm은 바깥 벽 중심선 사이의 가로 길이다.
 // labeled의 각 방에 keep:false를 주면 뺀다. 1m보다 좁은 방(설비 덕트 등)은 편집기가 받지 않으므로 뺀다.
+// 편집기의 방은 한 변이 1m 이상이어야 한다. 그보다 좁은 공간(붙박이장·설비 칸)은 구조에 넣지 않는다.
+export function fitsRoom(result, room, widthCm) {
+  const cm = widthCm / (result.extent.x1 - result.extent.x0 + 1 - result.wall);
+  return Math.min(room.w, room.h) * cm >= 100 && Math.max(room.w, room.h) * cm <= 1500;
+}
+
 export function planSpec(result, labeled, widthCm) {
   const { extent, wall } = result;
   const pxWidth = extent.x1 - extent.x0 + 1 - wall; // 바깥 벽 중심선 사이
   const cm = widthCm / pxWidth;
   const keep = labeled
     .map((r, i) => ({ ...r, index: i }))
-    .filter(
-      (r) => r.keep !== false && Math.min(r.w, r.h) * cm >= 100 && Math.max(r.w, r.h) * cm <= 1500,
-    );
+    .filter((r) => r.keep !== false && fitsRoom(result, r, widthCm));
   const skipped = labeled.filter(
     (r) => r.keep !== false && !keep.some((k) => k.x === r.x && k.y === r.y),
   );
