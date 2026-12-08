@@ -68,6 +68,10 @@ export function walkWorld(state, layout = houseLayout(state, { full: true })) {
     z0: r.bounds.top,
     z1: r.bounds.bottom,
   }));
+  // 방끼리 드나드는 자리(문·트인 통로). 시작 자리를 고를 때 현관이 집 안과 이어졌는지 본다.
+  const links = layout.openings
+    .filter((o) => !o.exterior)
+    .map((o) => ({ ids: o.roomIds, x: o.x, z: o.z }));
   const pad = 1.2;
   const box = {
     x0: Math.min(...rooms.map((r) => r.x0)) - pad,
@@ -75,7 +79,24 @@ export function walkWorld(state, layout = houseLayout(state, { full: true })) {
     z0: Math.min(...rooms.map((r) => r.z0)) - pad,
     z1: Math.max(...rooms.map((r) => r.z1)) + pad,
   };
-  return { walls, blockers, seats, rooms, box };
+  return { walls, blockers, seats, rooms, box, links };
+}
+
+// 한 방에서 문·통로로 걸어 갈 수 있는 방들.
+export function reachable(world, roomId) {
+  const seen = new Set([roomId]),
+    queue = [roomId];
+  while (queue.length) {
+    const id = queue.shift();
+    for (const l of world.links || [])
+      if (l.ids.includes(id))
+        for (const other of l.ids)
+          if (!seen.has(other)) {
+            seen.add(other);
+            queue.push(other);
+          }
+  }
+  return seen;
 }
 
 export function blocked(world, x, z, r = RADIUS, ignore = null) {
@@ -116,17 +137,22 @@ export function freeSpot(world, x, z) {
   return null;
 }
 
-// 시작 자리: 서 있는 아바타 → 현관 → 가장 큰 방 가운데. 방 가운데를 바라본다.
+// 시작 자리: 서 있는 아바타 → 현관 → 가장 큰 방 가운데. 현관이 문·통로로 집 안과 이어지지 않았으면
+// 현관에 갇히므로 가장 큰 방에서 시작한다. 현관에서 시작하면 집 안으로 들어가는 문 쪽을 바라본다.
 export function startSpot(world, { avatar } = {}) {
   const center = (r) => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 });
   let at = avatar ? { x: avatar.x, z: avatar.z } : null;
-  const entry = world.rooms.find((r) => r.type === 'entry');
   const big = world.rooms.reduce((a, b) =>
     (b.x1 - b.x0) * (b.z1 - b.z0) > (a.x1 - a.x0) * (a.z1 - a.z0) ? b : a,
   );
+  const entry = world.rooms.find(
+    (r) => r.type === 'entry' && (r === big || reachable(world, r.roomId).has(big.roomId)),
+  );
   if (!at || !roomAt(world, at.x, at.z)) at = center(entry || big);
-  const spot = freeSpot(world, at.x, at.z) || center(big);
-  const target = center(big === roomAt(world, spot.x, spot.z) && entry ? entry : big);
+  const spot = freeSpot(world, at.x, at.z) || center(big),
+    here = roomAt(world, spot.x, spot.z),
+    door = entry && here === entry && (world.links || []).find((l) => l.ids.includes(entry.roomId));
+  const target = door ? { x: door.x, z: door.z } : center(big === here && entry ? entry : big);
   const look =
     Math.hypot(target.x - spot.x, target.z - spot.z) > 0.3
       ? yawOf(target.x - spot.x, target.z - spot.z)

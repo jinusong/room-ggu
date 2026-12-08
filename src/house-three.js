@@ -97,7 +97,8 @@ export function houseStructure(state, { plankTexture, full = false } = {}) {
   }
   for (const o of layout.openings) {
     root.add(openingModel(o, { full }));
-    if (!full) continue;
+    // 트인 통로는 문틀도 문 위 벽도 없이 천장까지 연다.
+    if (!full || o.open) continue;
     // 문 위 벽(문틀 2.05m부터 천장까지)
     const h = Math.max(
       ...o.roomIds.map((id) => layout.rooms.find((r) => r.roomId === id)?.room.h).filter(Boolean),
@@ -128,6 +129,7 @@ export function openingModel(o, { full = false } = {}) {
   g.userData.roomId = o.roomIds[0];
   g.userData.opening = true;
   g.userData.draft = true;
+  if (o.open) return g;
   const tall = o.exterior || full,
     height = tall ? 2.05 : 0.85;
   for (const x of [-o.width / 2, o.width / 2]) box(g, 0.045, height, 0.11, x, height / 2, 0, edge);

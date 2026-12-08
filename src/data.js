@@ -230,8 +230,9 @@ export function overlaps(a, b) {
 export function doorZones(s) {
   if (!s.roomId || !s.floorplan?.positions) return [];
   return roomOpenings(spaces(s), s.floorplan, s.roomId).map((o, n) => {
-    const depth = o.inward ? o.width + 0.05 : 0.5,
-      along = (o.width + 0.1) * 100;
+    // 트인 통로는 문짝이 없으니 드나들 50cm만 비운다.
+    const depth = o.inward && !o.open ? o.width + 0.05 : 0.5,
+      along = (o.open ? Math.min(o.width, 1.2) + 0.1 : o.width + 0.1) * 100;
     return {
       id: `door-clearance-${n}`,
       type: 'cabinet',

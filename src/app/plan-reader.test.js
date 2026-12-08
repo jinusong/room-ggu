@@ -11,7 +11,9 @@ import {
   cleanForText,
   mergeLines,
   narrowParts,
+  growOpen,
 } from './plan-reader.js';
+import { doorLinks } from '../floorplan.js';
 import { buildStartPlan } from './ops.js';
 import { spaces } from '../data.js';
 
@@ -277,4 +279,93 @@ test('50cm보다 좁은 조각은 벽 없이 이어진 옆 공간에 합치고 1
       ['드레스룸', 0.9],
     ],
   );
+});
+
+test('트인 바닥에 남은 틈은 옆 방들이 나눠 가져 맞닿고 벽·다른 덩어리·넓히지 않는 방에서는 멈춘다', () => {
+  const W = 30,
+    H = 10,
+    labels = new Int32Array(W * H).fill(1);
+  for (let y = 0; y < H; y++) labels[y * W + 29] = 0; // 오른쪽 끝 한 줄은 벽
+  const rooms = [
+    { x: 0, y: 0, w: 8, h: 10, struct: 1 },
+    { x: 20, y: 0, w: 6, h: 10, struct: 1 },
+  ];
+  growOpen(rooms, labels, W, H);
+  assert.equal(rooms[0].x + rooms[0].w, rooms[1].x, '가운데에서 만난다');
+  assert.equal(rooms[1].x + rooms[1].w, 29, '벽 앞에서 멈춘다');
+  const one = [
+    { x: 0, y: 0, w: 8, h: 10, struct: 1 },
+    { x: 20, y: 0, w: 6, h: 10, struct: 1 },
+  ];
+  growOpen(one, labels, W, H, (i) => i === 1);
+  assert.deepEqual(one[0], { x: 0, y: 0, w: 8, h: 10, struct: 1 }, '침실·욕실처럼 넓히지 않는 방');
+  assert.equal(one[1].x, 8);
+});
+
+test('사진의 연결을 트인 통로·문·어림한 문·현관문으로 바꿔 모든 공간을 현관에서 걸어 갈 수 있게 한다', () => {
+  // 1px = 1cm. 거실·주방·현관은 한 바닥, 침실·발코니는 벽을 못 찾은 한 덩어리, 드레스룸은 문을 못 찾았다.
+  const rooms = [
+    { x: 0, y: 0, w: 300, h: 300, name: '거실', type: 'living', read: true, struct: 1 },
+    { x: 300, y: 0, w: 150, h: 300, name: '주방', type: 'kitchen', read: true, struct: 1 },
+    { x: 450, y: 150, w: 150, h: 150, name: '현관', type: 'entry', read: true, struct: 1 },
+    { x: 0, y: 300, w: 330, h: 300, name: '침실', type: 'bedroom', read: true, struct: 2 },
+    { x: 330, y: 300, w: 120, h: 200, name: '욕실', type: 'bathroom', read: true, struct: 3 },
+    { x: 450, y: 300, w: 150, h: 300, name: '드레스룸', type: 'studio', read: true, struct: 4 },
+    { x: 0, y: 600, w: 330, h: 100, name: '발코니', type: 'studio', read: true, struct: 2 },
+  ];
+  const edge = (vertical, at, s, e) => ({ vertical, at, s, e });
+  const result = {
+    extent: { x0: 0, y0: 0, x1: 609, y1: 699 },
+    wall: 10,
+    links: [
+      { a: 0, b: 1, same: true, edge: edge(true, 300, 0, 300), gap: { start: 0, len: 300 } },
+      { a: 1, b: 2, same: true, edge: edge(true, 450, 150, 300), gap: { start: 150, len: 150 } },
+      // 침실 문 하나가 거실·주방 경계 위에 그려져 두 조각으로 읽혔다. 문 기호는 실제보다 작다(45cm).
+      { a: 0, b: 3, same: false, edge: edge(false, 300, 0, 300), gap: { start: 280, len: 20 } },
+      { a: 1, b: 3, same: false, edge: edge(false, 300, 300, 330), gap: { start: 300, len: 25 } },
+      { a: 1, b: 4, same: false, edge: edge(false, 300, 330, 450), gap: { start: 370, len: 40 } },
+      { a: 2, b: 5, same: false, edge: edge(false, 300, 450, 600), gap: null },
+      { a: 3, b: 4, same: false, edge: edge(true, 330, 300, 500), gap: null },
+      { a: 4, b: 5, same: false, edge: edge(true, 450, 300, 500), gap: null },
+      { a: 3, b: 6, same: true, edge: edge(false, 600, 0, 330), gap: { start: 0, len: 330 } },
+    ],
+    exits: [{ room: 2, side: 'right', start: 200, len: 60 }],
+  };
+  const spec = planSpec(result, rooms, 600);
+  const pair = (l) => l.rooms.map((id) => rooms[Number(id.slice(1))].name).join('-');
+  assert.deepEqual(
+    spec.links.map((l) => [
+      pair(l),
+      l.open ? 'open' : l.guessed ? 'guess' : `${l.width}@${l.offset ?? '-'}`,
+    ]),
+    [
+      ['거실-주방', 'open'],
+      ['주방-현관', 'open'],
+      ['침실-발코니', '1.2@-'],
+      ['거실-침실', '0.8@1.53'],
+      ['주방-욕실', '0.8@0'],
+      ['현관-드레스룸', 'guess'],
+    ],
+  );
+  assert.equal(spec.guessed, 1);
+  assert.deepEqual(spec.rooms.find((r) => r.name === '현관').entrance, {
+    wall: 'right',
+    offset: 0.05,
+  });
+  const { state } = buildStartPlan(spec, { source: '평면도 사진에서 읽은 크기' });
+  const list = spaces(state),
+    links = doorLinks(list, state.floorplan).filter((l) => !l.closed);
+  const entry = list.find((r) => r.room.type === 'entry').roomId,
+    seen = new Set([entry]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const l of links)
+      if (!l.exterior && seen.has(l.ids[0]) !== seen.has(l.ids[1])) {
+        l.ids.forEach((id) => seen.add(id));
+        grew = true;
+      }
+  }
+  assert.equal(seen.size, list.length, '현관에서 모든 공간으로');
+  assert.equal(links.find((l) => l.exterior)?.door.wall, 'right');
+  assert.equal(links.filter((l) => l.door.open).length, 2);
 });

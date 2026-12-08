@@ -114,13 +114,40 @@ export function drawDoor(c, o, ox, oy, s, wall, selected = false) {
     hx = ox + hinge[0] * s,
     hy = oy + hinge[1] * s;
   c.save();
-  c.strokeStyle = PAPER;
-  c.lineCap = 'butt';
-  c.lineWidth = wall;
-  c.beginPath();
-  c.moveTo(hx, hy);
-  c.lineTo(hx + along[0] * w, hy + along[1] * w);
-  c.stroke();
+  if (o.open && o.fills) {
+    // 트인 통로는 벽 자리를 양쪽 방의 바닥색으로 이어 칠하고 두 공간의 경계만 가는 점선으로 남긴다.
+    const half = wall / 2,
+      cx = ox + o.x * s,
+      cz = oy + o.z * s;
+    o.fills.forEach((color, k) => {
+      const rect = o.vertical
+        ? [k ? cx : cx - half, cz - w / 2, half, w]
+        : [cx - w / 2, k ? cz : cz - half, w, half];
+      c.fillStyle = color;
+      c.fillRect(...rect);
+      c.fillStyle = 'rgba(255,255,255,0.34)';
+      c.fillRect(...rect);
+    });
+  } else {
+    c.strokeStyle = PAPER;
+    c.lineCap = 'butt';
+    c.lineWidth = wall;
+    c.beginPath();
+    c.moveTo(hx, hy);
+    c.lineTo(hx + along[0] * w, hy + along[1] * w);
+    c.stroke();
+  }
+  if (o.open) {
+    c.strokeStyle = selected ? '#d9a21b' : 'rgba(42,40,36,0.32)';
+    c.lineWidth = selected ? 3 : 1;
+    c.setLineDash(selected ? [] : [4, 4]);
+    c.beginPath();
+    c.moveTo(hx, hy);
+    c.lineTo(hx + along[0] * w, hy + along[1] * w);
+    c.stroke();
+    c.restore();
+    return;
+  }
   c.strokeStyle = '#77776b';
   c.lineWidth = 1;
   c.beginPath();

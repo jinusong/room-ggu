@@ -565,7 +565,7 @@ export function StartDialog() {
       spec,
       source: PHOTO_SOURCE,
       title: '평면도 사진에서 읽은 구조',
-      message: `평면도 사진에서 공간 ${spec.rooms.length}개를 읽어 시작했어요. 자동으로 읽은 초안이라 방 크기·문 위치를 사진과 비교해 고쳐 주세요.`,
+      message: `평면도 사진에서 공간 ${spec.rooms.length}개를 읽어 시작했어요.${spec.guessed ? ` 문 ${spec.guessed}개는 사진에서 찾지 못해 맞닿은 벽에 어림해 두었어요.` : ''} 자동으로 읽은 초안이라 방 크기·문 위치를 사진과 비교해 고쳐 주세요.`,
     };
   }, [path, size, mirror, count, photo]);
 

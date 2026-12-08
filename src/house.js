@@ -301,7 +301,15 @@ export class HouseScene extends PlanCanvas {
     }
     for (const o of layout.windows) drawWindow(c, o, ox, oy, scale, wall);
     const picked = this.doorSelected;
-    for (const o of layout.openings)
+    // 트인 통로는 벽 자리를 양쪽 방 바닥색으로 칠한다(앞: 왼쪽·위쪽 방).
+    const floorOf = (o) => {
+      if (!o.open) return o;
+      const [a, b] = o.roomIds.map((id) => layout.rooms.find((r) => r.roomId === id));
+      if (!a || !b) return o;
+      const first = o.vertical ? a.position.x < o.x : a.position.z < o.z;
+      return { ...o, fills: (first ? [a, b] : [b, a]).map((r) => r.room.floorColor) };
+    };
+    for (const o of layout.openings.map(floorOf))
       drawDoor(
         c,
         o,

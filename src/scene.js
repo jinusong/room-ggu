@@ -513,7 +513,7 @@ export class RoomScene {
             start: (o.vertical ? o.z : o.x) - o.width / 2,
             end: (o.vertical ? o.z : o.x) + o.width / 2,
             bottom: 0,
-            top: DOOR_H,
+            top: o.open ? h + 1 : DOOR_H,
           })),
         ...windows
           .filter((o) => o.wall === wall)
@@ -530,6 +530,7 @@ export class RoomScene {
     for (const o of windows) this.room.add(windowModel(o));
     for (const o of doors) {
       if (o.exterior) this.room.add(openingModel({ ...o, roomIds: [this.state.roomId] }));
+      if (o.open) continue;
       const { hinge, along, leaf } = doorSwing(o),
         points = [new T.Vector3(hinge[0] + leaf[0] * o.width, 0.004, hinge[1] + leaf[1] * o.width)];
       points.unshift(new T.Vector3(hinge[0], 0.004, hinge[1]));

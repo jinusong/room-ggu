@@ -323,6 +323,38 @@ for (const size of [
   });
 }
 
+test('문을 벽 없이 튼 통로로 바꾸고 막대에서 다시 문으로 되돌린다', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const { studio, bath } = await openHouse(page);
+  const ids = [studio, bath];
+  await page.getByRole('button', { name: '도구 열기' }).click();
+  await page.locator('[data-tool=floorplan]').click();
+  const list = page.locator('.house-doors').last();
+  await list.locator('summary').click();
+  await list.getByRole('button', { name: '벽 없이 트기' }).click();
+  await expect(list.locator('summary')).toContainText('문 0개, 트인 통로 1곳');
+  await expect(list).toContainText('벽 없이 트임');
+  expect((await stored(page)).floorplan.doors).toEqual([{ rooms: ids, open: true }]);
+  // 통로를 누르면 폭·여는 방향 대신 문으로 바꾸기와 벽으로 막기만 보인다.
+  await page.evaluate((ids) => window.__roomggu.store.pickDoor(ids), ids);
+  const bar = page.locator('[data-door-bar]');
+  await expect(bar).toContainText('트인 통로');
+  await expect(bar.getByRole('button', { name: '문 폭 5cm 늘리기' })).toHaveCount(0);
+  // 3D와 1인칭에서도 오류 없이 그린다.
+  await page.evaluate(() => window.__roomggu.store.setThree(true));
+  await frames(page);
+  await page.evaluate(() => window.__roomggu.store.setThree(false));
+  await page.evaluate((ids) => window.__roomggu.store.pickDoor(ids), ids);
+  await bar.getByRole('button', { name: '문으로 바꾸기' }).click();
+  await expect(list.locator('summary')).toContainText('문 1개');
+  expect((await stored(page)).floorplan.doors).toBeUndefined();
+  // 실행 취소로 통로가 돌아온다.
+  await page.locator('#undo').click();
+  expect((await stored(page)).floorplan.doors).toEqual([{ rooms: ids, open: true }]);
+  expect(errors).toEqual([]);
+});
+
 test('지우지 말라는 연결 문은 그대로 두고 실제 닫기 요청은 실행한다', async ({ page }) => {
   const { studio, bath } = await openHouse(page);
   const ids = [studio, bath];
