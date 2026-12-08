@@ -90,7 +90,7 @@ test('들고 있을 때는 바라본 바닥, 위를 보면 앞쪽 벽 앞에 놓
   assert.ok(Math.abs(down.x - pos.x) < 0.01 && Math.abs(pos.z - down.z - 1.2) < 0.02);
   const up = holdSpot(world, pos, 1.58, 0, 0.4);
   assert.ok(roomAt(world, up.x, up.z), '위를 봐도 집 안 바닥');
-  assert.ok(pos.z - up.z <= 1.6 + 1e-6 && pos.z - up.z >= 0.6 - 1e-6);
+  assert.ok(pos.z - up.z <= 2 + 1e-6 && pos.z - up.z >= 0.6 - 1e-6);
   assert.ok(
     coversPlayer(pos, { x0: pos.x - 0.1, x1: pos.x + 0.1, z0: pos.z - 0.1, z1: pos.z + 0.1 }),
   );

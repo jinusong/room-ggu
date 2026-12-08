@@ -32,6 +32,7 @@ import { TEXT_MODELS, sizeText } from '../app/models.js';
 import { THEMES } from '../app/design.js';
 import { FURNITURE_SETS, HOME_OPTION_NOTE, setPicks } from '../app/start-plans.js';
 import { Icon } from './icons.js';
+import { useThumbnails } from './use-thumbnails.js';
 import {
   Stepper,
   MiniPlan,
@@ -1022,26 +1023,6 @@ function FurnitureColor({ target }) {
       {target.type === 'draft' && <PlaceFoot target={target} item={item} />}
     </>
   );
-}
-
-function useThumbnails(types) {
-  const key = types?.join(',') ?? '*';
-  const [map, setMap] = useState(null);
-  useEffect(() => {
-    let live = true;
-    const id = setTimeout(() => {
-      import('../catalog-renderer.js')
-        .then((m) => {
-          if (live) setMap(m.furniturePreviews(key === '*' ? undefined : key.split(',')));
-        })
-        .catch(() => {});
-    }, 60);
-    return () => {
-      live = false;
-      clearTimeout(id);
-    };
-  }, [key]);
-  return map;
 }
 
 function Recommendations({ spec }) {

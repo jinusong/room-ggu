@@ -62,14 +62,25 @@
   position: absolute;
   left: 16px;
   bottom: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  max-width: 560px;
+  display: grid;
+  gap: 6px;
   padding: 10px 14px;
   border-radius: var(--rg-radius-md);
   background: color-mix(in srgb, var(--rg-surface) 92%, transparent);
   font-size: 13px;
+}
+/* 걷기·편집 두 줄. 줄 머리말은 작게 두고 키는 같은 줄에 늘어놓는다. */
+.walk-keys > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.walk-keys b {
+  min-width: 28px;
+  color: var(--rg-text-muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 .walk-keys kbd {
   display: inline-grid;
@@ -204,18 +215,20 @@
   pointer-events: auto;
 }
 .walk-bar button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 10px 0 6px;
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1px;
+  width: 72px;
+  height: 54px;
+  padding: 17px 6px 3px;
+  box-sizing: border-box;
   border: 1px solid transparent;
   border-radius: var(--rg-radius-sm);
   background: transparent;
   color: var(--rg-white);
   font: inherit;
-  font-size: 13px;
-  white-space: nowrap;
   cursor: pointer;
 }
 .walk-bar button:hover {
@@ -228,4 +241,257 @@
 .walk-bar button:focus-visible {
   outline: var(--rg-ring-width) solid var(--rg-focus);
   outline-offset: var(--rg-ring-offset);
+}
+
+.walk-aim-label {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--rg-border);
+  border-radius: 4px;
+  color: var(--rg-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.walk-aim:not(.is-hold) .walk-aim-label {
+  border-color: color-mix(in srgb, var(--rg-white) 30%, transparent);
+  color: color-mix(in srgb, var(--rg-white) 78%, transparent);
+}
+/* 네모 칸: 번호는 왼쪽 위, 이름은 가운데. 7~9(최근에 찾은 가구)는 규격 이름을 한 줄 더 적는다. */
+.walk-bar button kbd {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 10px;
+}
+.walk-bar button strong,
+.walk-bar button small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.walk-bar button strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.walk-bar button small {
+  color: color-mix(in srgb, var(--rg-white) 66%, transparent);
+  font-size: 10.5px;
+}
+.walk-bar .walk-bar-find {
+  width: 84px;
+  margin-left: 4px;
+  border-color: color-mix(in srgb, var(--rg-white) 28%, transparent);
+}
+.walk-hud.is-finding .walk-bar,
+.walk-hud.is-finding .walk-keys,
+.walk-hud.is-finding .walk-actions,
+.walk-hud.is-finding .walk-aim,
+.walk-hud.is-finding .walk-cross {
+  /* 숨겨도 포커스는 남겨 둔다. 닫으면 연 단추로 돌아간다. */
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 가구 찾기: 걷는 화면 위에 띄우는 카탈로그. 크기 단추를 누르면 그 규격을 들고 돌아간다. */
+.walk-finder-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 72px 24px 24px;
+  background: color-mix(in srgb, var(--rg-ink) 36%, transparent);
+  pointer-events: auto;
+}
+.walk-finder {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(900px, 100%);
+  height: 100%;
+  min-height: 0;
+  padding: 18px 20px 0;
+  border-radius: var(--rg-radius-lg);
+  background: var(--rg-surface);
+  color: var(--rg-text);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--rg-ink) 28%, transparent);
+}
+.walk-finder-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.walk-finder-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.walk-finder-head .mono {
+  color: var(--rg-text-muted);
+  font-family: var(--rg-mono);
+  font-size: 12px;
+}
+.walk-finder-close {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--rg-radius-sm);
+  background: transparent;
+  color: var(--rg-text);
+  cursor: pointer;
+}
+.walk-finder-close:hover {
+  background: var(--rg-surface-muted);
+}
+.walk-finder-search button {
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.walk-finder-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.walk-finder-cats .chip {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.walk-finder-count {
+  margin: 12px 0 4px;
+  color: var(--rg-text-muted);
+  font-size: 12px;
+}
+.walk-finder-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -20px;
+  padding: 0 20px;
+  overflow: auto;
+  list-style: none;
+}
+.walk-finder-list li {
+  display: grid;
+  grid-template-columns: 64px 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rg-border);
+}
+.walk-finder-thumb {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--rg-surface-muted);
+  color: var(--rg-text-muted);
+}
+.walk-finder-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.walk-finder-name {
+  display: grid;
+  gap: 1px;
+}
+.walk-finder-name strong {
+  font-size: 14px;
+  font-weight: 650;
+  word-break: keep-all;
+}
+.walk-finder-name small {
+  color: var(--rg-text-muted);
+  font-size: 12px;
+}
+.walk-finder-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.walk-finder-sizes button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--rg-border);
+  border-radius: var(--rg-radius-sm);
+  background: var(--rg-surface);
+  color: var(--rg-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.walk-finder-sizes button .mono {
+  color: var(--rg-text-muted);
+  font-family: var(--rg-mono);
+  font-size: 12px;
+}
+.walk-finder-sizes button.is-default {
+  border-color: color-mix(in srgb, var(--rg-text) 55%, transparent);
+  font-weight: 600;
+}
+.walk-finder-sizes button:hover {
+  border-color: var(--rg-text);
+  background: var(--rg-surface-muted);
+}
+.walk-finder button:focus-visible,
+.walk-finder-sizes button:focus-visible {
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
+}
+.walk-finder-empty {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
+  padding: 16px 0;
+  font-size: 14px;
+}
+.walk-finder-empty p {
+  margin: 0;
+}
+.walk-finder-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 -20px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--rg-border);
+  color: var(--rg-text-muted);
+  font-size: 12.5px;
+}
+.walk-finder-foot span {
+  margin-left: auto;
+}
+.walk-finder-foot kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--rg-border);
+  border-radius: 4px;
+  font-family: var(--rg-mono);
+  font-size: 11px;
 }
