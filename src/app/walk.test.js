@@ -102,3 +102,13 @@ test('침대는 다가온 쪽 가장자리에 앉아 바깥을 본다', () => {
   assert.ok(view.eye < eyeHeight(170));
   assert.ok(Math.hypot(view.x - bed.x, view.z - bed.z) < 1.2);
 });
+
+test('느린 화면에서 한 번에 멀리 움직여도 벽을 뚫지 않는다', () => {
+  const w = walkWorld(house('lh-26', []));
+  const living = w.rooms.find((r) => r.name === '거실·침실');
+  const z = (living.z0 + living.z1) / 2;
+  // 뛰는 속도 2.8m/s × 0.15초 = 0.42m를 벽 바로 앞에서 여러 번 민다.
+  let p = stepWalk(w, { x: (living.x0 + living.x1) / 2, z }, 10, 0);
+  for (let i = 0; i < 5; i++) p = stepWalk(w, p, 0.42, 0);
+  assert.equal(roomAt(w, p.x, p.z)?.name, '거실·침실');
+});

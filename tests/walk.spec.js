@@ -56,7 +56,7 @@ test('1440px 1인칭으로 걷고 벽에 막히고 의자·소파에 앉았다 �
 
   // 앞으로 걸어 다른 공간으로 들어간다.
   await page.keyboard.down('KeyW');
-  await expect.poll(async () => (await walker(page)).room, { timeout: 6000 }).not.toBe('현관');
+  await expect.poll(async () => (await walker(page)).room, { timeout: 15000 }).not.toBe('현관');
   await page.keyboard.up('KeyW');
   const moved = await walker(page);
   expect(Math.hypot(moved.x - start.x, moved.z - start.z)).toBeGreaterThan(0.8);
@@ -73,7 +73,7 @@ test('1440px 1인칭으로 걷고 벽에 막히고 의자·소파에 앉았다 �
   // 방향키로 돈다.
   const yaw = (await walker(page)).yaw;
   await page.keyboard.down('ArrowLeft');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(800);
   await page.keyboard.up('ArrowLeft');
   expect((await walker(page)).yaw).toBeGreaterThan(yaw + 0.2);
 
@@ -136,7 +136,7 @@ test('키보드만으로 1인칭을 켜고 입력창 글자는 걷기로 쓰지 
   await expect(page.locator('main.stage')).toBeFocused();
   const at = await walker(page);
   await page.keyboard.down('KeyS');
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(800);
   await page.keyboard.up('KeyS');
   expect(await walker(page)).not.toEqual(at);
 

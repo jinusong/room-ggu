@@ -149,7 +149,9 @@ export class WalkMode {
   }
   // 프레임마다 부른다. 움직였으면 true.
   update(now = performance.now()) {
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    // 화면이 느리게 그려지는 기기에서도 걷는 속도가 줄지 않게 한 프레임을 0.15초까지 쳐 준다.
+    // 한 번에 멀리 가도 stepWalk가 잘게 나눠 벽을 뚫지 않는다.
+    const dt = Math.min(0.15, (now - this.last) / 1000);
     this.last = now;
     if (!this.held.size) return false;
     if (this.held.has('tl')) this.yaw += TURN * dt;
