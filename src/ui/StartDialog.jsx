@@ -14,7 +14,27 @@ import {
   FURNITURE_GROUPS,
   mirrorPlan,
 } from '../app/start-plans.js';
-import { nameFor, planSpec } from '../app/plan-reader.js';
+import { nameFor, planSpec, estimateWidth, fitsRoom } from '../app/plan-reader.js';
+
+// 전체 가로를 어디서 얻었는지: 치수선에서 읽음(read), 방 넓이로 어림(estimate), 이름 없이 거칠게 어림(rough).
+// 읽은 치수가 방 넓이 어림과 30% 넘게 다르면 세부 치수 하나를 전체로 잘못 읽은 경우가 많아 어림값을 넣는다
+// (치수를 아는 공고 평면도 10장 중 4장이 이랬다. 맞게 읽은 4장은 어림과 8% 안에서 같았다).
+function widthOf(measured, estimated) {
+  const guess = estimated && {
+    widthCm: String(estimated.cm),
+    widthFrom: estimated.rough ? 'rough' : 'estimate',
+    basis: estimated.basis,
+    floor: estimated.floor,
+    readCm: null,
+  };
+  if (measured) {
+    const cm = Math.round(measured.mm / 10);
+    if (guess && !estimated.rough && Math.abs(cm / estimated.cm - 1) > 0.3)
+      return { ...guess, readCm: cm };
+    return { widthCm: String(cm), widthFrom: 'read', basis: [], readCm: null };
+  }
+  return guess || { widthCm: '', widthFrom: null, basis: [], readCm: null };
+}
 import './start.css';
 
 const PHOTO_SOURCE = '평면도 사진에서 읽은 크기';
@@ -27,6 +47,7 @@ const ROOM_NAMES = [
   '욕실',
   '발코니',
   '드레스룸',
+  '실외기실',
   '공간',
 ];
 const PATHS = [
@@ -225,6 +246,24 @@ function FurniturePicker({ picked, onChange }) {
   );
 }
 
+const basisText = (names) => names.slice(0, 3).join('·') + (names.length > 3 ? ' 등' : '');
+const WIDTH_TAG = { read: '치수선에서 읽음', estimate: '방 넓이로 어림', rough: '거칠게 어림' };
+
+function widthHelp(photo) {
+  if (photo.widthFrom === 'read')
+    return '도면 치수선에서 읽은 값이에요. 바깥 벽 중심 사이 길이가 맞는지 확인해 주세요.';
+  if (['estimate', 'rough'].includes(photo.widthFrom) && photo.floor)
+    return '방 넓이로 어림하니 집이 최저주거기준(1인 14㎡)보다 작게 나와 14㎡에 맞췄어요. 벽이 끊겨 방 둘이 하나로 읽혔을 수 있어요. 도면의 전체 치수를 확인해 고쳐 주세요.';
+  if (photo.widthFrom === 'estimate' && photo.readCm)
+    return `치수선에서 읽은 ${photo.readCm}cm는 방 넓이와 맞지 않아 세부 치수로 보고 ${basisText(photo.basis)} 넓이로 어림한 값을 넣었어요. 도면의 전체 치수를 확인해 고쳐 주세요.`;
+  if (photo.widthFrom === 'estimate')
+    return `도면에서 치수를 찾지 못해 ${basisText(photo.basis)} 넓이로 어림한 값이에요. 실제 가로를 알면 고쳐 주세요.`;
+  if (photo.widthFrom === 'rough')
+    return '방 이름을 읽지 못해 가장 큰 공간을 14㎡로 보고 어림했어요. 방 이름을 고르면 다시 어림해요. 실제 가로를 알면 고쳐 주세요.';
+  if (photo.widthFrom === 'typed') return '넣은 값으로 모든 방 크기를 계산해요.';
+  return '도면 아래·위의 전체 치수를 cm로 넣어 주세요. 이 값으로 모든 방 크기를 계산해요.';
+}
+
 // 평면도 사진: 고르기 → 읽는 중 → 결과(겹쳐 보기·방 이름·가로 치수) 또는 오류.
 function PhotoPath({ photo, setPhoto }) {
   const input = useRef(null);
@@ -251,7 +290,7 @@ function PhotoPath({ photo, setPhoto }) {
       });
       let lines = [];
       try {
-        lines = await reader.readText(canvas, (status, progress) => {
+        lines = await reader.readAllText(canvas, (status, progress) => {
           if (id !== seq.current) return;
           setPhoto((p) => ({
             ...p,
@@ -265,7 +304,8 @@ function PhotoPath({ photo, setPhoto }) {
         setPhoto((p) => ({
           ...p,
           status: 'done',
-          textError: '글자를 읽지 못했어요. 방 이름을 고르고 가로 치수를 직접 넣어 주세요.',
+          ...widthOf(null, shape.estimated),
+          textError: '글자를 읽지 못했어요. 방 이름을 고르고 전체 가로를 확인해 주세요.',
         }));
         return;
       }
@@ -287,8 +327,7 @@ function PhotoPath({ photo, setPhoto }) {
         url,
         result,
         rooms: result.labeled,
-        widthCm: result.measured ? String(Math.round(result.measured.mm / 10)) : '',
-        widthRead: !!result.measured,
+        ...widthOf(result.measured, result.estimated),
       });
     } catch (e) {
       if (id !== seq.current) return;
@@ -296,6 +335,8 @@ function PhotoPath({ photo, setPhoto }) {
     }
   }
   const { status, url, result, rooms = [] } = photo;
+  const width = Number(photo.widthCm),
+    widthOk = width >= 150 && width <= 1500;
   return (
     <div class="start-photo">
       <input
@@ -354,63 +395,86 @@ function PhotoPath({ photo, setPhoto }) {
         <>
           <label class="start-width">
             <span>도면의 전체 가로 (cm)</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min="150"
-              max="1500"
-              placeholder="예: 360"
-              value={photo.widthCm || ''}
-              aria-describedby="start-width-help"
-              onInput={(e) =>
-                setPhoto((p) => ({ ...p, widthCm: e.currentTarget.value, widthRead: false }))
-              }
-            />
-            <small id="start-width-help">
-              {photo.widthRead
-                ? '도면 치수선에서 읽은 값이에요. 바깥 벽 중심 사이 길이가 맞는지 확인해 주세요.'
-                : '도면 아래·위의 전체 치수를 cm로 넣어 주세요. 이 값으로 모든 방 크기를 계산해요.'}
+            <span class="start-width-row">
+              <input
+                type="number"
+                inputMode="numeric"
+                min="150"
+                max="1500"
+                value={photo.widthCm || ''}
+                aria-invalid={status === 'done' && !widthOk ? 'true' : undefined}
+                aria-describedby="start-width-help"
+                onInput={(e) =>
+                  setPhoto((p) => ({ ...p, widthCm: e.currentTarget.value, widthFrom: 'typed' }))
+                }
+              />
+              {WIDTH_TAG[photo.widthFrom] && (
+                <span class={`start-width-tag is-${photo.widthFrom}`}>
+                  {WIDTH_TAG[photo.widthFrom]}
+                </span>
+              )}
+            </span>
+            <small
+              id="start-width-help"
+              data-invalid={status === 'done' && !widthOk ? 'true' : undefined}
+            >
+              {status === 'done' && !widthOk && photo.widthCm
+                ? '150~1500cm 사이로 넣어 주세요.'
+                : widthHelp(photo)}
             </small>
           </label>
           <ol class="start-found" aria-label="찾은 공간">
-            {rooms.map((r, i) => (
-              <li key={i} class={r.keep === false ? 'is-off' : ''}>
-                <span class="start-badge">{i + 1}</span>
-                <select
-                  aria-label={`${i + 1}번 공간 이름`}
-                  value={ROOM_NAMES.includes(r.name) ? r.name : '공간'}
-                  onChange={(e) => {
-                    const name = e.currentTarget.value,
-                      hit = nameFor(name) || { name, type: 'studio' };
-                    setPhoto((p) => ({
-                      ...p,
-                      rooms: p.rooms.map((x, j) =>
-                        j === i ? { ...x, name, type: hit.type, read: true } : x,
-                      ),
-                    }));
-                  }}
-                >
-                  {ROOM_NAMES.map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={r.keep !== false}
+            {rooms.map((r, i) => {
+              // 한 변이 1m보다 좁은 칸은 편집기에 넣을 수 없어 끄고 이유를 적는다.
+              const narrow = widthOk && !fitsRoom(result, r, width);
+              return (
+                <li key={i} class={r.keep === false || narrow ? 'is-off' : ''}>
+                  <span class="start-badge">{i + 1}</span>
+                  <select
+                    aria-label={`${i + 1}번 공간 이름`}
+                    value={ROOM_NAMES.includes(r.name) ? r.name : '공간'}
                     onChange={(e) => {
-                      const keep = e.currentTarget.checked;
-                      setPhoto((p) => ({
-                        ...p,
-                        rooms: p.rooms.map((x, j) => (j === i ? { ...x, keep } : x)),
-                      }));
+                      const name = e.currentTarget.value,
+                        hit = nameFor(name) || { name, type: 'studio' };
+                      setPhoto((p) => {
+                        const next = p.rooms.map((x, j) =>
+                          j === i ? { ...x, name, type: hit.type, read: true } : x,
+                        );
+                        // 어림한 가로는 고친 이름으로 다시 어림한다. 직접 넣은 값은 건드리지 않는다.
+                        const again = ['estimate', 'rough'].includes(p.widthFrom)
+                          ? { ...widthOf(null, estimateWidth(p.result, next)), readCm: p.readCm }
+                          : {};
+                        return { ...p, rooms: next, ...(again.widthCm ? again : {}) };
+                      });
                     }}
-                  />
-                  포함
-                </label>
-                {!r.read && <small>이름을 읽지 못했어요</small>}
-              </li>
-            ))}
+                  >
+                    {ROOM_NAMES.map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={r.keep !== false && !narrow}
+                      disabled={narrow}
+                      onChange={(e) => {
+                        const keep = e.currentTarget.checked;
+                        setPhoto((p) => ({
+                          ...p,
+                          rooms: p.rooms.map((x, j) => (j === i ? { ...x, keep } : x)),
+                        }));
+                      }}
+                    />
+                    포함
+                  </label>
+                  {narrow ? (
+                    <small>1m보다 좁아 넣지 않아요</small>
+                  ) : (
+                    !r.read && <small>이름을 읽지 못했어요</small>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </>
       )}
@@ -420,6 +484,8 @@ function PhotoPath({ photo, setPhoto }) {
 
 function PhotoPreview({ photo }) {
   const { url, result, rooms = [] } = photo;
+  const width = Number(photo.widthCm),
+    off = (r) => r.keep === false || (width >= 150 && width <= 1500 && !fitsRoom(result, r, width));
   if (!url)
     return (
       <div class="start-empty-preview">
@@ -433,7 +499,7 @@ function PhotoPreview({ photo }) {
       {result && (
         <svg viewBox={`0 0 ${result.width} ${result.height}`} aria-hidden="true">
           {rooms.map((r, i) => (
-            <g key={i} class={r.keep === false ? 'is-off' : ''}>
+            <g key={i} class={off(r) ? 'is-off' : ''}>
               <rect x={r.x} y={r.y} width={r.w} height={r.h} />
               <circle cx={r.x + 14} cy={r.y + 14} r="11" />
               <text x={r.x + 14} y={r.y + 14} textAnchor="middle" dominantBaseline="central">

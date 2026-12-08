@@ -115,8 +115,11 @@ test('작업실에서 다시 열어 키보드로 경로를 바꾸고 방 개수�
   );
 });
 
-test('평면도 사진에서 찾은 방을 고치고 가로 치수를 넣어 시작한다', async ({ page, context }) => {
-  // 글자 인식 파일을 받을 수 없는 환경: 방 경계는 읽고 이름·치수는 직접 넣게 한다.
+test('평면도 사진에서 찾은 방을 고치고 어림한 가로를 확인해 시작한다', async ({
+  page,
+  context,
+}) => {
+  // 글자 인식 파일을 받을 수 없는 환경: 방 경계는 읽고 가로는 가장 큰 공간 넓이로 거칠게 어림해 채운다.
   await context.route(/cdn\.jsdelivr\.net|tessdata/, (route) => route.abort());
   await page.goto('/?model=off');
   await page.waitForFunction(() => window.__roomggu?.ready());
@@ -132,10 +135,30 @@ test('평면도 사진에서 찾은 방을 고치고 가로 치수를 넣어 시
   await expect(found.getByRole('listitem')).toHaveCount(3);
   await expect(dialog.getByText(/글자를 읽지 못했어요/)).toBeVisible({ timeout: 30_000 });
   const start = dialog.getByRole('button', { name: '이 구조로 시작' });
-  await expect(start).toBeDisabled();
-  await dialog.getByLabel('도면의 전체 가로 (cm)').fill('500');
-  await expect(dialog.locator('figcaption')).toContainText('공간 3개');
+  const width = dialog.getByLabel('도면의 전체 가로 (cm)');
+  // 치수를 읽지 못해도 가로를 채워 바로 시작할 수 있다. 어디서 얻은 값인지 옆에 적는다.
+  await expect(width).not.toHaveValue('');
+  await expect(dialog.locator('.start-width-tag')).toHaveText('거칠게 어림');
+  await expect(start).toBeEnabled();
+  const rough = Number(await width.inputValue());
+  expect(rough).toBeGreaterThanOrEqual(150);
+  // 방 이름을 고르면 그 방의 흔한 넓이로 다시 어림한다.
   await dialog.getByRole('combobox', { name: '1번 공간 이름' }).selectOption('욕실');
+  await expect(dialog.locator('.start-width-tag')).toHaveText('방 넓이로 어림');
+  await expect(dialog.locator('#start-width-help')).toContainText('욕실 넓이로 어림');
+  // 비우면 버튼이 꺼지고 칸과 안내가 함께 알린다. 값을 넣으면 다시 켜지고 직접 넣은 값은 어림으로 덮지 않는다.
+  await width.fill('');
+  await expect(start).toBeDisabled();
+  await expect(width).toHaveAttribute('aria-invalid', 'true');
+  await width.fill('90');
+  await expect(dialog.locator('#start-width-help')).toContainText('150~1500cm');
+  await width.fill('500');
+  await expect(start).toBeEnabled();
+  await expect(dialog.locator('.start-width-tag')).toHaveCount(0);
+  await dialog.getByRole('combobox', { name: '2번 공간 이름' }).selectOption('침실');
+  await expect(width).toHaveValue('500');
+  await dialog.getByRole('combobox', { name: '2번 공간 이름' }).selectOption('공간');
+  await expect(dialog.locator('figcaption')).toContainText('공간 3개');
   await found.getByRole('listitem').nth(1).getByRole('checkbox', { name: '포함' }).uncheck();
   await expect(dialog.locator('figcaption')).toContainText('공간 2개');
   await page.screenshot({ path: '/tmp/room-start-photo-1440.png' });
