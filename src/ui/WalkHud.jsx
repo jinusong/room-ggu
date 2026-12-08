@@ -1,10 +1,10 @@
-import { app, stopWalk, walkSit, walkHotbar } from '../app/store.js';
-import { pickById } from '../app/start-plans.js';
-import { HOTBAR } from '../walk-three.js';
+import { app, stopWalk, walkSit, walkHotbar, openWalkFinder } from '../app/store.js';
+import { HOTBAR, slotPick, SLOT_COUNT } from '../app/walk-picks.js';
 import { Icon } from './icons.js';
+import { WalkFinder } from './WalkFinder.jsx';
 
 const size = (dims) => `${dims[0]}×${dims[2]}cm`;
-const SLOTS = HOTBAR.map((id) => pickById(id));
+const slotKey = (p) => p?.key || p?.id;
 
 // 조준점 아래 안내. 바라본 가구, 들고 있는 가구와 놓을 수 있는지를 2D와 같은 말로 알린다.
 function Aim({ w }) {
@@ -13,7 +13,10 @@ function Aim({ w }) {
     return (
       <div class={`walk-aim is-hold ${h.ok ? 'is-ok' : 'is-bad'}`}>
         <strong>
-          {h.name} <span class="mono">{size(h.dims)}</span>
+          {h.name}
+          {h.label && <span class="walk-aim-label">{h.label}</span>}
+          {h.copy && <span class="walk-aim-label">하나 더</span>}{' '}
+          <span class="mono">{size(h.dims)}</span>
         </strong>
         <span>
           {h.ok
@@ -34,20 +37,60 @@ function Aim({ w }) {
         </strong>
         {w.aim.room && <span>{w.aim.room}</span>}
         <span class="walk-aim-keys">
-          <kbd>F</kbd> 집기 <kbd>Del</kbd> 빼기
+          <kbd>F</kbd> 집기 <kbd>C</kbd> 하나 더 <kbd>Del</kbd> 빼기
         </span>
       </div>
     );
   return null;
 }
 
+// 아래 칸: 1~6 기본 가구, 7~9 가구 찾기로 최근에 고른 가구, 끝에 가구 찾기.
+function Hotbar({ w }) {
+  const recent = app.view.walkRecent || [];
+  const held = w.hold?.fresh ? w.hold.key : null;
+  const slots = [];
+  for (let i = 0; i < SLOT_COUNT; i++) {
+    const p = slotPick(i, recent);
+    if (p) slots.push([i, p]);
+  }
+  return (
+    <div class="walk-bar" role="group" aria-label="새 가구 들기">
+      {slots.map(([i, p]) => (
+        <button
+          type="button"
+          key={slotKey(p)}
+          class={`${held === slotKey(p) ? 'is-held' : ''} ${i >= HOTBAR.length ? 'is-recent' : ''}`}
+          aria-pressed={held === slotKey(p)}
+          aria-label={i >= HOTBAR.length ? `${p.name} ${p.label} ${size(p.dims)}` : undefined}
+          title={i >= HOTBAR.length ? `${p.name} ${p.label} ${size(p.dims)}` : undefined}
+          onClick={() => walkHotbar(i)}
+        >
+          <kbd>{i + 1}</kbd>
+          <strong>{p.name}</strong>
+          {i >= HOTBAR.length && <small>{p.label}</small>}
+        </button>
+      ))}
+      <button
+        type="button"
+        class="walk-bar-find"
+        aria-haspopup="dialog"
+        aria-expanded={!!w.finder}
+        onClick={() => openWalkFinder()}
+      >
+        <kbd>B</kbd>
+        <Icon name="search" size={16} />
+        <strong>가구 찾기</strong>
+      </button>
+    </div>
+  );
+}
+
 export function WalkHud() {
   const w = app.view.walk;
   if (!w) return null;
   const pose = w.pose === 'sitting' ? `${w.seat || '자리'}에 앉아 보는 중` : '서서 보는 중';
-  const holding = w.hold?.fresh ? w.hold.name : null;
   return (
-    <div class="walk-hud">
+    <div class={`walk-hud ${w.finder ? 'is-finding' : ''}`}>
       <div class="walk-status" role="status">
         <Icon name="footprints" size={16} />
         <strong>1인칭</strong>
@@ -67,45 +110,47 @@ export function WalkHud() {
           {w.note}
         </p>
       )}
-      <div class="walk-bar" role="group" aria-label="새 가구 들기">
-        {SLOTS.map((p, i) => (
-          <button
-            type="button"
-            key={p.id}
-            class={holding === p.name ? 'is-held' : ''}
-            aria-pressed={holding === p.name}
-            onClick={() => walkHotbar(i)}
-          >
-            <kbd>{i + 1}</kbd>
-            <span>{p.name}</span>
-          </button>
-        ))}
-      </div>
+      <Hotbar w={w} />
       <div class="walk-keys" aria-label="조작법">
-        <span>
-          <kbd>W</kbd>
-          <kbd>A</kbd>
-          <kbd>S</kbd>
-          <kbd>D</kbd> 걷기
-        </span>
-        <span>
-          <kbd>Shift</kbd> 빨리
-        </span>
-        <span>{w.locked ? '마우스로 둘러보기' : '화면을 누르거나 끌어 둘러보기'}</span>
-        <span>
-          <kbd>←</kbd>
-          <kbd>→</kbd> 돌기
-        </span>
-        <span>
-          <kbd>E</kbd> 앉기·일어서기
-        </span>
-        <span>
-          <kbd>F</kbd>
-          {w.locked ? ' 또는 누르기' : ''} 집기·놓기
-        </span>
-        <span>
-          <kbd>Esc</kbd> {w.hold ? '원래대로' : w.locked ? '마우스 풀기' : '나가기'}
-        </span>
+        <div>
+          <b>걷기</b>
+          <span>
+            <kbd>W</kbd>
+            <kbd>A</kbd>
+            <kbd>S</kbd>
+            <kbd>D</kbd> 걷기
+          </span>
+          <span>
+            <kbd>Shift</kbd> 빨리
+          </span>
+          <span>{w.locked ? '마우스로 둘러보기' : '화면을 끌어 둘러보기'}</span>
+          <span>
+            <kbd>←</kbd>
+            <kbd>→</kbd> 돌기
+          </span>
+          <span>
+            <kbd>E</kbd> 앉기·일어서기
+          </span>
+        </div>
+        <div>
+          <b>편집</b>
+          <span>
+            <kbd>F</kbd>
+            {w.locked ? ' 또는 누르기' : ''} 집기·놓기
+          </span>
+          <span>
+            <kbd>R</kbd> 돌리기
+          </span>
+          <span>
+            <kbd>C</kbd> 하나 더
+          </span>
+          <span>
+            <kbd>Del</kbd> 빼기
+          </span>
+          <span>
+            <kbd>Esc</kbd> {w.hold ? '원래대로' : w.locked ? '마우스 풀기' : '나가기'}
+          </span>
+        </div>
       </div>
       <div class="walk-actions">
         <button type="button" class="walk-btn" onClick={walkSit}>
@@ -116,6 +161,7 @@ export function WalkHud() {
           1인칭 나가기
         </button>
       </div>
+      {w.finder && <WalkFinder />}
     </div>
   );
 }

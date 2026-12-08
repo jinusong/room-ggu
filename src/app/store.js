@@ -2,6 +2,7 @@
 // 각 턴은 상태 변경 내역(receipt)과 그 순간에 필요한 컴포넌트(surfaces)를 가진다.
 import { TYPES, ROOM_TYPES, makeRoom } from '../catalog.js';
 import { eyeHeight } from './walk.js';
+import { addRecent, loadRecent, saveRecent, slotPick, SLOT_COUNT, HOTBAR } from './walk-picks.js';
 import {
   exampleState,
   freshState,
@@ -2757,7 +2758,9 @@ export function startWalk() {
     room: null,
     locked: false,
     note: null,
+    finder: false,
   };
+  app.view.walkRecent ??= loadRecent();
   emit();
 }
 export function stopWalk() {
@@ -2823,9 +2826,40 @@ export function walkRemove(roomId, id) {
   commit();
   return `${josa(r.item.name, '을/를')} 뺐어요. 실행 취소로 되살릴 수 있어요.`;
 }
-// 아래 칸의 새 가구를 들고 시작한다(1~6과 같다).
+// 아래 칸의 새 가구를 들고 시작한다(1~9와 같다). 7~9는 가구 찾기로 최근에 고른 가구다.
 export function walkHotbar(slot) {
-  app.scenes.three?.walkMode?.startNew(slot);
+  const walker = app.scenes.three?.walkMode;
+  if (!walker || slot < 0 || slot >= SLOT_COUNT) return;
+  const pick = slotPick(slot, app.view.walkRecent || []);
+  if (pick) walker.holdPick(pick);
+  else
+    walker.status(
+      `${slot + 1}번 칸은 비어 있어요. B로 가구 찾기를 열어 고르면 ${HOTBAR.length + 1}~${SLOT_COUNT}번 칸에 남아요.`,
+    );
+}
+// 1인칭 가구 찾기. 여는 동안 마우스 잠금을 풀고 걷기를 멈춘다.
+export function openWalkFinder() {
+  const walker = app.scenes.three?.walkMode;
+  if (!app.view.walk || app.view.walk.finder || !walker?.editable()) return;
+  walker.pause();
+  app.view.walk = { ...app.view.walk, finder: true };
+  emit();
+}
+// lock: 크기를 눌러 닫을 때. 열 때 마우스가 잠겨 있었으면 다시 잠근다(사용자 동작 안에서만 잠글 수 있다).
+export function closeWalkFinder({ lock = false } = {}) {
+  if (!app.view.walk?.finder) return;
+  app.view.walk = { ...app.view.walk, finder: false };
+  app.scenes.three?.walkMode?.resume({ lock });
+  emit();
+}
+// 찾기에서 고른 규격을 들고 걷기로 돌아간다. 고른 규격은 아래 칸 7~9에 남는다.
+export function walkHold(pick) {
+  const walker = app.scenes.three?.walkMode;
+  if (!walker || !pick) return;
+  app.view.walkRecent = addRecent(app.view.walkRecent || [], pick);
+  saveRecent(app.view.walkRecent);
+  walker.holdPick(pick);
+  closeWalkFinder({ lock: true });
 }
 export function walkSit() {
   app.scenes.three?.walkMode?.toggleSit();

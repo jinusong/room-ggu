@@ -288,8 +288,8 @@ export function aimAt(world, o, d, { ignore = null, reach = REACH } = {}) {
 }
 
 // 들고 있는 가구를 놓을 바닥 위치. 조준점이 바닥을 가리키면 그 점, 멀거나 위를 보면
-// 앞쪽 벽 바로 앞(최대 손 닿는 거리)으로 끌어온다.
-export function holdSpot(world, pos, eye, yaw, pitch, reach = REACH) {
+// 앞으로 near(기본 2m, 큰 가구는 더 멀리)만큼, 앞쪽 벽이 가까우면 벽 바로 앞으로 끌어온다.
+export function holdSpot(world, pos, eye, yaw, pitch, reach = REACH, near = 2) {
   const o = { x: pos.x, y: eye, z: pos.z },
     d = rayDir(yaw, pitch);
   const { floor } = aimAt(world, o, d, { reach: 0 });
@@ -301,7 +301,7 @@ export function holdSpot(world, pos, eye, yaw, pitch, reach = REACH) {
   }
   const flat = { x: fx, y: 0, z: fz };
   const wall = wallT(world, { x: pos.x, y: 0.5, z: pos.z }, flat);
-  const dist = Math.max(0.6, Math.min(reach, 1.6, wall - 0.3));
+  const dist = Math.max(0.6, Math.min(reach, Math.max(2, near), wall - 0.3));
   return { x: pos.x + fx * dist, z: pos.z + fz * dist };
 }
 

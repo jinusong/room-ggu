@@ -1590,12 +1590,17 @@ export function walkPlacement(state, { id = null, from = null, to, x, z, angle =
     next.items = next.items.filter((a) => a.id !== id);
     item = { ...src };
   } else {
+    // 아래 칸 1~6은 '1인칭 기본 크기', 가구 찾기는 고른 규격, 하나 더 들기는 원래 가구의 출처·색을 쓴다.
     const base = makeItem(pick.type);
     item = {
       ...base,
       name: pick.name || base.name,
       dims: [...(pick.dims || base.dims)],
-      sources: ['1인칭 기본 크기', '1인칭 기본 크기', '1인칭 기본 크기'],
+      sources:
+        pick.sources?.length === 3
+          ? [...pick.sources]
+          : ['1인칭 기본 크기', '1인칭 기본 크기', '1인칭 기본 크기'],
+      ...(pick.color ? { color: pick.color } : {}),
       ...(pick.origin ? { origin: pick.origin } : {}),
     };
   }

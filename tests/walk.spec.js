@@ -277,7 +277,8 @@ test('1440px 1인칭에서 가구를 집어 다른 방으로 옮기고 새 가�
   await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
   await expect.poll(() => walker(page)).not.toBeNull();
   const hud = page.locator('.walk-hud');
-  await expect(hud.getByRole('group', { name: '새 가구 들기' }).getByRole('button')).toHaveCount(6);
+  // 기본 가구 1~6과 가구 찾기 단추. 7~9는 가구 찾기로 고르기 전에는 비어 있다.
+  await expect(hud.getByRole('group', { name: '새 가구 들기' }).getByRole('button')).toHaveCount(7);
   const before = await items(page);
   const chair = before.find((i) => i.name === '의자');
   // 바라본 가구의 이름과 치수가 조준점 아래에 뜬다.
@@ -348,6 +349,22 @@ test('1인칭에서 못 놓는 자리는 이유를 보이고 놓지 않으며 �
   await expect.poll(async () => (await walker(page)).yaw).not.toBeCloseTo(yaw0, 2);
   const camYaw = await page.evaluate(() => window.__roomggu.app.scenes.three.camera.rotation.y);
   expect(camYaw).toBeCloseTo((await walker(page)).yaw, 3);
+  const isLocked = () => page.evaluate(() => !!document.pointerLockElement);
+  if (await isLocked()) {
+    // 잠긴 채로 가구 찾기를 열면 잠금을 풀고, 크기를 누르면 다시 잠근다.
+    await page.keyboard.press('b');
+    const finder = page.getByRole('dialog', { name: '가구 찾기' });
+    await expect(finder).toBeVisible();
+    await expect.poll(isLocked).toBe(false);
+    await finder.getByRole('textbox', { name: '가구 검색' }).fill('화분');
+    await finder.getByRole('button', { name: /화분 작은 화분/ }).click();
+    await expect.poll(isLocked).toBe(true);
+    await expect(hud.locator('.walk-aim.is-hold')).toContainText('화분');
+    // 잠금이 풀리면(브라우저에서 Esc) 들고 있던 가구를 원래대로 두고 그 안내를 남긴다.
+    await page.evaluate(() => document.exitPointerLock());
+    await expect(hud.locator('.walk-note')).toContainText('원래대로');
+    await expect(hud.locator('.walk-aim.is-hold')).toHaveCount(0);
+  }
   const before = await items(page);
   // 짧게 누르면 조준점의 가구를 집는다(포인터 잠금이 안 되는 환경).
   await page.evaluate(() => {
@@ -384,4 +401,86 @@ test('1인칭에서 못 놓는 자리는 이유를 보이고 놓지 않으며 �
   await page.keyboard.press('f');
   await expect(hud.locator('.walk-note')).toContainText('일어선 뒤');
   expect(await items(page)).toEqual(before);
+});
+
+test('1440px 1인칭 가구 찾기로 카탈로그 가구를 골라 놓고 7번 칸·하나 더 들기로 다시 든다', async ({
+  page,
+}) => {
+  await start26(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
+  await expect.poll(() => walker(page)).not.toBeNull();
+  const hud = page.locator('.walk-hud');
+  const bar = hud.getByRole('group', { name: '새 가구 들기' });
+  // 7번 칸은 비어 있으면 가구 찾기를 알려 준다.
+  await page.keyboard.press('7');
+  await expect(hud.locator('.walk-note')).toContainText('7번 칸은 비어 있어요');
+  // B로 가구 찾기를 열면 검색칸에 바로 쓴다. 걷기 조작은 멈춘다.
+  await page.keyboard.press('b');
+  const finder = page.getByRole('dialog', { name: '가구 찾기' });
+  await expect(finder).toBeVisible();
+  await expect(finder.getByRole('textbox', { name: '가구 검색' })).toBeFocused();
+  await expect(finder.getByRole('status')).toContainText('전체 93종');
+  const at = await walker(page);
+  await page.keyboard.type('wasd');
+  await page.waitForTimeout(300);
+  expect(await walker(page)).toEqual(at);
+  // 없는 말이면 비어 있다고 알리고 초기화로 돌아간다.
+  await expect(finder).toContainText('에 맞는 가구가 없어요');
+  await finder.getByRole('button', { name: '검색과 분류 초기화' }).click();
+  await finder.getByRole('textbox', { name: '가구 검색' }).fill('고양이');
+  // 이름에 맞는 고양이 화장실이 먼저, 같은 분류(반려동물)의 가구가 뒤에 온다.
+  await expect(finder.locator('li').first()).toHaveAttribute('data-type', 'litter_box');
+  await expect(finder.locator('li[data-type="cat_tower"]')).toBeVisible();
+  // 크기를 누르면 그 규격을 들고 걷기로 돌아간다.
+  await finder.getByRole('button', { name: /캣타워 높은 캣타워 .*들기/ }).click();
+  await expect(finder).toHaveCount(0);
+  await expect(hud.locator('.walk-aim')).toContainText('캣타워');
+  await expect(hud.locator('.walk-aim')).toContainText('높은 캣타워');
+  const recent = bar.getByRole('button', { name: /캣타워 높은 캣타워/ });
+  await expect(recent).toHaveAttribute('aria-pressed', 'true');
+  await expect(recent.locator('kbd')).toHaveText('7');
+  expect(await aimFit(page, '거실·침실')).not.toBeNull();
+  await page.keyboard.press('f');
+  await expect(hud.locator('.walk-note')).toContainText('캣타워를 놓았어요');
+  const tower = await page.evaluate(() => {
+    const s = window.__roomggu.app.state;
+    return [s, ...s.otherRooms].flatMap((r) => r.items).find((i) => i.name === '캣타워');
+  });
+  expect(tower.sources).toEqual(Array(3).fill('사용자 선택(높은 캣타워)'));
+  // 바라본 캣타워를 C로 하나 더 든다. 크기·색이 같고 Esc로 내려놓는다.
+  expect(await aimItem(page, '캣타워', 1.6)).toBe('캣타워');
+  await expect(hud.locator('.walk-aim')).toContainText('C 하나 더');
+  await page.keyboard.press('c');
+  await expect(hud.locator('.walk-aim')).toContainText('하나 더');
+  await expect(hud.locator('.walk-aim')).toContainText(`${tower.dims[0]}×${tower.dims[2]}cm`);
+  await page.keyboard.press('Escape');
+  // 7번은 방금 고른 캣타워를 다시 든다.
+  await page.keyboard.press('7');
+  await expect(recent).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  // 가구 찾기 단추로 열고 Esc로 닫으면 그 단추로 돌아간다.
+  const findButton = bar.getByRole('button', { name: /가구 찾기/ });
+  await findButton.click();
+  await expect(finder).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(finder).toHaveCount(0);
+  await expect(findButton).toBeFocused();
+  await expect(page.locator('.walk-status')).toBeVisible();
+  // 닫은 뒤에는 다시 걷고 아래 칸으로 든다.
+  await page.keyboard.press('2');
+  await expect(bar.getByRole('button', { name: /책상/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  // 방향키로 돌아 걷기 조작이 다시 먹는지 본다(뒤가 막힌 자리일 수 있어 걷기 대신 돌기).
+  const here = await walker(page);
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => (await walker(page)).yaw).toBeGreaterThan(here.yaw + 0.2);
+  await page.keyboard.up('ArrowLeft');
+  // 새로고침해도 최근 고른 가구는 7번 칸에 남는다.
+  await page.reload();
+  await page.waitForFunction(() => window.__roomggu?.ready());
+  await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
+  await expect(bar.getByRole('button', { name: /캣타워 높은 캣타워/ })).toBeVisible();
+  expect(errors).toEqual([]);
 });
