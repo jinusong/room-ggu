@@ -1523,9 +1523,45 @@ export function buildStartPlan(spec, { source, furniture = [] } = {}) {
       },
     ];
   }
-  const { unplaced } = placePicks(next, furniture, '시작 가구 기본 크기');
+  const result = placePicks(next, furniture, '시작 가구 기본 크기');
   switchSpace(next, list[0].roomId);
-  return { state: validateState(next), unplaced };
+  return { state: validateState(next), ...result };
+}
+
+// 시작 도면의 가구는 모두 직각으로 놓인다. 같은 방 안에서 바닥 사각형끼리
+// 가장 가까운 두 점의 거리를 구한다. 걸어갈 길의 폭을 뜻하지는 않는다.
+export function nearestStartItem(state, placement) {
+  const room = spaces(state).find((r) => r.roomId === placement.roomId);
+  const item = room.items.find((a) => a.id === placement.itemId);
+  const a = footprint(item);
+  let nearest = null;
+  for (const other of room.items) {
+    if (other.id === item.id) continue;
+    const b = footprint(other);
+    const x = Math.max(0, Math.abs(item.x - other.x) - (a.w + b.w) / 2);
+    const z = Math.max(0, Math.abs(item.z - other.z) - (a.d + b.d) / 2);
+    const cm = Math.hypot(x, z) * 100;
+    if (!nearest || cm < nearest.cm) nearest = { name: other.name, cm };
+  }
+  return nearest && { name: nearest.name, cm: Math.round(nearest.cm * 10) / 10 };
+}
+
+// 시작 창에서만 다른 침대 규격을 시험한다. 입력한 치수와 순서는 그대로 두고,
+// 기본 침대 하나만 바꿔 전부 놓이는 경우에 한해 가장 가까운 작은 규격을 제안한다.
+export function previewStartPlan(spec, { source, furniture }, beds) {
+  const result = buildStartPlan(spec, { source, furniture });
+  if (!result.unplaced.length) return result;
+  const bed = furniture.find((p) => p.type === 'bed');
+  if (!bed || bed.sources?.some(isUserSource)) return result;
+  const options = beds
+    .filter((p) => !p.sources?.some(isUserSource) && p.dims[0] < bed.dims[0])
+    .sort((a, b) => b.dims[0] - a.dims[0]);
+  for (const option of options) {
+    const next = furniture.map((p) => (p === bed ? option : p));
+    const trial = buildStartPlan(spec, { source, furniture: next });
+    if (!trial.unplaced.length) return { ...result, alternative: { from: bed.id, to: option } };
+  }
+  return result;
 }
 
 // 고른 가구를 맞는 방의 빈자리에 차례로 놓는다. 맞는 방부터 찾고 어디에도 자리가 없으면
@@ -1535,7 +1571,8 @@ function placePicks(state, picks, source) {
   const list = spaces(state),
     back = state.roomId,
     placed = [],
-    unplaced = [];
+    unplaced = [],
+    missed = [];
   for (const pick of picks) {
     const kinds = PICK_ROOMS[pick.room] || PICK_ROOMS.bed;
     const targets = [
@@ -1548,24 +1585,46 @@ function placePicks(state, picks, source) {
       ),
     ];
     const base = makeItem(pick.type);
-    const room = targets.find((target) => {
-      switchSpace(state, target.roomId);
-      if (state.items.length >= MAX_ITEMS) return false;
-      const { item, free } = placeItem(state, {
-        ...base,
-        name: pick.name || base.name,
-        dims: pick.dims || base.dims,
-        sources: [source, source, source],
-        ...(pick.origin ? { origin: pick.origin } : {}),
-      });
-      if (!free) state.items = state.items.filter((a) => a.id !== item.id);
-      return free;
+    const draft = sanitizeItem({
+      ...base,
+      name: pick.name || base.name,
+      dims: pick.dims || base.dims,
+      sources: pick.sources ?? [source, source, source],
+      ...(pick.origin ? { origin: pick.origin } : {}),
     });
-    if (room) placed.push({ name: pick.name || base.name, room: room.name, roomId: room.roomId });
-    else unplaced.push(pick.name || base.name);
+    let reason = targets.length ? 'oversize' : 'no-room';
+    for (const target of targets) {
+      switchSpace(state, target.roomId);
+      // 기본 방향이 너무 크거나 빈자리가 없을 때만 직각으로 돌려 다시 찾는다.
+      // 문·창·다른 가구의 경계는 두 방향 모두 placeItem에서 똑같이 검사한다.
+      for (const angle of [0, 90]) {
+        if (oversizedAt({ ...draft, angle }, state.room)) continue;
+        reason = 'no-spot';
+        if (state.items.length >= MAX_ITEMS) break;
+        const { item, free } = placeItem(state, { ...draft, angle });
+        if (!free) {
+          state.items.pop();
+          continue;
+        }
+        placed.push({
+          pickId: pick.id,
+          itemId: item.id,
+          name: item.name,
+          room: target.name,
+          roomId: target.roomId,
+        });
+        reason = null;
+        break;
+      }
+      if (!reason) break;
+    }
+    if (reason) {
+      unplaced.push(draft.name);
+      missed.push({ pickId: pick.id, name: draft.name, reason });
+    }
   }
   switchSpace(state, back);
-  return { placed, unplaced };
+  return { placed, unplaced, missed };
 }
 
 // 1인칭 편집. 가구 하나를 다른 자리·다른 공간으로 옮기거나 새로 놓을 수 있는지 2D와 같은 기준으로 본다.

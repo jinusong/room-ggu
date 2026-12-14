@@ -1,6 +1,6 @@
 {
   "name": "room-ggu",
-  "version": "5.26.1",
+  "version": "5.27.0",
   "private": true,
   "type": "module",
   "scripts": {

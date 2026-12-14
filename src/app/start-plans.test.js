@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStartPlan, switchSpace, placeFurnitureSet } from './ops.js';
+import {
+  buildStartPlan,
+  switchSpace,
+  placeFurnitureSet,
+  previewStartPlan,
+  nearestStartItem,
+} from './ops.js';
 import { spaces, layoutWarnings, validateState } from '../data.js';
 import { connections } from '../floorplan.js';
 import {
@@ -73,6 +79,73 @@ test('자리가 없는 가구는 겹쳐 놓지 않고 알린다', () => {
 test('침대는 한 종류만 고르는 묶음이다', () => {
   for (const id of FURNITURE_GROUPS.bed)
     assert.equal(FURNITURE_OPTIONS.find((o) => o.id === id).type, 'bed');
+});
+
+test('기본 방향으로 너무 긴 책상도 돌려 놓고, 방보다 크면 높이까지 따져 구분한다', () => {
+  const spec = {
+    rooms: [{ id: 'room', name: '작은 방', type: 'studio', box: { x: 0, y: 0, w: 130, d: 250 } }],
+  };
+  const desk = { ...pickById('desk'), dims: [200, 74, 60] };
+  const result = buildStartPlan(spec, { furniture: [desk] });
+  assert.equal(result.placed.length, 1);
+  assert.equal(result.state.items[0].angle % 180, 90);
+  assert.equal(layoutWarnings(result.state).all.size, 0);
+  assert.equal(nearestStartItem(result.state, result.placed[0]), null);
+  for (const dims of [
+    [260, 74, 60],
+    [120, 241, 60],
+  ]) {
+    const bad = buildStartPlan(spec, { furniture: [{ ...desk, dims }] });
+    assert.equal(bad.missed[0].reason, 'oversize');
+    assert.deepEqual(bad.state.items, []);
+  }
+  const bath = { rooms: [{ ...spec.rooms[0], name: '욕실', type: 'bathroom' }] };
+  assert.equal(buildStartPlan(bath, { furniture: [desk] }).missed[0].reason, 'no-room');
+});
+
+test('16형에서 책상 치수와 출처를 유지하며 모두 놓이는 침대만 제안한다', () => {
+  const spec = LH_PLANS.find((p) => p.size === 16);
+  const beds = FURNITURE_GROUPS.bed.map(pickById);
+  const desk = {
+    ...pickById('desk'),
+    dims: [200, 74, 90],
+    sources: ['사용자 설정', '시작 가구 기본 크기', '사용자 설정'],
+  };
+  const queen = pickById('bed-queen');
+  const preview = (bed, item = desk) =>
+    previewStartPlan(spec, { source: LH_SOURCE, furniture: [bed, item] }, beds);
+  const result = preview(queen);
+  assert.equal(result.missed[0].reason, 'no-spot');
+  assert.deepEqual(result.unplaced, ['책상']);
+  assert.equal(result.placed[0].pickId, 'bed-queen');
+  assert.equal(result.alternative.to.id, 'bed-super');
+  assert.equal(preview({ ...queen, sources: desk.sources }).alternative, undefined);
+  assert.equal(preview(queen, { ...desk, dims: [400, 74, 90] }).alternative, undefined);
+  const both = preview(result.alternative.to);
+  assert.deepEqual(both.unplaced, []);
+  assert.equal(both.alternative, undefined);
+  const after = validateState(JSON.parse(JSON.stringify(both.state)));
+  const placed = after.items.find((i) => i.type === 'desk');
+  assert.deepEqual(placed.dims, desk.dims);
+  assert.deepEqual(placed.sources, desk.sources);
+  assert.deepEqual(nearestStartItem(after, both.placed[0]), { name: '책상', cm: 25 });
+  const small = preview(result.alternative.to, { ...desk, dims: [160, 74, 90] });
+  assert.deepEqual(nearestStartItem(small.state, small.placed[1]), {
+    name: '슈퍼싱글 침대',
+    cm: 65,
+  });
+  assert.equal(layoutWarnings(after).all.size, 0);
+  assert.deepEqual(pickById('desk').dims, [120, 74, 60]);
+});
+
+test('직각으로 돌린 가구의 모서리 간격과 맞닿은 가구의 0cm를 구별한다', () => {
+  const { state, placed } = buildStartPlan(LH_PLANS[1], { furniture: pick('bed-single', 'desk') });
+  const [bed, desk] = state.items;
+  Object.assign(bed, { x: 0, z: 0, dims: [100, 45, 100], angle: 0 });
+  Object.assign(desk, { x: 1.1, z: 1.5, angle: 90 });
+  assert.equal(nearestStartItem(state, placed[0]).cm, 50);
+  Object.assign(desk, { x: 0.8, z: 0 });
+  assert.equal(nearestStartItem(state, placed[0]).cm, 0);
 });
 
 test('좌우 반전은 방 상자·설비·창을 거울처럼 옮기고 다시 뒤집으면 원래대로다', () => {

@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Action, Notice } from '../design/components.jsx';
+import { Action, Measure, Notice } from '../design/components.jsx';
 import { Icon } from './icons.js';
 import { app, applyStartPlan, closeStart } from '../app/store.js';
-import { buildStartPlan } from '../app/ops.js';
+import { nearestStartItem, previewStartPlan } from '../app/ops.js';
+import { josa } from '../app/text.js';
+import { isComposingKey, parseStepperValue } from '../ui-input.js';
 import { spaces, footprint } from '../data.js';
 import { houseLayout } from '../house-geometry.js';
 import {
@@ -60,7 +62,7 @@ const PATHS = [
 ];
 
 // 실제로 만들어질 집을 그린다. 벽·문·창은 편집기의 2D와 같은 계산(houseLayout)을 쓴다.
-function PlanPreview({ state, label }) {
+function PlanPreview({ state, label, placed, active }) {
   const layout = useMemo(() => houseLayout(state), [state]);
   const list = spaces(state);
   const pad = 0.4,
@@ -68,7 +70,7 @@ function PlanPreview({ state, label }) {
     z0 = Math.min(...layout.rooms.map((r) => r.bounds.top)) - pad,
     w = Math.max(...layout.rooms.map((r) => r.bounds.right)) - x0 + pad,
     d = Math.max(...layout.rooms.map((r) => r.bounds.bottom)) - z0 + pad;
-  const font = Math.max(w, d) * 0.028;
+  const font = Math.max(w, d) * 0.032;
   return (
     <svg class="start-plan" viewBox={`${x0} ${z0} ${w} ${d}`} role="img" aria-label={label}>
       {layout.rooms.map((r) => (
@@ -91,10 +93,11 @@ function PlanPreview({ state, label }) {
         const at = layout.rooms.find((v) => v.roomId === r.roomId).position;
         return r.items.map((item) => {
           const f = footprint(item);
+          const pick = placed.find((p) => p.itemId === item.id);
           return (
             <rect
               key={item.id}
-              class={`start-item ${item.sources?.[0] === '시작 가구 기본 크기' ? 'is-picked' : ''}`}
+              class={`start-item ${pick ? 'is-picked' : ''} ${pick && pick.pickId === active ? 'is-editing' : ''}`}
               x={at.x + item.x - f.w / 2}
               y={at.z + item.z - f.d / 2}
               width={f.w}
@@ -162,7 +165,7 @@ function PlanPreview({ state, label }) {
                 textAnchor="middle"
                 class="is-dim"
               >
-                {r.room.w.toFixed(1)} × {r.room.d.toFixed(1)} m
+                {Number(r.room.w.toFixed(2))} × {Number(r.room.d.toFixed(2))} m
               </text>
             )}
           </g>
@@ -211,38 +214,36 @@ function RoomOptions({ value, onChange }) {
   );
 }
 
-function FurniturePicker({ picked, onChange }) {
+function FurniturePicker({ picked, furniture, onChange }) {
   const toggle = (id) => {
     const group = Object.values(FURNITURE_GROUPS).find((g) => g.includes(id));
-    const next = new Set(picked);
-    if (next.has(id)) next.delete(id);
-    else {
-      for (const other of group || []) next.delete(other);
-      next.add(id);
-    }
-    onChange([...next]);
+    if (picked.includes(id)) return onChange(picked.filter((p) => p !== id));
+    // 침대 종류만 바꿨을 때 책상과의 배치 순서는 바꾸지 않는다.
+    const other = picked.find((p) => group?.includes(p));
+    onChange(other ? picked.map((p) => (p === other ? id : p)) : [...picked, id], id);
   };
-  const button = (o) => (
-    <button
-      type="button"
-      key={o.id}
-      aria-pressed={picked.includes(o.id)}
-      onClick={() => toggle(o.id)}
-    >
-      {picked.includes(o.id) && <Icon name="check" size={14} />}
-      {o.name}
-      <small>
-        {o.dims[0]}×{o.dims[2]}
-      </small>
-    </button>
-  );
+  const button = (o) => {
+    const edit = furniture.find((pick) => pick.id === o.id);
+    const dims = edit?.dims || o.dims;
+    return (
+      <button
+        type="button"
+        key={o.id}
+        aria-pressed={picked.includes(o.id)}
+        onClick={() => toggle(o.id)}
+      >
+        {picked.includes(o.id) && <Icon name="check" size={14} />}
+        {o.name}
+        <small>
+          {dims[0] ?? '–'}×{dims[2] ?? '–'}
+        </small>
+      </button>
+    );
+  };
   return (
     <fieldset class="start-furniture">
       <legend>같이 놓을 가구</legend>
-      <p>
-        고른 가구는 맞는 방의 빈자리에 놓여요. 크기는 흔한 제품 치수이고 놓은 뒤 바로 고칠 수
-        있어요.
-      </p>
+      <p>가구를 고르면 가로·깊이·높이를 cm로 바꿀 수 있어요.</p>
       <div role="group" aria-label="가져갈 가구">
         {FURNITURE_OPTIONS.map(button)}
       </div>
@@ -252,6 +253,118 @@ function FurniturePicker({ picked, onChange }) {
         {HOME_OPTIONS.map(button)}
       </div>
     </fieldset>
+  );
+}
+
+const AXES = [
+  [0, '가로'],
+  [2, '깊이'],
+  [1, '높이'],
+];
+const reasonText = {
+  oversize: '이 가구는 놓을 방보다 크거나 천장보다 높아요.',
+  'no-spot': '이번 배치에선 빈자리를 찾지 못했어요.',
+  'no-room': '이 가구를 놓을 방이 없어요. 공간 종류를 확인하세요.',
+};
+
+function measuredPick(id, raw = {}) {
+  const base = pickById(id);
+  const dims = base.dims.map((n, i) => {
+    if (raw[i] == null) return n;
+    const text = raw[i].trim();
+    return /^\d+(?:[.,]\d)?$/.test(text) ? parseStepperValue(text, 1, 1500) : null;
+  });
+  const sources = dims.map((_, i) => (raw[i] == null ? '시작 가구 기본 크기' : '사용자 설정'));
+  return { ...base, dims, sources };
+}
+
+function PickSize({ furniture, active, onSelect, raw = {}, onEdit, preview }) {
+  const item = furniture.find((f) => f.id === active);
+  const placement = preview?.placed?.find((p) => p.pickId === active);
+  const nearest = placement && nearestStartItem(preview.state, placement);
+  const miss = preview?.missed?.find((p) => p.pickId === active);
+  const [touched, setTouched] = useState(() => item.dims.map((n) => n === null));
+  const invalid = AXES.filter(([i]) => item.dims[i] === null && touched[i]);
+  const edited = AXES.filter(([i]) => raw[i] != null && item.dims[i] !== null);
+  return (
+    <section class="start-measure" aria-label="가구 치수">
+      <div class="start-measure-line">
+        <label>
+          <span>가구 선택</span>
+          <select value={active} onChange={(e) => onSelect(e.currentTarget.value)}>
+            {furniture.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+                {f.origin === 'home' ? ' (집 옵션)' : ''}
+                {f.dims.includes(null)
+                  ? ' · 입력 확인'
+                  : preview?.missed?.some((m) => m.pickId === f.id)
+                    ? ' · 미배치'
+                    : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        {AXES.map(([i, label]) => {
+          const bad = invalid.some(([axis]) => axis === i);
+          return (
+            <label key={i}>
+              <span>{label} (cm)</span>
+              <input
+                inputMode="decimal"
+                aria-label={`${item.name} ${label} (cm)`}
+                aria-invalid={bad || undefined}
+                aria-describedby={bad ? 'start-size-error' : undefined}
+                class={raw[i] != null && item.dims[i] !== null ? 'is-measured' : ''}
+                value={raw[i] ?? item.dims[i]}
+                onInput={(e) => onEdit({ ...raw, [i]: e.currentTarget.value })}
+                onBlur={() => setTouched((prev) => ({ ...prev, [i]: true }))}
+                onKeyDown={(e) => {
+                  if (!isComposingKey(e) && e.key === 'Enter') e.currentTarget.blur();
+                }}
+              />
+            </label>
+          );
+        })}
+        <Action
+          variant="quiet"
+          aria-label={`${item.name} 기본 치수로 되돌리기`}
+          onClick={() => {
+            setTouched({});
+            onEdit({});
+          }}
+        >
+          <Icon name="rotate-ccw" size={16} />
+          기본값
+        </Action>
+      </div>
+      <div class="start-measure-note" role="status">
+        {invalid.length ? (
+          <span id="start-size-error" class="start-error">
+            {invalid.map(([, label]) => label).join('·')}에 1~1500cm를 입력하세요. 소수점은 한
+            자리까지 써요.
+          </span>
+        ) : miss ? (
+          <span class="start-warn">{reasonText[miss.reason]}</span>
+        ) : (
+          <>
+            {placement && <strong>{placement.room}에 배치</strong>}
+            {nearest && (
+              <span>
+                도면상 {josa(nearest.name, '과/와')} 간격 약 {nearest.cm}cm
+              </span>
+            )}
+            {edited.length ? (
+              <Measure kind="recorded">
+                직접 입력 · {edited.map(([, label]) => label).join('·')}
+              </Measure>
+            ) : (
+              <Measure>기본 치수</Measure>
+            )}
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -537,11 +650,15 @@ export function StartDialog() {
   const [mirror, setMirror] = useState(false);
   const [count, setCount] = useState('rooms-0');
   const [picked, setPicked] = useState([]);
+  const [editing, setEditing] = useState(null);
+  const [edits, setEdits] = useState({});
   const [photo, setPhoto] = useState({ status: 'empty' });
   const [error, setError] = useState('');
   const current = spaces(app.state);
   const itemCount = current.reduce((n, r) => n + r.items.length, 0);
-  const furniture = picked.map(pickById).filter(Boolean);
+  const active = picked.includes(editing) ? editing : picked.at(-1);
+  const furniture = useMemo(() => picked.map((id) => measuredPick(id, edits[id])), [picked, edits]);
+  const invalid = furniture.find((item) => item.dims.includes(null));
 
   // 고른 경로의 시작 구조. 사진은 가로 치수가 있어야 만든다.
   const choice = useMemo(() => {
@@ -579,13 +696,22 @@ export function StartDialog() {
   }, [path, size, mirror, count, photo]);
 
   const preview = useMemo(() => {
-    if (!choice.spec) return null;
+    if (!choice.spec || invalid) return null;
     try {
-      return buildStartPlan(choice.spec, { source: choice.source, furniture });
+      return previewStartPlan(
+        choice.spec,
+        { source: choice.source, furniture },
+        FURNITURE_GROUPS.bed.map((id) => measuredPick(id, edits[id])),
+      );
     } catch (e) {
       return { error: e.message };
     }
-  }, [choice, picked]);
+  }, [choice, furniture, edits]);
+  const alternative = preview?.alternative;
+  const selectSize = (id) => {
+    setEditing(id);
+    requestAnimationFrame(() => ref.current?.querySelector('.start-measure select')?.focus());
+  };
 
   useLayoutEffect(() => {
     const before = document.activeElement;
@@ -605,7 +731,7 @@ export function StartDialog() {
   }, []);
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape' && !e.isComposing) {
+      if (e.key === 'Escape' && !isComposingKey(e)) {
         e.stopPropagation();
         closeStart();
       }
@@ -658,7 +784,7 @@ export function StartDialog() {
         <header class="start-head">
           <div>
             <h2 id="start-title">어떻게 시작할까요?</h2>
-            <p>고른 구조는 바로 2D와 3D에서 방·문·가구를 고칠 수 있어요.</p>
+            <p>집 구조와 가구를 고르면 내 가구가 어디에 놓이는지 미리 볼 수 있어요.</p>
           </div>
           <button type="button" class="icon-btn" aria-label="닫기" onClick={closeStart}>
             <Icon name="x" size={18} />
@@ -713,34 +839,62 @@ export function StartDialog() {
               </>
             )}
             {path === 'photo' && <PhotoPath photo={photo} setPhoto={setPhoto} />}
-            <FurniturePicker picked={picked} onChange={setPicked} />
+            <FurniturePicker
+              picked={picked}
+              furniture={furniture}
+              onChange={(next, added) => {
+                setPicked(next);
+                if (added) setEditing(added);
+              }}
+            />
           </div>
-          <div class={`start-preview ${path === 'photo' ? 'is-photo' : ''}`} aria-live="polite">
-            {path === 'photo' && <PhotoPreview photo={photo} />}
-            {preview?.state && (
-              <figure>
-                <PlanPreview
-                  state={preview.state}
-                  label={`${choice.title} 미리보기, 공간 ${placed}개`}
-                />
-                <figcaption>
-                  <strong>{choice.title}</strong>
-                  <span>
-                    공간 {placed}개
-                    {picked.length > 0 && ` · 가구 ${picked.length - preview.unplaced.length}개`}
-                  </span>
-                  {preview.unplaced.length > 0 && (
-                    <span class="start-warn">
-                      자리가 없어 빼는 가구: {preview.unplaced.join(', ')}
+          <div class="start-right">
+            <div class={`start-preview ${path === 'photo' ? 'is-photo' : ''}`}>
+              {path === 'photo' && <PhotoPreview photo={photo} />}
+              {preview?.state && (
+                <figure>
+                  <PlanPreview
+                    state={preview.state}
+                    placed={preview.placed}
+                    active={active}
+                    label={`${choice.title} 미리보기, 공간 ${placed}개`}
+                  />
+                  <figcaption aria-live="polite">
+                    <strong>{choice.title}</strong>
+                    <span>
+                      공간 {placed}개
+                      {picked.length > 0 &&
+                        ` · 가구 ${preview.placed.length}개 / ${picked.length}개 배치`}
                     </span>
+                  </figcaption>
+                </figure>
+              )}
+              {preview?.error && (
+                <Notice role="alert" tone="danger">
+                  이 구조로는 만들 수 없어요: {preview.error}
+                </Notice>
+              )}
+              {invalid && (
+                <div class="start-invalid">
+                  {invalid.name} 치수를 입력하면 미리보기가 다시 나타나요.
+                  {invalid.id !== active && (
+                    <Action variant="secondary" onClick={() => selectSize(invalid.id)}>
+                      {invalid.name} 치수 고치기
+                    </Action>
                   )}
-                </figcaption>
-              </figure>
-            )}
-            {preview?.error && (
-              <Notice role="alert" tone="danger">
-                이 구조로는 만들 수 없어요: {preview.error}
-              </Notice>
+                </div>
+              )}
+            </div>
+            {active && (
+              <PickSize
+                key={active}
+                active={active}
+                furniture={furniture}
+                raw={edits[active]}
+                onSelect={selectSize}
+                preview={preview}
+                onEdit={(values) => setEdits((prev) => ({ ...prev, [active]: values }))}
+              />
             )}
           </div>
         </div>
@@ -750,10 +904,34 @@ export function StartDialog() {
               {error}
             </Notice>
           )}
-          <p>
-            {choice.wait ||
-              `지금 배치(공간 ${current.length}개, 가구 ${itemCount}개)를 바꿔요. 실행 취소로 되돌릴 수 있어요.`}
-          </p>
+          <div class="start-result">
+            <p role="status">
+              {!!preview?.unplaced?.length && (
+                <strong class="start-warn">
+                  <Icon name="triangle-alert" size={16} />
+                  이번 배치에서 빠져요 · {preview.unplaced.join(', ')}
+                </strong>
+              )}
+              {choice.wait ||
+                (invalid
+                  ? `${invalid.name} 치수를 확인하세요.`
+                  : `지금 배치(공간 ${current.length}개, 가구 ${itemCount}개)를 바꿔요. 실행 취소로 되돌릴 수 있어요.`)}
+            </p>
+            {alternative && (
+              <Action
+                variant="secondary"
+                class="start-swap"
+                onClick={() => {
+                  setPicked(picked.map((id) => (id === alternative.from ? alternative.to.id : id)));
+                  selectSize(alternative.to.id);
+                }}
+              >
+                {alternative.to.name}({alternative.to.dims[0]}×{alternative.to.dims[2]}cm)로 바꿔
+                모두 놓기
+                <Icon name="arrow-right" size={16} />
+              </Action>
+            )}
+          </div>
           <Action variant="secondary" onClick={closeStart}>
             지금 방 그대로 두기
           </Action>

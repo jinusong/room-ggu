@@ -45,7 +45,9 @@ for (const width of [1440, 1024, 390])
     await page.goto('/');
     await page.waitForFunction(() => window.__roomggu?.ready());
     // 첫 방문은 인트로부터 연다. 단추에 포커스가 있어 Enter로 바로 시작 창을 연다.
-    const intro = page.getByRole('main', { name: '이사 가기 전에 내 가구로 새 집을 꾸며 보세요' });
+    const intro = page.getByRole('main', {
+      name: '새 방에 내 침대와 책상을 둘 다 놓을 수 있을까요?',
+    });
     await expect(intro).toBeVisible();
     await expect(intro.getByRole('button', { name: '룸 꾸미기 시작' })).toBeFocused();
     await page.keyboard.press('Enter');
@@ -185,4 +187,102 @@ test('GPU가 없는 첫 방문도 시작 창을 닫고 바로 말로 방을 고�
   await page.locator('#chat-input').fill('거실 가로 4m 세로 3m');
   await page.locator('#chat-input').press('Enter');
   await expect.poll(() => page.evaluate(() => window.__roomggu.app.state.room.w)).toBe(4);
+});
+
+test('16형에서 책상 실측값을 유지해 침대 대안을 적용하고 저장·복원한다', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 720 });
+  await page.goto('/?model=off');
+  await page.getByRole('banner').getByRole('button', { name: '새 구조로 시작' }).click();
+  const dialog = page.getByRole('dialog', { name: '어떻게 시작할까요?' });
+  const mine = dialog.getByRole('group', { name: '가져갈 가구' });
+  const before = await read(page);
+  await mine.getByRole('button', { name: /^퀸 침대/ }).click();
+  await mine.getByRole('button', { name: /^책상/ }).click();
+  const width = dialog.getByLabel('책상 가로');
+  await width.fill('200');
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByLabel('책상 깊이')).toBeFocused();
+  await dialog.getByLabel('책상 깊이').fill('90');
+  await expect(dialog.locator('.start-foot')).toContainText('이번 배치에서 빠져요 · 책상');
+  await expect(dialog.locator('.start-measure')).toContainText('빈자리를 찾지 못했어요');
+  const swap = dialog.getByRole('button', { name: /슈퍼싱글 침대.*모두 놓기/ });
+  await expect(swap).toBeInViewport({ ratio: 0.99 });
+  await expect(mine.getByRole('button', { name: /^퀸 침대/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await swap.focus();
+  await page.keyboard.press('Enter');
+  const select = dialog.getByRole('combobox', { name: '가구 선택' });
+  await expect(select).toBeFocused();
+  await expect(select).toHaveValue('bed-super');
+  await expect(dialog.locator('.start-measure-note')).toContainText('책상과 간격 약 25cm');
+  await expect(swap).toHaveCount(0);
+  await select.selectOption('desk');
+  await expect(select).toBeFocused();
+  await expect(width).toHaveValue('200');
+  await expect(dialog.getByLabel('책상 깊이')).toHaveValue('90');
+  await expect(dialog.locator('.start-item.is-editing')).toHaveCount(1);
+  await width.fill('160');
+  await expect(dialog.locator('.start-measure-note')).toContainText('슈퍼싱글 침대와 간격 약 65cm');
+  await dialog.getByRole('tab', { name: '방 개수로 만들기' }).click();
+  await expect(width).toHaveValue('160');
+  await dialog.getByRole('tab', { name: '행복주택 평수' }).click();
+  expect(await read(page)).toEqual(before);
+  await dialog.getByRole('button', { name: '이 구조로 시작' }).click();
+  const applied = await read(page);
+  const desk = applied.items.find((i) => i.type === 'desk');
+  expect(desk.dims).toEqual([160, 74, 90]);
+  expect(desk.sources).toEqual(['사용자 설정', '시작 가구 기본 크기', '사용자 설정']);
+  expect(applied.items.map((i) => i.name)).toEqual(['슈퍼싱글 침대', '책상']);
+  await page.evaluate(() => window.__roomggu.store.undo({ quiet: true }));
+  expect(await read(page)).toEqual(before);
+  await page.evaluate(() => window.__roomggu.store.redo({ quiet: true }));
+  await page.reload();
+  await page.waitForFunction(() => window.__roomggu?.ready());
+  expect(await read(page)).toEqual(applied);
+});
+
+test('치수 오류를 고치거나 초기화하고 집 옵션에 입력한 한 축만 직접 설정으로 남긴다', async ({
+  page,
+}) => {
+  await page.goto('/?model=off');
+  await page.getByRole('banner').getByRole('button', { name: '새 구조로 시작' }).click();
+  const dialog = page.getByRole('dialog');
+  const start = dialog.getByRole('button', { name: '이 구조로 시작' });
+  await dialog.getByRole('radio', { name: /^36형/ }).click();
+  await dialog
+    .getByRole('group', { name: '집 옵션' })
+    .getByRole('button', { name: /냉장고/ })
+    .click();
+  const width = dialog.getByLabel('냉장고 가로');
+  for (const input of ['', '0', '1501', '33.35', '1e2']) {
+    await width.fill(input);
+    await page.keyboard.press('Tab');
+    await expect(width).toHaveAttribute('aria-invalid', 'true');
+    await expect(start).toBeDisabled();
+    await expect(dialog.locator('#start-size-error')).toContainText('1~1500cm');
+  }
+  await dialog
+    .getByRole('group', { name: '가져갈 가구' })
+    .getByRole('button', { name: /책상/ })
+    .click();
+  await expect(start).toBeDisabled();
+  await dialog.getByRole('button', { name: '냉장고 치수 고치기' }).click();
+  await expect(width).toHaveValue('1e2');
+  await width.fill('1500');
+  await expect(dialog.locator('.start-measure-note')).toContainText('방보다 크거나');
+  await dialog.getByRole('button', { name: '냉장고 기본 치수로 되돌리기' }).click();
+  await expect(width).toHaveValue('60');
+  await expect(dialog.locator('.start-measure-note')).toContainText('기본 치수');
+  await dialog.getByLabel('냉장고 높이').fill('182,5');
+  await expect(start).toBeEnabled();
+  await start.click();
+  const state = await read(page);
+  const fridge = [state, ...state.otherRooms]
+    .flatMap((r) => r.items)
+    .find((i) => i.type === 'fridge');
+  expect(fridge.origin).toBe('home');
+  expect(fridge.dims).toEqual([60, 182.5, 65]);
+  expect(fridge.sources).toEqual(['시작 가구 기본 크기', '사용자 설정', '시작 가구 기본 크기']);
 });
