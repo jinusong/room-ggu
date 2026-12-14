@@ -1,13 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import {
-  app,
-  stopWalk,
-  walkSit,
-  walkHotbar,
-  openWalkFinder,
-  walkStatus,
-  undo,
-} from '../app/store.js';
+import { app, stopWalk, walkHotbar, openWalkFinder, walkStatus, undo } from '../app/store.js';
 import { FilmButton } from './WalkFilm.jsx';
 import { WalkPaint } from './WalkPaint.jsx';
 import { HOTBAR, slotPick, SLOT_COUNT } from '../app/walk-picks.js';
@@ -19,140 +11,34 @@ import { openFromButton } from './widgets.jsx';
 
 const size = (dims) => `${dims[0]}×${dims[2]}cm`;
 const walk = () => app.scenes.three?.walkMode;
-const motions = [
-  ['tl', 'rotate-ccw', '왼쪽으로 돌기', '좌회전', 'ArrowLeft'],
-  ['f', 'arrow-up', '앞으로 걷기', '앞으로', 'W'],
-  ['tr', 'rotate-cw', '오른쪽으로 돌기', '우회전', 'ArrowRight'],
-  ['l', 'arrow-left', '왼쪽으로 이동', '왼쪽', 'A'],
-  ['b', 'arrow-down', '뒤로 걷기', '뒤로', 'S'],
-  ['r', 'arrow-right', '오른쪽으로 이동', '오른쪽', 'D'],
-];
 
-function Movement({ sitting }) {
-  const cancel = (event) => walk()?.endPress(event.pointerId, false);
-  return (
-    <section class="walk-movement" aria-label="이동">
-      <div class="walk-label">
-        <strong>{sitting ? '둘러보기' : '이동'}</strong>
-        <small>{sitting ? '화면을 끌어 둘러보세요' : '끌어 둘러보기 · 꾹 눌러 걷기'}</small>
-      </div>
-      <div class="walk-pad">
-        {motions.map(([key, icon, name, label, shortcut]) => (
-          <button
-            type="button"
-            key={key}
-            aria-label={name}
-            aria-keyshortcuts={shortcut}
-            disabled={sitting && key.length === 1}
-            class={key === 'f' ? 'is-forward' : ''}
-            title={name + ' · 누르고 있으면 계속 움직여요'}
-            onPointerDown={(e) => {
-              if (e.button !== 0 || !e.isPrimary) return;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              walk()?.startPress(key, e.pointerId);
-            }}
-            onPointerMove={(e) => {
-              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-              const b = e.currentTarget.getBoundingClientRect();
-              if (
-                e.clientX < b.left ||
-                e.clientX > b.right ||
-                e.clientY < b.top ||
-                e.clientY > b.bottom
-              )
-                cancel(e);
-            }}
-            onPointerUp={(e) => walk()?.endPress(e.pointerId)}
-            onPointerCancel={cancel}
-            onLostPointerCapture={cancel}
-            onClick={(e) => {
-              if (e.detail !== 0) return;
-              walk()?.startPress(key, 'keyboard');
-              walk()?.endPress('keyboard');
-            }}
-          >
-            <Icon name={icon} size={18} />
-            {label}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
+// 가구를 겨눴을 때만 필요한 조작과 치수를 짧게 보여 준다.
 function Aim({ w }) {
   const h = w.hold,
     target = h || w.aim;
   if (!target) return null;
   return (
-    <section
-      class={`walk-aim ${h ? (h.ok ? 'is-hold is-ok' : 'is-hold is-bad') : ''}`}
-      aria-label={h ? '들고 있는 가구' : '바라보는 가구'}
-    >
-      <div class="walk-target" aria-live="polite">
+    <div class={`walk-aim ${h ? (h.ok ? 'is-hold' : 'is-hold is-bad') : ''}`} aria-live="polite">
+      <div class="walk-target">
         <strong>
           {target.name} {h?.label} {h?.copy && '하나 더'}
         </strong>
         <span class="mono">{size(target.dims)}</span>
+        {!h && target.room && <span>{target.room}</span>}
       </div>
-      {h ? (
-        <>
-          <span class="walk-fit">
-            {h.ok
-              ? `${h.room ? `${h.room}에 ` : ''}놓을 수 있어요${h.warn ? `. ${h.warn}` : ''}`
-              : h.reason}
-          </span>
-          <div class="walk-choice">
-            <button
-              type="button"
-              class="is-primary"
-              aria-keyshortcuts="F"
-              onClick={() => walk()?.act()}
-            >
-              놓기
-            </button>
-            <button type="button" aria-keyshortcuts="R" onClick={() => walk()?.rotate()}>
-              <Icon name="rotate-cw" size={16} />
-              돌리기
-            </button>
-            <button type="button" aria-keyshortcuts="Escape" onClick={() => walk()?.cancel()}>
-              취소
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          {target.room && <span>{target.room}</span>}
-          <div class="walk-choice">
-            <button
-              type="button"
-              class="is-primary"
-              aria-keyshortcuts="F"
-              onClick={() => walk()?.act()}
-            >
-              집기
-            </button>
-            <button type="button" aria-keyshortcuts="C" onClick={() => walk()?.copy()}>
-              하나 더
-            </button>
-            <button
-              type="button"
-              aria-keyshortcuts="T"
-              onClick={openFromButton(() => walk()?.paint())}
-            >
-              색
-            </button>
-            <button type="button" aria-keyshortcuts="Delete" onClick={() => walk()?.remove()}>
-              빼기
-            </button>
-          </div>
-        </>
+      {h && (
+        <span class="walk-fit">
+          {h.ok
+            ? `${h.room ? `${h.room}에 ` : ''}놓을 수 있어요${h.warn ? `. ${h.warn}` : ''}`
+            : h.reason}
+        </span>
       )}
-    </section>
+      <span>{h ? '클릭 놓기 · R 돌리기 · Esc 취소' : '클릭 집기 · C 하나 더 · T 색'}</span>
+    </div>
   );
 }
 
-function Hotbar({ w }) {
+function Hotbar({ w, run }) {
   const recent = app.view.walkRecent || [];
   const held = w.hold?.fresh ? w.hold.key : null;
   const slots = [];
@@ -171,7 +57,7 @@ function Hotbar({ w }) {
           disabled={sitting || !!w.hold}
           aria-haspopup="dialog"
           aria-expanded={!!w.finder}
-          onClick={openFromButton(openWalkFinder)}
+          onClick={run(openWalkFinder)}
         >
           <Icon name="search" size={17} />
           가구 찾기
@@ -182,7 +68,7 @@ function Hotbar({ w }) {
           disabled={!!w.hold}
           aria-haspopup="dialog"
           aria-expanded={!!w.paint}
-          onClick={openFromButton(() => walk()?.paint())}
+          onClick={run(() => walk()?.paint())}
         >
           <Icon name="palette" size={17} />
           꾸미기
@@ -203,9 +89,9 @@ function Hotbar({ w }) {
                 aria-keyshortcuts={String(i + 1)}
                 aria-label={name}
                 title={name + ' · ' + (i + 1)}
-                onClick={() => walkHotbar(i)}
+                onClick={run(() => walkHotbar(i))}
               >
-                {i >= HOTBAR.length && <kbd>{i + 1}</kbd>}
+                <kbd>{i + 1}</kbd>
                 <span class="walk-bar-thumb" aria-hidden="true">
                   {thumbs?.get(p.type) ? (
                     <img src={thumbs.get(p.type)} alt="" />
@@ -286,196 +172,230 @@ function Shortcuts({ close }) {
   );
 }
 
-function WalkPanel({ w, help }) {
-  const sitting = w.pose === 'sitting';
-  const busy = !!w.film?.auto;
+function Tools({ w, close }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    walk()?.releaseInputs();
+    el.showModal();
+    return () => el.close();
+  }, []);
+  // 다음 창이 초점을 받기 전에 도구 창부터 닫는다.
+  const run = (action) => () => {
+    ref.current.close();
+    close();
+    action();
+  };
   return (
-    <aside class="walk-panel" aria-label="걷기 조작판">
+    <dialog
+      class="walk-tools"
+      ref={ref}
+      aria-label="걷기 도구"
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      onClick={(event) => {
+        if (event.target !== ref.current) return;
+        const { left, top, right, bottom } = ref.current.getBoundingClientRect();
+        if (
+          event.clientX < left ||
+          event.clientX > right ||
+          event.clientY < top ||
+          event.clientY > bottom
+        )
+          close();
+      }}
+    >
       <header>
-        <h2>
-          <Icon name="footprints" size={20} />
-          걸어 보기
-        </h2>
-        <button
-          class="walk-btn"
-          type="button"
-          aria-label={(w.third ? '3인칭' : '1인칭') + ' 나가기'}
-          onClick={stopWalk}
-        >
-          <Icon name="x" size={16} />
-          나가기
+        <h2>도구</h2>
+        <button class="icon-btn" aria-label="도구 닫기" onClick={close}>
+          <Icon name="x" />
         </button>
       </header>
-      <div class="walk-panel-body">
-        <div class="walk-views" role="group" aria-label="시점 전환">
-          {[false, true].map((third) => (
-            <button
-              type="button"
-              key={Number(third)}
-              aria-pressed={third === !!w.third}
-              aria-keyshortcuts="V"
-              aria-label={(third ? '3인칭' : '1인칭') + (third === !!w.third ? '' : '으로')}
-              disabled={busy || !!w.hold}
-              onClick={() => {
-                if (third !== !!w.third) walk()?.toggleView();
-              }}
-            >
-              <Icon name={third ? 'person-standing' : 'eye'} size={18} />
-              {third ? '3인칭' : '1인칭'}
-            </button>
-          ))}
-        </div>
-        {busy ? (
-          <p class="walk-auto">지금 자리에서 한 바퀴 돌고 있어요.</p>
-        ) : (
-          <>
-            <Movement sitting={sitting} />
-            <div class="walk-choice walk-poses">
-              <button type="button" onClick={() => walk()?.levelView()}>
-                시선 초기화
-              </button>
-              {!sitting && (
-                <button
-                  type="button"
-                  disabled={!!w.hold}
-                  aria-keyshortcuts="Q"
-                  aria-pressed={!!w.sideways}
-                  onClick={() => walk()?.toggleSide()}
-                >
-                  {w.sideways ? '정면으로' : '옆걸음'}
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={!sitting && !w.availableSeat}
-                title={
-                  sitting
-                    ? '일어서기'
-                    : w.availableSeat
-                      ? w.availableSeat + '에 앉기'
-                      : '의자, 소파, 침대 가까이에서 바라보세요'
-                }
-                aria-keyshortcuts="E"
-                aria-label={sitting ? '일어서기' : '앞의 자리에 앉기'}
-                onClick={walkSit}
-              >
-                {sitting ? '일어서기' : '앉기'}
-              </button>
-            </div>
-            {w.gap && (
-              <div class="walk-gap">
-                <div
-                  class="walk-gap-label"
-                  title="도면상 가구 간격이에요. 모형의 정면 너비와 옆면 두께는 키로 추정해요."
-                >
-                  <span>{w.gap.names.join(' · ')}</span>
-                  <strong>약 {w.gap.cm}cm</strong>
-                </div>
-                {w.third && (
-                  <div class="walk-comparison">
-                    <span class={!w.sideways ? 'current' : ''}>정면 {w.width}cm</span>
-                    <span class={w.sideways ? 'current' : ''}>옆면 {w.depth}cm</span>
-                  </div>
-                )}
-                <button type="button" aria-keyshortcuts="G" onClick={() => walk()?.tryGap()}>
-                  <Icon name="scan" size={17} />
-                  {w.third ? '틈 앞에 서기' : '틈 확인 · 3인칭'}
-                </button>
-              </div>
-            )}
-            {!w.third && !w.film && <Hotbar w={w} />}
-          </>
-        )}
-      </div>
-      <footer>
-        {!w.film && (
-          <button
-            type="button"
-            title="실행 취소"
-            disabled={!app.history.length || !!w.hold}
-            onClick={() => undo()}
-          >
-            <Icon name="undo-2" size={16} />
-            되돌리기
-          </button>
-        )}
-        <button type="button" disabled={busy} aria-haspopup="dialog" onClick={openFromButton(help)}>
-          <Icon name="keyboard" size={16} />
-          단축키
+      {!w.third && <Hotbar w={w} run={run} />}
+      <div class="walk-choice">
+        <button type="button" onClick={run(() => walk()?.levelView())}>
+          시선 초기화
         </button>
-        {!w.film && (
-          <button type="button" disabled={!!w.hold} onClick={() => walkStatus({ chat: true })}>
-            <Icon name="message-square" size={16} />
-            상담
-          </button>
-        )}
-      </footer>
-    </aside>
+        <button
+          type="button"
+          disabled={!app.history.length || !!w.hold}
+          onClick={run(() => undo())}
+        >
+          되돌리기
+        </button>
+        <button type="button" disabled={!!w.hold} onClick={run(() => walkStatus({ chat: true }))}>
+          상담
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+function Views({ w }) {
+  return (
+    <div class="walk-views" role="group" aria-label="시점 전환">
+      {[false, true].map((third) => (
+        <button
+          type="button"
+          key={Number(third)}
+          aria-pressed={third === !!w.third}
+          aria-keyshortcuts="V"
+          aria-label={(third ? '3인칭' : '1인칭') + (third === !!w.third ? '' : '으로')}
+          title="시점 전환 · V"
+          disabled={!!w.film?.auto || !!w.hold}
+          onClick={() => {
+            if (third !== !!w.third) walk()?.toggleView();
+          }}
+        >
+          <Icon name={third ? 'person-standing' : 'eye'} size={17} />
+          {third ? '3인칭' : '1인칭'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Status({ w }) {
+  const sitting = w.pose === 'sitting';
+  return (
+    <div class="walk-status" role="status" title={`키 ${w.height}cm`}>
+      <span class="sr-only">
+        {w.third ? '3인칭' : '1인칭'} {sitting ? '' : '서서 보는 중'}
+      </span>
+      <strong>{w.room || '준비 중'}</strong>
+      {sitting && <span>{w.seat || '자리'}에 앉아 보는 중</span>}
+      {w.sideways && <span>옆걸음</span>}
+      {w.third && !sitting ? (
+        <span title="키로 추정한 모형의 너비와 두께예요.">
+          <b class={!w.sideways ? 'walk-eye' : ''}>정면 {w.width}cm</b> ·{' '}
+          <b class={w.sideways ? 'walk-eye' : ''}>옆면 {w.depth}cm</b>
+        </span>
+      ) : (
+        <span class="walk-eye">
+          눈높이 {w.eye}cm{sitting && w.stand ? ` · 서면 ${w.stand}cm` : ''}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function WalkHints({ w }) {
+  const sitting = w.pose === 'sitting';
+  return (
+    <div class="walk-hints">
+      {sitting ? (
+        <span>E 일어서기</span>
+      ) : w.hold || w.aim ? (
+        <Aim w={w} />
+      ) : !w.hasWalked ? (
+        <>
+          <span>WASD 이동</span>
+          <span>드래그 둘러보기</span>
+          <span>Q {w.sideways ? '정면으로' : '옆걸음'}</span>
+        </>
+      ) : w.sideways ? (
+        <span>Q 정면으로</span>
+      ) : null}
+      {w.availableSeat && !w.sideways && <span>E 앉기</span>}
+      {w.locked && <span>Esc 마우스 풀기</span>}
+    </div>
   );
 }
 
 export function WalkHud() {
   const w = app.view.walk;
-  const [help, setHelp] = useState(false);
+  const [popup, setPopup] = useState(null);
   if (!w) return null;
-  const sitting = w.pose === 'sitting';
   const chat = w.chat && !w.film && !w.finder && !w.paint && !w.hold;
+  const clear = !w.paint && !w.finder && !chat;
+  const close = () => setPopup(null);
   return (
     <div
       class={`walk-hud ${w.finder ? 'is-finding' : ''} ${w.paint ? 'is-painting' : ''} ${chat ? 'is-consulting' : ''}`}
     >
       <div class="walk-screen">
         <div class="walk-banner">
-          <div class="walk-status" role="status">
-            <div>
-              <strong>{w.third ? '3인칭' : '1인칭'}</strong> <span>{w.room || '준비 중'}</span>
-            </div>
-            <div>
-              <span>
-                {sitting
-                  ? `${w.seat || '자리'}에 앉아 보는 중`
-                  : w.sideways
-                    ? '옆걸음'
-                    : '서서 보는 중'}
-              </span>
-              {!sitting && <span>키 {w.height}cm</span>}
-              {w.third && !sitting ? (
-                <span class="walk-eye">
-                  모형 {w.sideways ? '옆면 ' + w.depth : '정면 ' + w.width}cm
-                </span>
-              ) : (
-                <span class="walk-eye">
-                  눈높이 {w.eye}cm{sitting && w.stand ? ` · 서면 ${w.stand}cm` : ''}
-                </span>
-              )}
-            </div>
-          </div>
-          {!w.finder &&
-            !w.paint &&
-            (chat ? (
-              <button class="walk-btn" type="button" onClick={() => walkStatus({ chat: false })}>
-                <Icon name="footprints" />
-                걷기 조작
+          <Status w={w} />
+          {clear && <Views w={w} />}
+          {chat && (
+            <button class="walk-btn" type="button" onClick={() => walkStatus({ chat: false })}>
+              <Icon name="footprints" />
+              걷기로 돌아가기
+            </button>
+          )}
+          {clear && (
+            <div class="walk-actions">
+              {!!w.width && !w.hold && <FilmButton film={w.film} />}
+              <button
+                class="walk-btn"
+                type="button"
+                aria-label={(w.third ? '3인칭' : '1인칭') + ' 나가기'}
+                onClick={stopWalk}
+              >
+                <Icon name="x" size={16} />
+                나가기
               </button>
-            ) : (
-              w.width && !w.hold && <FilmButton film={w.film} />
-            ))}
+            </div>
+          )}
         </div>
         {!w.third && !w.film && !w.finder && !w.paint && (
-          <>
-            <span class={`walk-cross ${w.aim || w.hold ? 'is-on' : ''}`} aria-hidden="true" />
-            {!chat && <Aim w={w} />}
-          </>
+          <span class={`walk-cross ${w.aim || w.hold ? 'is-on' : ''}`} aria-hidden="true" />
         )}
-        {w.note && !w.finder && !w.paint && (
+        {w.note && clear && (
           <p class="walk-note" role="alert">
             {w.note}
           </p>
         )}
-        {w.locked && <span class="walk-locked">Esc로 마우스 풀기</span>}
+        {/* 가구 찾기·꾸미기를 닫고 돌아올 도구 단추는 같은 요소로 유지한다. */}
+        {!chat && !w.film?.auto && (
+          <div class="walk-bottom" hidden={!clear}>
+            <div class="walk-context">
+              {w.gap && !w.locked && (!w.aim || w.third) && (
+                <button
+                  type="button"
+                  class="walk-gap"
+                  aria-keyshortcuts="G"
+                  aria-label={w.third ? '틈 앞에 서기' : '틈 보기 · 3인칭'}
+                  aria-description={`${w.gap.names.join(' · ')} 사이 약 ${w.gap.cm}cm`}
+                  title="가구 사이로 이동해요. 간격은 도면 기준이에요."
+                  onClick={() => walk()?.tryGap()}
+                >
+                  <span>{w.gap.names.join(' · ')}</span>
+                  <strong>약 {w.gap.cm}cm</strong>
+                  <span>G {w.third ? '틈 앞에 서기' : '틈 보기'}</span>
+                </button>
+              )}
+              {!w.film && <WalkHints w={w} />}
+            </div>
+            {!w.locked && !w.film && (
+              <div class="walk-actions">
+                <button
+                  class="walk-btn"
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={openFromButton(() => setPopup('tools'))}
+                >
+                  <Icon name="layout-grid" size={16} />
+                  도구
+                </button>
+                <button
+                  class="walk-btn"
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={openFromButton(() => setPopup('help'))}
+                >
+                  <Icon name="keyboard" size={17} />
+                  단축키
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
-      {!chat && <WalkPanel w={w} help={() => setHelp(true)} />}
-      {help && <Shortcuts close={() => setHelp(false)} />}
+      {popup === 'tools' && <Tools w={w} close={close} />}
+      {popup === 'help' && <Shortcuts close={close} />}
       {w.finder && <WalkFinder />}
       {w.paint && <WalkPaint />}
     </div>

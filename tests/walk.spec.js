@@ -4,6 +4,18 @@ import { test, expect } from '@playwright/test';
 // 기본 30초 한도에 붙어 있어 이 파일만 90초로 둔다.
 test.describe.configure({ timeout: 90_000 });
 
+const toolsButton = (page) =>
+  page.locator('.walk-hud').getByRole('button', { name: '도구', exact: true });
+const openTools = async (page) => {
+  await toolsButton(page).click();
+  await expect(page.getByRole('dialog', { name: '걷기 도구' })).toBeVisible();
+};
+const closeTools = async (page) => {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: '걷기 도구' })).toHaveCount(0);
+  await expect(toolsButton(page)).toBeFocused();
+};
+
 const read = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__roomggu.app.state)));
 const walker = (page) =>
   page.evaluate(() => {
@@ -91,13 +103,15 @@ test('1440px 1인칭으로 걷고 벽에 막히고 의자·소파에 앉았다 �
   expect(seated.eye).toBeGreaterThan(1.0);
   await page.screenshot({ path: '/tmp/walk-sitting-1440.png' });
   await page.keyboard.press('KeyW');
-  await expect(page.locator('.walk-note')).toContainText('일어서기를 누르면');
+  await expect(page.locator('.walk-note')).toContainText('E로 일어나면');
   expect((await walker(page)).x).toBeCloseTo(seated.x, 5);
-  await page.getByRole('button', { name: '일어서기' }).click();
+  await expect(page.locator('.walk-hints')).toContainText('E 일어서기');
+  await page.keyboard.press('KeyE');
   await expect(status).toContainText('서서 보는 중');
 
   await faceSeat(page, 'sofa');
-  await page.getByRole('button', { name: '앞의 자리에 앉기' }).click();
+  await expect(page.locator('.walk-hints')).toContainText('E 앉기');
+  await page.keyboard.press('KeyE');
   await expect(status).toContainText('소파에 앉아 보는 중');
   await page.keyboard.press('KeyE');
 
@@ -145,13 +159,14 @@ test('키보드만으로 1인칭을 켜고 입력창 글자는 걷기로 쓰지 
   expect(await walker(page)).not.toEqual(at);
 
   const still = await walker(page);
+  await toolsButton(page).press('Enter');
   await page.getByRole('button', { name: '상담', exact: true }).press('Enter');
   await page.locator('#chat-input').fill('');
   await page.locator('#chat-input').pressSequentially('wasd');
   await expect(page.locator('#chat-input')).toHaveValue('wasd');
   expect(await walker(page)).toEqual(still);
 
-  await page.getByRole('button', { name: '걷기 조작', exact: true }).press('Enter');
+  await page.getByRole('button', { name: '걷기로 돌아가기', exact: true }).press('Enter');
   await page.getByRole('button', { name: '1인칭 나가기' }).click();
   await expect(page.locator('.walk-status')).toHaveCount(0);
   await expect(page.locator('#walk-start')).toBeFocused();
@@ -284,15 +299,15 @@ test('1440px 1인칭에서 가구를 집어 다른 방으로 옮기고 새 가�
   await expect.poll(() => walker(page), { timeout: 15_000 }).not.toBeNull();
   const hud = page.locator('.walk-hud');
   // 기본 가구 1~6과 가구 찾기(B)·꾸미기(T) 단추. 7~9는 가구 찾기로 고르기 전에는 비어 있다.
+  await openTools(page);
   await expect(hud.getByRole('group', { name: '새 가구 들기' }).getByRole('button')).toHaveCount(8);
+  await closeTools(page);
   const before = await items(page);
   const chair = before.find((i) => i.name === '의자');
   // 바라본 가구의 이름과 치수가 시야 하단에 뜬다.
   expect(await aimItem(page, '의자')).toBe('의자');
   await expect(hud.locator('.walk-aim')).toContainText('의자');
-  await expect(
-    hud.locator('.walk-aim').getByRole('button', { name: '집기', exact: true }),
-  ).toHaveAttribute('aria-keyshortcuts', 'F');
+  await expect(hud.locator('.walk-aim')).toContainText('클릭 집기');
   await page.keyboard.press('f');
   await expect(hud.locator('.walk-aim')).toContainText('놓기');
   // 들고 있으면 Esc는 1인칭을 끝내지 않고 원래대로 둔다.
@@ -316,9 +331,11 @@ test('1440px 1인칭에서 가구를 집어 다른 방으로 옮기고 새 가�
   await expect(hud.locator('.walk-note')).toContainText('되돌렸어요');
   await expect(hud.locator('.walk-note')).not.toContainText('주방으로 옮겼어요');
   await expect(page.locator('#toast')).not.toContainText('되돌렸어요');
-  // 조작판 2번(책상)을 들고 거실·침실 빈자리에 놓는다.
+  // 도구 창 2번(책상)을 들고 거실·침실 빈자리에 놓는다.
   await page.keyboard.press('2');
+  await openTools(page);
   await expect(hud.getByRole('button', { name: /책상/ })).toHaveAttribute('aria-pressed', 'true');
+  await closeTools(page);
   expect(await aimFit(page, '거실·침실')).not.toBeNull();
   await page.keyboard.press('f');
   await expect(hud.locator('.walk-note')).toContainText('책상을 놓았어요');
@@ -488,8 +505,10 @@ test('1440px 1인칭 가구 찾기로 카탈로그 가구를 골라 놓고 7번 
   await expect(hud.locator('.walk-aim')).toContainText('캣타워');
   await expect(hud.locator('.walk-aim')).toContainText('높은 캣타워');
   const recent = bar.getByRole('button', { name: /캣타워 높은 캣타워/ });
+  await openTools(page);
   await expect(recent).toHaveAttribute('aria-pressed', 'true');
   await expect(recent.locator('kbd')).toHaveText('7');
+  await closeTools(page);
   expect(await aimFit(page, '거실·침실')).not.toBeNull();
   await page.keyboard.press('f');
   await expect(hud.locator('.walk-note')).toContainText('캣타워를 놓았어요');
@@ -500,28 +519,29 @@ test('1440px 1인칭 가구 찾기로 카탈로그 가구를 골라 놓고 7번 
   expect(tower.sources).toEqual(Array(3).fill('사용자 선택(높은 캣타워)'));
   // 바라본 캣타워를 C로 하나 더 든다. 크기·색이 같고 Esc로 내려놓는다.
   expect(await aimItem(page, '캣타워', 1.6)).toBe('캣타워');
-  await expect(
-    hud.locator('.walk-aim').getByRole('button', { name: '하나 더', exact: true }),
-  ).toHaveAttribute('aria-keyshortcuts', 'C');
+  await expect(hud.locator('.walk-aim')).toContainText('C 하나 더');
   await page.keyboard.press('c');
   await expect(hud.locator('.walk-aim')).toContainText('하나 더');
   await expect(hud.locator('.walk-aim')).toContainText(`${tower.dims[0]}×${tower.dims[2]}cm`);
   await page.keyboard.press('Escape');
   // 7번은 방금 고른 캣타워를 다시 든다.
   await page.keyboard.press('7');
-  await expect(recent).toHaveAttribute('aria-pressed', 'true');
+  await expect(hud.locator('.walk-aim')).toContainText('높은 캣타워');
   await page.keyboard.press('Escape');
-  // 가구 찾기 단추로 열고 Esc로 닫으면 그 단추로 돌아간다.
+  // 도구에서 가구 찾기를 열고 Esc로 닫으면 도구 단추로 돌아간다.
   const findButton = bar.getByRole('button', { name: /가구 찾기/ });
+  await openTools(page);
   await findButton.click();
   await expect(finder).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(finder).toHaveCount(0);
-  await expect(findButton).toBeFocused();
+  await expect(toolsButton(page)).toBeFocused();
   await expect(page.locator('.walk-status')).toBeVisible();
-  // 닫은 뒤에는 다시 걷고 조작판으로 든다.
+  // 닫은 뒤에는 다시 걷고 도구 창으로 든다.
   await page.keyboard.press('2');
+  await openTools(page);
   await expect(bar.getByRole('button', { name: /책상/ })).toHaveAttribute('aria-pressed', 'true');
+  await closeTools(page);
   await page.keyboard.press('Escape');
   // 방향키로 돌아 걷기 조작이 다시 먹는지 본다(뒤가 막힌 자리일 수 있어 걷기 대신 돌기).
   const here = await walker(page);
@@ -532,6 +552,7 @@ test('1440px 1인칭 가구 찾기로 카탈로그 가구를 골라 놓고 7번 
   await page.reload();
   await page.waitForFunction(() => window.__roomggu?.ready());
   await page.getByRole('button', { name: '1인칭으로 걷기' }).click();
+  await openTools(page);
   await expect(bar.getByRole('button', { name: /캣타워 높은 캣타워/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -566,12 +587,12 @@ test('1440px 1인칭 꾸미기로 서 있는 방의 벽·바닥과 바라본 가
     window.__roomggu.app.scenes.three.walkMode.noLock = true;
   });
   const hud = page.locator('.walk-hud');
-  // 조작판 1~6에 가구 그림이 붙는다.
+  // 도구 창 1~6에 가구 그림이 붙는다.
+  await openTools(page);
   await expect(hud.locator('.walk-bar-thumb img')).toHaveCount(6);
+  await closeTools(page);
   expect(await aimItem(page, '2인 소파', 1.6)).toBe('2인 소파');
-  await expect(
-    hud.locator('.walk-aim').getByRole('button', { name: '색', exact: true }),
-  ).toHaveAttribute('aria-keyshortcuts', 'T');
+  await expect(hud.locator('.walk-aim')).toContainText('T 색');
   const before = await roomColors(page);
   const sofa0 = await sofaColor(page);
   const room = (await walker(page)).room;
@@ -626,11 +647,12 @@ test('1440px 1인칭 꾸미기로 서 있는 방의 벽·바닥과 바라본 가
     w.pitch = 1.2;
     w.apply();
   });
+  await openTools(page);
   await hud.getByRole('button', { name: /꾸미기/ }).click();
   await expect(panel).toContainText('가운데 점을 가구에 맞추고');
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
-  await expect(hud.getByRole('button', { name: /꾸미기/ })).toBeFocused();
+  await expect(toolsButton(page)).toBeFocused();
   // 들고 있는 동안에는 열지 않는다.
   await page.keyboard.press('2');
   await page.keyboard.press('t');
@@ -716,9 +738,10 @@ test('시점을 바꿔도 앉은 자세가 유지되고, 가구를 들거나 글
   await page.locator('#walk-start').click();
   const status = page.locator('.walk-status');
   await expect(status).toContainText('현관', { timeout: 15000 });
+  await openTools(page);
   await page.getByRole('button', { name: '상담', exact: true }).click();
   await page.locator('#chat-input').pressSequentially('vqg');
-  await page.getByRole('button', { name: '걷기 조작', exact: true }).click();
+  await page.getByRole('button', { name: '걷기로 돌아가기', exact: true }).click();
   await expect(status).toContainText('1인칭');
   await page.locator('main.stage').focus();
   await page.keyboard.press('Digit1');
@@ -745,7 +768,7 @@ test('시점을 바꿔도 앉은 자세가 유지되고, 가구를 들거나 글
   ).toBe(false);
 });
 
-test('900px에서 마우스만으로 틈 앞에 서서 옆걸음으로 지나고 시선과 배치를 복구한다', async ({
+test('900px에서 조작판 없이 화면 전체를 쓰고 G·W·Q로 틈을 지난 뒤 시선과 배치를 복구한다', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 900, height: 720 });
@@ -764,26 +787,40 @@ test('900px에서 마우스만으로 틈 앞에 서서 옆걸음으로 지나고
   const before = await read(page);
   await page.locator('#walk-start').click();
   await expect(page.locator('.walk-gap')).toContainText('35cm', { timeout: 15000 });
-  for (const label of ['가구 찾기', '꾸미기', '단축키', '상담'])
+  const checkView = async () => {
+    await expect(page.locator('.walk-panel,.walk-pad,.walk-bar')).toHaveCount(0);
+    await expect(
+      page.locator('.walk-hud').getByRole('button', {
+        name: /^(앞으로 걷기|뒤로 걷기|왼쪽으로 돌기|오른쪽으로 돌기|옆걸음|앞의 자리에 앉기)$/,
+      }),
+    ).toHaveCount(0);
+    const viewport = page.locator('#viewport-3d');
+    await expect.poll(async () => (await viewport.boundingBox()).width).toBeGreaterThanOrEqual(899);
+    const screen = await page.locator('.walk-screen').boundingBox();
+    expect(screen).toEqual(await viewport.boundingBox());
+  };
+  await checkView();
+  await expect(page.locator('.walk-hints')).toContainText('WASD');
+  await openTools(page);
+  for (const label of ['가구 찾기', '꾸미기', '시선 초기화', '상담'])
     await expect(button(label)).toBeInViewport({ ratio: 1 });
-  const view = await page.locator('#viewport-3d').boundingBox();
-  const controls = await page.locator('.walk-panel').boundingBox();
-  expect(view.x + view.width).toBeLessThanOrEqual(controls.x + 1);
-  await button('틈 확인 · 3인칭').click();
+  await closeTools(page);
+  await page.keyboard.press('KeyG');
   await expect(page.locator('.walk-status')).toContainText('3인칭');
+  await checkView();
   const holdUntil = async (check) => {
-    await button('앞으로 걷기').hover();
-    await page.mouse.down();
+    await page.keyboard.down('KeyW');
     try {
       await check();
     } finally {
-      await page.mouse.up();
+      await page.keyboard.up('KeyW');
     }
   };
   await holdUntil(() =>
     expect(page.locator('.walk-note')).toContainText('길이 막혔어요', { timeout: 15000 }),
   );
-  await button('옆걸음').click();
+  await expect(page.locator('.walk-hints')).not.toContainText('WASD');
+  await page.keyboard.press('KeyQ');
   await holdUntil(() =>
     expect
       .poll(async () => (await walker(page)).z, { timeout: 15000, intervals: [50] })
@@ -793,6 +830,7 @@ test('900px에서 마우스만으로 틈 앞에 서서 옆걸음으로 지나고
   await page.waitForTimeout(300);
   expect(await walker(page)).toEqual(stopped);
   await button('1인칭으로').click();
+  await openTools(page);
   await button('시선 초기화').click();
   expect(await page.evaluate(() => window.__roomggu.app.scenes.three.walkMode.pitch)).toBeCloseTo(
     -0.05,
@@ -806,16 +844,13 @@ test('900px에서 마우스만으로 틈 앞에 서서 옆걸음으로 지나고
   expect(await read(page)).toEqual(before);
 });
 
-test('마우스 클릭은 한 걸음, 드래그는 시선만 바꾸고 버튼으로 가구를 복제·회전·취소한다', async ({
-  page,
-}) => {
+test('드래그는 시선만 바꾸고 가구를 겨누면 필요한 키만 안내한다', async ({ page }) => {
   await start26(page);
   await page.locator('#walk-start').click();
   await page.locator('#walk-record').waitFor();
   const before = await items(page);
   const start = await walker(page);
-  await page.getByRole('button', { name: '왼쪽으로 돌기' }).click();
-  expect((await walker(page)).yaw).toBeGreaterThan(start.yaw + 0.15);
+
   const canvas = await page.locator('#viewport-3d canvas').boundingBox();
   const x = canvas.x + canvas.width / 2,
     y = canvas.y + canvas.height / 2;
@@ -824,14 +859,21 @@ test('마우스 클릭은 한 걸음, 드래그는 시선만 바꾸고 버튼으
   await page.mouse.move(x + 92, y + 64, { steps: 5 });
   await page.mouse.up();
   expect(await page.evaluate(() => !!document.pointerLockElement)).toBe(false);
+  const afterDrag = await walker(page);
+  expect(afterDrag.x).toBe(start.x);
+  expect(afterDrag.z).toBe(start.z);
+  expect(Math.abs(afterDrag.yaw - start.yaw)).toBeGreaterThan(0.15);
   await aimItem(page, '의자');
   const aim = page.locator('.walk-aim');
-  await aim.getByRole('button', { name: '하나 더' }).click();
+  await expect(aim.getByRole('button')).toHaveCount(0);
+  await expect(aim).toContainText('C 하나 더');
+  await page.keyboard.press('KeyC');
   const angle = () => page.evaluate(() => window.__roomggu.app.scenes.three.walkMode.hold.angle);
   const a = await angle();
-  await aim.getByRole('button', { name: '돌리기' }).click();
+  await expect(aim).toContainText('R 돌리기');
+  await page.keyboard.press('KeyR');
   expect(await angle()).toBe((a + 90) % 360);
-  await aim.getByRole('button', { name: '취소' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('.walk-aim.is-hold')).toHaveCount(0);
   expect(await items(page)).toEqual(before);
   await page.setViewportSize({ width: 390, height: 844 });

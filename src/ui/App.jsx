@@ -62,7 +62,7 @@ function useShortcuts() {
       if (
         app.view.film ||
         app.view.walk?.film ||
-        e.target?.closest?.('.walk-help') ||
+        e.target?.closest?.('.walk-hud dialog') ||
         e.defaultPrevented ||
         isComposingKey(e)
       )

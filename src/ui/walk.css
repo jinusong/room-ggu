@@ -6,11 +6,14 @@
 .stage.is-walking .draft-note {
   display: none;
 }
-/* 걷는 동안은 조작판과 방을 나란히 둔다. 캔버스와 화면 중앙점은 같은 영역을 쓴다. */
+/* 걷기는 화면 전체를 쓴다. 상담·꾸미기를 연 동안만 캔버스와 조준점을 함께 줄인다. */
 .app.is-desktop .stage.is-walking,
 .app:has(.is-collapsed) .stage.is-walking {
-  --walk-width: clamp(310px, 24vw, 354px);
+  --walk-width: 0px;
   right: 0;
+}
+.app.is-desktop .stage.is-walking:has(.is-painting) {
+  --walk-width: clamp(310px, 24vw, 354px);
 }
 .app.is-desktop .stage.is-walking:has(.is-consulting) {
   --walk-width: var(--desk-w);
@@ -34,7 +37,7 @@
   container-type: inline-size;
 }
 .walk-hud button,
-.walk-help {
+.walk-hud dialog {
   pointer-events: auto;
 }
 .walk-hud button {
@@ -48,186 +51,239 @@
   opacity: 0.48;
   cursor: default;
 }
-.walk-panel {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: var(--walk-width);
-  display: flex;
-  flex-direction: column;
-  background: var(--rg-surface);
-  border-left: 1px solid var(--rg-border);
-  color: var(--rg-ink);
-  pointer-events: auto;
-  overflow: hidden;
-}
-.walk-panel header,
+
 .walk-help header,
-.walk-label,
-.walk-target,
-.walk-gap-label {
+.walk-tools header,
+.walk-banner,
+.walk-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
-.walk-panel header {
-  padding: 12px 18px 8px;
-}
-.walk-panel h2,
-.walk-help h2 {
+.walk-help h2,
+.walk-tools h2 {
   margin: 0;
+  font-size: 18px;
+}
+.walk-actions,
+.walk-views,
+.walk-choice,
+.walk-status,
+.walk-gap,
+.walk-hints,
+.walk-target {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 18px;
-  font-weight: 700;
 }
-.walk-panel-body {
-  padding: 6px 18px 16px;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+.walk-banner,
+.walk-bottom {
+  position: absolute;
+  inset: 16px 16px auto;
 }
-.walk-panel button,
+.walk-banner {
+  z-index: 2;
+}
+.walk-bottom {
+  top: auto;
+  bottom: 16px;
+  align-items: flex-end;
+}
+.walk-banner .walk-actions,
+.walk-bottom .walk-actions {
+  flex-shrink: 0;
+}
+.walk-tools button:not(.icon-btn),
+.walk-views button,
 .walk-btn,
-.walk-aim button {
+.walk-gap {
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rg-ink);
+  background: var(--rg-surface);
+  border: 1px solid var(--rg-border);
+  border-radius: var(--rg-radius-md);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.walk-tools button:not(.icon-btn),
+.walk-views button,
+.walk-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 44px;
-  min-width: 0;
-  padding: 0 10px;
-  border: 1px solid var(--rg-border);
-  border-radius: var(--rg-radius-sm);
-  background: var(--rg-surface);
-  color: var(--rg-ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.walk-panel header button {
-  font-size: 13px;
-  border-color: transparent;
-  padding: 0 6px;
-}
-.walk-label {
-  margin: 20px 0 9px;
-}
-.walk-label strong {
-  font-size: 15px;
-}
-.walk-label small,
-.walk-auto {
-  font-size: 13px;
-  color: var(--rg-text-muted);
 }
 .walk-views,
-.walk-choice,
-.walk-panel footer {
-  display: flex;
-  gap: 6px;
+.walk-btn {
+  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
 }
 .walk-views {
-  padding: 4px;
-  background: var(--rg-paper);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 2px;
+  padding: 3px;
+  background: var(--rg-surface);
   border-radius: var(--rg-radius-md);
+  pointer-events: auto;
 }
-.walk-views button,
-.walk-choice button,
-.walk-panel footer button {
-  flex: 1;
+.walk-views button {
+  border: 0;
+  border-radius: var(--rg-radius-sm);
+  padding: 0 16px;
 }
-.walk-views button,
-.walk-panel footer button {
-  background: transparent;
-  border-color: transparent;
-}
-.walk-panel button:hover:not(:disabled),
-.walk-btn:hover,
-.walk-aim button:hover {
+.walk-views button:hover:not(:disabled),
+.walk-tools button:not(.icon-btn):hover:not(:disabled),
+.walk-btn:hover:not(:disabled) {
   background: var(--rg-paper);
   border-color: var(--rg-control-border);
 }
-.walk-panel .walk-views button[aria-pressed='true'],
-.walk-panel .walk-poses button[aria-pressed='true'] {
+.walk-views button[aria-pressed='true'],
+.walk-views button[aria-pressed='true']:hover:not(:disabled) {
   background: var(--rg-ink);
   color: var(--rg-white);
-  border-color: var(--rg-ink);
 }
-.walk-pad {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.walk-status,
+.walk-hints,
+.walk-gap,
+.walk-note {
+  color: var(--rg-white);
+  background: color-mix(in srgb, var(--rg-ink) 88%, transparent);
+  border-radius: var(--rg-radius-md);
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.walk-status {
+  max-width: calc(50% - 118px);
+  gap: 12px;
+}
+.walk-bottom[hidden],
+.walk-hints:empty,
+.walk-screen:has(.walk-film [role='menu']) .walk-note {
+  display: none;
+}
+.walk-hud:is(.is-consulting, .is-painting, .is-finding) .walk-status {
+  max-width: calc(100% - 156px);
+}
+.walk-hud.is-painting .walk-status {
+  max-width: 100%;
+}
+.walk-status > span:not(.sr-only),
+.walk-target span:last-child,
+.walk-status strong,
+.walk-gap span:first-child,
+.walk-target strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.walk-status strong {
+  flex: 0 1 auto;
+}
+.walk-status > span:last-child {
+  flex-shrink: 0;
+}
+.walk-status .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.walk-status b {
+  font-weight: 500;
+}
+.walk-status .walk-eye,
+.walk-gap strong {
+  color: var(--rg-measure);
+}
+.walk-context {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
 }
-.walk-pad button {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  min-height: 50px;
-  padding: 0 4px;
-}
-.walk-panel .is-forward:not(:disabled),
-.walk-aim .is-primary {
-  background: var(--rg-action);
-  border-color: var(--rg-action);
-  color: var(--rg-white);
-}
-.walk-panel .is-forward:hover:not(:disabled),
-.walk-aim .is-primary:hover {
-  background: var(--rg-action-hover);
-}
-.walk-pad button:active:not(:disabled) {
-  box-shadow: inset 0 0 0 2px var(--rg-focus);
-  filter: brightness(0.88);
-}
-.walk-poses {
-  margin-top: 10px;
+.walk-gap,
+.walk-hints {
+  gap: 14px;
+  font-size: 13px;
+  max-width: 100%;
 }
 .walk-gap {
-  display: grid;
-  gap: 10px;
-  margin-top: 18px;
-  padding: 14px;
-  background: var(--rg-paper);
-  border-radius: var(--rg-radius-md);
+  border: 0;
+  font-weight: 500;
 }
-.walk-gap-label {
+.walk-gap:hover {
+  background: var(--rg-ink);
+}
+.walk-gap span:last-child {
+  padding-left: 12px;
+  border-left: 1px solid rgb(255 255 255 / 35%);
+}
+.walk-aim {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.walk-aim .walk-target {
   font-size: 14px;
-  font-weight: 600;
+}
+.walk-aim .walk-fit {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.walk-aim.is-bad .walk-fit {
+  color: #ffc7b5;
+}
+.walk-note {
+  position: absolute;
+  top: 82px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  width: max-content;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.walk-gap-label strong {
-  font-size: 17px;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-.walk-gap-label span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.walk-comparison {
-  display: flex;
-  gap: 12px;
-  color: var(--rg-text-muted);
-  font-size: 14px;
-}
-.walk-comparison .current {
-  font-weight: 700;
+.walk-tools {
+  position: fixed;
+  inset: auto 16px 72px auto;
+  margin: 0;
+  width: 346px;
+  max-height: calc(100dvh - 150px);
+  overflow: auto;
+  border: 1px solid var(--rg-border);
+  border-radius: var(--rg-radius-lg);
+  background: var(--rg-surface);
   color: var(--rg-ink);
-  box-shadow: inset 0 -7px var(--rg-measure);
+  padding: 12px 16px 16px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
 }
-.walk-gap button {
-  width: 100%;
+.walk-tools::backdrop {
+  background: rgb(25 24 21 / 12%);
+}
+.walk-tools header {
+  margin-bottom: 8px;
+}
+.walk-tools .walk-choice button {
+  flex: 1;
+  padding: 0 6px;
 }
 .walk-bar {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rg-border);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rg-border);
+  margin-bottom: 12px;
 }
 .walk-slots {
   margin-top: 8px;
@@ -235,7 +291,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
 }
-.walk-slots button {
+.walk-tools .walk-slots button:not(.icon-btn) {
   position: relative;
   flex-direction: column;
   gap: 0;
@@ -255,7 +311,7 @@
   height: 100%;
   object-fit: contain;
 }
-.walk-slots button[aria-pressed='true'] {
+.walk-tools .walk-slots button[aria-pressed='true']:not(.icon-btn) {
   border-color: var(--rg-action);
   background: var(--rg-action-soft);
   color: var(--rg-action);
@@ -271,55 +327,6 @@
   top: 4px;
   font: 600 11px var(--rg-mono);
   color: var(--rg-text-muted);
-}
-.walk-panel footer {
-  padding: 9px 12px;
-  border-top: 1px solid var(--rg-border);
-  justify-content: space-between;
-}
-.walk-panel footer button {
-  gap: 5px;
-  padding: 0 6px;
-  font-size: 13px;
-}
-.walk-banner {
-  position: absolute;
-  inset: 16px 16px auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  z-index: 2;
-}
-.walk-status {
-  min-width: 0;
-  padding: 9px 14px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--rg-ink) 92%, transparent);
-  border-radius: var(--rg-radius-md);
-  color: var(--rg-white);
-  font-size: 14px;
-}
-.walk-status > div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  white-space: nowrap;
-}
-.walk-status > div + div {
-  margin-top: 3px;
-  font-size: 13px;
-  color: color-mix(in srgb, var(--rg-white) 86%, transparent);
-}
-.walk-status span:first-of-type {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.walk-status .walk-eye {
-  color: var(--rg-measure);
-}
-.walk-banner .walk-btn {
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.08);
 }
 .walk-cross {
   position: absolute;
@@ -339,68 +346,6 @@
   box-shadow:
     inset 0 0 0 2px var(--rg-white),
     0 0 0 1.5px color-mix(in srgb, var(--rg-ink) 60%, transparent);
-}
-.walk-aim,
-.walk-note,
-.walk-locked {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  max-width: calc(100% - 32px);
-  border-radius: var(--rg-radius-md);
-  background: var(--rg-surface);
-  box-shadow: 0 4px 18px rgb(0 0 0 / 0.14);
-  color: var(--rg-ink);
-  padding: 10px 14px;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.walk-note,
-.walk-locked {
-  top: 92px;
-  width: max-content;
-  text-align: center;
-  word-break: keep-all;
-}
-.walk-locked {
-  top: auto;
-  bottom: 16px;
-}
-.walk-aim {
-  bottom: 18px;
-  width: min(392px, calc(100% - 36px));
-  display: grid;
-  gap: 8px;
-  pointer-events: auto;
-}
-.walk-target strong {
-  min-width: 0;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-  max-height: 3em;
-  overflow: auto;
-}
-.walk-target .mono {
-  font: 500 13px var(--rg-mono);
-  white-space: nowrap;
-}
-.walk-aim .walk-choice button {
-  padding: 0 6px;
-}
-.walk-aim .walk-fit {
-  color: var(--rg-success);
-  font-size: 13px;
-  max-height: 4.5em;
-  overflow: auto;
-}
-.walk-aim.is-bad .walk-fit {
-  color: var(--rg-danger);
-}
-.walk-aim.is-bad .is-primary {
-  color: var(--rg-text-muted);
-  background: var(--rg-paper);
-  border-color: var(--rg-border);
 }
 .walk-help {
   margin: auto;
@@ -443,39 +388,6 @@
 .walk-help .icon-btn {
   width: 44px;
   height: 44px;
-}
-.walk-hud:is(.is-painting, .is-finding) .walk-panel {
-  visibility: hidden;
-}
-@media (max-height: 790px) {
-  .walk-panel header {
-    padding: 5px 14px;
-  }
-  .walk-panel-body {
-    padding: 2px 14px 8px;
-  }
-  .walk-label {
-    margin: 12px 0 7px;
-  }
-  .walk-pad button {
-    min-height: 44px;
-  }
-  .walk-gap {
-    margin-top: 12px;
-    padding: 10px;
-    gap: 6px;
-  }
-  .walk-bar {
-    margin-top: 12px;
-    padding-top: 10px;
-  }
-  .walk-panel footer {
-    padding-block: 4px;
-  }
-  .walk-bar-thumb {
-    height: 27px;
-    width: 42px;
-  }
 }
 .walk-paint {
   position: absolute;

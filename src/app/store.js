@@ -2902,7 +2902,7 @@ export function closeWalkFinder({ lock = false } = {}) {
   app.scenes.three?.walkMode?.resume({ lock });
   emit();
 }
-// 찾기에서 고른 규격을 들고 걷기로 돌아간다. 고른 규격은 아래 칸 7~9에 남는다.
+// 찾기에서 고른 규격을 들고 걷기로 돌아간다. 고른 규격은 도구의 7~9번 칸에 남는다.
 export function walkHold(pick) {
   const walker = app.scenes.three?.walkMode;
   if (!walker || !pick) return;
@@ -2924,9 +2924,6 @@ export function closeFilm() {
   app.view.film = null;
   app.scenes.three?.walkMode?.resume();
   emit();
-}
-export function walkSit() {
-  app.scenes.three?.walkMode?.toggleSit();
 }
 export function setSheet(sheet) {
   app.view.sheet = sheet;
