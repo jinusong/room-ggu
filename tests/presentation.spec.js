@@ -48,11 +48,16 @@ test('노트에서 영상 없이 시점을 넘기고, 좁은 화면에서 질문
     '0:00',
     '0:30',
     '1:15',
+    '1:40',
     '2:15',
+    '3:10',
     '3:55',
-    '4:55',
+    '4:40',
+    '5:00',
     '5:50',
+    '6:10',
   ]);
+  await expect(page.locator('.reflections .speaker')).toHaveText(['1번', '2번', '3번', '4번']);
   await expect(page.locator('#script .end')).toContainText('6:30');
   await page.locator('#side').focus();
   await page.keyboard.press('ArrowRight');

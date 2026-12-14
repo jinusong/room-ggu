@@ -317,6 +317,16 @@ summary span,
   white-space: nowrap;
   font-weight: 700;
 }
+.cue h2.handoff {
+  margin-top: 24px;
+}
+.speaker {
+  color: var(--accent);
+  margin-right: 0.35em;
+}
+.reflections p {
+  margin: 5px 0;
+}
 .cue h2 span {
   font-size: 17px;
   flex: none;
@@ -667,8 +677,16 @@ footer {
   }
   .floor-plan {
     float: right;
-    width: 36%;
+    width: 31%;
     margin: 0 0 10pt 16pt;
+  }
+  #script .cue:nth-of-type(-n + 3) h2 {
+    margin-top: 7pt;
+    font-size: 12pt;
+  }
+  #script .cue:nth-of-type(-n + 3) {
+    font-size: 10.5pt;
+    line-height: 1.4;
   }
   .measure {
     clear: both;
@@ -676,10 +694,10 @@ footer {
     margin-top: 12pt;
   }
   .measure .paper-shot {
-    width: 64%;
+    width: 57%;
   }
   .eye-level {
-    width: 81%;
+    width: 75%;
   }
   .walk-through,
   .compare-desks {
@@ -690,6 +708,16 @@ footer {
     font-size: 18pt;
     margin-top: 0;
   }
+  .cue h2.handoff {
+    font-size: 14pt;
+    margin-top: 10pt;
+  }
+  .reflections {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12pt;
+    font-size: 10pt;
+  }
   .paper-pair {
     display: flex;
     gap: 12pt;
@@ -699,6 +727,6 @@ footer {
     min-width: 0;
   }
   .compare-desks .paper-shot {
-    width: 69%;
+    width: 54%;
   }
 }

@@ -73,6 +73,10 @@
 [사이트 열기](https://jinusong.github.io/room-ggu/), [한국어 상담과 성능 QA 보고서](https://jinusong.github.io/room-ggu/review/), [v5.12 사진 검증](https://jinusong.github.io/room-ggu/review/photo/), [v5.10 개선 리뷰](https://room-ggu-review-20261117.divine-angel-0926.chatgpt.site), [기획](docs/product-plan.md) ([HTML](docs/product-plan.html)), [디자인 방향](docs/design-direction.md), [검증 기록](docs/verification.md)
 
 
+## v5.33.2 네 명이 나눠 읽는 6분 30초 대본
+
+[4인 발표 노트](https://jinusong.github.io/room-ggu/presentation/)와 [PDF](https://jinusong.github.io/room-ggu/presentation/room-ggu.pdf)에 발표자 번호를 붙였습니다. 1번이 방을 소개하고 1분 40초에 2번이 걷기 시연을 맡습니다. 3분 10초에 3번이 원리와 두 배치를 설명하고 4분 40초에 4번이 결론을 맡습니다. 5분 50초부터 네 명이 차례로 소감을 말합니다.
+
 ## v5.33.1 미디어앤테크 6분 30초 발표
 
 [발표 노트](https://jinusong.github.io/room-ggu/presentation/)와 [대본 PDF](https://jinusong.github.io/room-ggu/presentation/room-ggu.pdf)에 팀 소개부터 소감까지 일곱 구간의 시작 시간을 표시했습니다. 2분 15초에 35cm 틈을 걷고, 3분 55초에 두 책상을 비교합니다. [시연 순서표](docs/presentation.md)에는 조작과 핵심 멘트만 담았습니다. 질의응답은 발표 시간에서 뺐습니다.
