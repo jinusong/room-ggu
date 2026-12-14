@@ -555,9 +555,12 @@ footer {
   footer,
   .prep,
   summary::after,
-  #backup,
-  .end {
+  #backup {
     display: none;
+  }
+  .end {
+    padding-top: 5pt;
+    font-size: 10pt;
   }
   .layout,
   .topic,
@@ -624,8 +627,8 @@ footer {
     margin-bottom: 12pt;
   }
   .cue {
-    font-size: 11pt;
-    line-height: 1.52;
+    font-size: 10.75pt;
+    line-height: 1.48;
   }
   .cue h2 {
     margin-top: 13pt;
@@ -648,7 +651,7 @@ footer {
   }
   .paper-shot {
     display: block;
-    margin: 11pt auto;
+    margin: 8pt auto;
     break-inside: avoid;
   }
   .paper-shot img {
@@ -664,13 +667,19 @@ footer {
   }
   .floor-plan {
     float: right;
-    width: 38%;
+    width: 36%;
     margin: 0 0 10pt 16pt;
   }
   .measure {
     clear: both;
     border-top: 1px solid var(--line);
     margin-top: 12pt;
+  }
+  .measure .paper-shot {
+    width: 64%;
+  }
+  .eye-level {
+    width: 81%;
   }
   .walk-through,
   .compare-desks {
@@ -690,6 +699,6 @@ footer {
     min-width: 0;
   }
   .compare-desks .paper-shot {
-    width: 92%;
+    width: 69%;
   }
 }

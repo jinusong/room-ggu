@@ -6,6 +6,7 @@ test('인쇄용 대본에만 여섯 화면을 넣고 선택한 참고 장면은 
   await page.locator('label[for="block"]').click();
   await expect(page.locator('figure:visible')).toHaveCount(1);
   await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#script .end')).toBeVisible();
   await expect(page.locator('figure:visible')).toHaveCount(6);
   await expect(shots).toHaveCount(6);
   await shots.evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
@@ -42,7 +43,17 @@ test('노트에서 영상 없이 시점을 넘기고, 좁은 화면에서 질문
 }) => {
   await page.setViewportSize({ width: 900, height: 720 });
   await page.goto('/presentation/index.html');
-  await expect(page.locator('.cue')).toHaveCount(7);
+  await expect(page.locator('#script .kicker')).toContainText('6분 30초 발표 · 질의응답 별도');
+  await expect(page.locator('.cue h2 span')).toHaveText([
+    '0:00',
+    '0:30',
+    '1:15',
+    '2:15',
+    '3:55',
+    '4:55',
+    '5:50',
+  ]);
+  await expect(page.locator('#script .end')).toContainText('6:30');
   await page.locator('#side').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('figure:visible')).toContainText('65cm');
