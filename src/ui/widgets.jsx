@@ -3,6 +3,12 @@ import { Icon } from './icons.js';
 import { isComposingKey, parseStepperValue } from '../ui-input.js';
 import { Measure } from '../design/components.jsx';
 
+// WebKit에서는 단추를 클릭해도 초점이 옮겨지지 않는다. 창을 닫을 때 돌아올 위치를 정한다.
+export const openFromButton = (open) => (event) => {
+  event.currentTarget.focus({ preventScroll: true });
+  open();
+};
+
 // 상담 상대의 얼굴. 대화 머리와 답마다 같은 표식을 쓴다.
 export function BrandMark() {
   return (

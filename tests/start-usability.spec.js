@@ -20,8 +20,18 @@ for (const [width, height] of [
     await expect(intro.getByRole('button', { name: '새 구조로 시작' })).toBeInViewport({
       ratio: 1,
     });
-    for (const img of await intro.getByRole('img').all())
-      await expect(img).toBeInViewport({ ratio: 1 });
+    const shots = intro.getByRole('img');
+    await expect(shots).toHaveCount(3);
+    for (const img of await shots.all()) {
+      // WebKit은 둥근 테두리 안의 소수점 높이를 반올림한다. 실제 화면 경계도 따로 확인한다.
+      await expect(img).toBeInViewport({ ratio: 0.99 });
+      const box = await img.boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+      expect(await img.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+    }
     expect(await intro.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   });
 
@@ -69,10 +79,36 @@ test('주택형과 방 개수의 표준 라디오 키보드 경로와 소개 초
   await page.keyboard.press('ArrowDown');
   await expect(dialog.getByRole('radio', { name: /^방 1개/ })).toBeFocused();
   await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('banner').getByRole('button', { name: '새 구조로 시작' }),
+  ).toBeFocused();
   const logo = page.getByRole('button', { name: '룸꾸 소개 열기' });
   await logo.click();
   await page.getByRole('button', { name: '이어서 꾸미기' }).click();
   await expect(logo).toBeFocused();
+});
+
+test('새 구조 창이 열리자마자 Esc를 눌러도 한 번에 닫히고 초점이 돌아온다', async ({ page }) => {
+  await page.goto('/?model=off');
+  await page.waitForFunction(() => window.__roomggu?.ready());
+  const trigger = page.getByRole('banner').getByRole('button', { name: '새 구조로 시작' });
+  await trigger.evaluate(
+    (button) =>
+      new Promise((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (!document.querySelector('.start-dialog')) return;
+          observer.disconnect();
+          document.activeElement.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+          );
+          resolve();
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        button.click();
+      }),
+  );
+  await expect(page.locator('.start-dialog')).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });
 
 test('사진 글자 읽기를 건너뛰면 늦은 인식 결과가 직접 입력한 치수를 덮지 않는다', async ({

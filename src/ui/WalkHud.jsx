@@ -15,6 +15,7 @@ import { TYPES } from '../catalog.js';
 import { useThumbnails } from './use-thumbnails.js';
 import { Icon } from './icons.js';
 import { WalkFinder } from './WalkFinder.jsx';
+import { openFromButton } from './widgets.jsx';
 
 const size = (dims) => `${dims[0]}×${dims[2]}cm`;
 const walk = () => app.scenes.three?.walkMode;
@@ -134,7 +135,11 @@ function Aim({ w }) {
             <button type="button" aria-keyshortcuts="C" onClick={() => walk()?.copy()}>
               하나 더
             </button>
-            <button type="button" aria-keyshortcuts="T" onClick={() => walk()?.paint()}>
+            <button
+              type="button"
+              aria-keyshortcuts="T"
+              onClick={openFromButton(() => walk()?.paint())}
+            >
               색
             </button>
             <button type="button" aria-keyshortcuts="Delete" onClick={() => walk()?.remove()}>
@@ -166,7 +171,7 @@ function Hotbar({ w }) {
           disabled={sitting || !!w.hold}
           aria-haspopup="dialog"
           aria-expanded={!!w.finder}
-          onClick={() => openWalkFinder()}
+          onClick={openFromButton(openWalkFinder)}
         >
           <Icon name="search" size={17} />
           가구 찾기
@@ -177,7 +182,7 @@ function Hotbar({ w }) {
           disabled={!!w.hold}
           aria-haspopup="dialog"
           aria-expanded={!!w.paint}
-          onClick={() => walk()?.paint()}
+          onClick={openFromButton(() => walk()?.paint())}
         >
           <Icon name="palette" size={17} />
           꾸미기
@@ -394,7 +399,7 @@ function WalkPanel({ w, help }) {
             되돌리기
           </button>
         )}
-        <button type="button" disabled={busy} aria-haspopup="dialog" onClick={help}>
+        <button type="button" disabled={busy} aria-haspopup="dialog" onClick={openFromButton(help)}>
           <Icon name="keyboard" size={16} />
           단축키
         </button>

@@ -801,6 +801,7 @@ test('900px에서 마우스만으로 틈 앞에 서서 옆걸음으로 지나고
   await button('단축키').click();
   await expect(page.getByRole('dialog', { name: '단축키' })).toBeVisible();
   await button('단축키 닫기').click();
+  await expect(button('단축키')).toBeFocused();
   await button('1인칭 나가기').click();
   expect(await read(page)).toEqual(before);
 });

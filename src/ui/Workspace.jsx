@@ -3,7 +3,7 @@ import { app } from '../app/store.js';
 import { isExampleLike } from '../app/ops.js';
 import { TYPES } from '../catalog.js';
 import { Icon } from './icons.js';
-import { BrandMark } from './widgets.jsx';
+import { BrandMark, openFromButton } from './widgets.jsx';
 import { useThumbnails } from './use-thumbnails.js';
 import './workspace.css';
 
@@ -14,7 +14,7 @@ export function StudioBar() {
         type="button"
         class="studio-brand"
         aria-label="룸꾸 소개 열기"
-        onClick={() => store.openIntro()}
+        onClick={openFromButton(store.openIntro)}
       >
         <BrandMark />
         <strong>룸꾸</strong>
@@ -33,7 +33,7 @@ export function StudioBar() {
           </button>
         ))}
       </div>
-      <button type="button" class="studio-start" onClick={() => store.openStart()}>
+      <button type="button" class="studio-start" onClick={openFromButton(store.openStart)}>
         <Icon name="layout-grid" size={17} />새 구조로 시작
       </button>
     </header>

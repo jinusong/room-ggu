@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Action, Measure, Notice } from '../design/components.jsx';
 import { Icon } from './icons.js';
 import { app, applyStartPlan, closeStart } from '../app/store.js';
@@ -787,7 +787,8 @@ export function StartDialog() {
         before.focus?.({ preventScroll: true });
     };
   }, []);
-  useEffect(() => {
+  // 첫 화면이 그려지기 전, 초점이 들어온 직후의 Esc와 Tab도 받는다.
+  useLayoutEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape' && !isComposingKey(e)) {
         e.stopPropagation();
@@ -870,6 +871,7 @@ export function StartDialog() {
             class="start-left"
             id="start-panel"
             role="tabpanel"
+            tabIndex={-1}
             aria-labelledby={`start-tab-${path}`}
           >
             {path === 'lh' && (
