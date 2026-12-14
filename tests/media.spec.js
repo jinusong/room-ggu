@@ -103,12 +103,22 @@ test('3인칭 제자리 한 바퀴는 카메라만 돌리고 스스로 끝난다
     });
   const before = await pose();
   await page.locator('#walk-record').click();
-  await page.getByRole('menuitem', { name: /제자리 한 바퀴/ }).click();
+  // 입력 처리가 느려도 원래 각도로 돌아오기 전에 녹화 중인 프레임에서 회전을 확인한다.
+  await Promise.all([
+    page.waitForFunction(
+      (angle) => {
+        const scene = window.__roomggu.app.scenes.three;
+        return scene.walkMode?.film?.auto && Math.abs(scene.camera.rotation.y - angle) > 0.1;
+      },
+      before.angle,
+      { timeout: 30000 },
+    ),
+    page.getByRole('menuitem', { name: /제자리 한 바퀴/ }).click(),
+  ]);
   await expect(page.locator('#walk-record')).toContainText('00:12');
   await page.keyboard.press('v');
   await page.keyboard.press('q');
   await page.keyboard.press('w');
-  await expect.poll(async () => Math.abs((await pose()).angle - before.angle)).toBeGreaterThan(0.1);
   await expect(page.getByRole('dialog', { name: '제자리 한 바퀴' })).toBeVisible({
     timeout: 30000,
   });
