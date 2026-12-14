@@ -21,6 +21,8 @@
   gap: 8px;
 }
 .walk-switches {
+  flex: none;
+  white-space: nowrap;
   display: flex;
   gap: 6px;
   pointer-events: auto;
@@ -747,7 +749,7 @@
     bottom: 76px;
   }
 }
-@container (max-width: 780px) {
+@container (max-width: 900px) {
   .walk-banner {
     flex-wrap: wrap;
     justify-content: center;
@@ -763,4 +765,67 @@
     width: max-content;
     max-width: 90%;
   }
+}
+.walk-film {
+  position: relative;
+}
+.walk-film .popover {
+  top: calc(100% + 6px);
+  left: 0;
+}
+.walk-film .pop-row,
+#glb {
+  min-height: 44px;
+}
+.walk-film p,
+.film-review p {
+  color: var(--ink-3);
+  font-size: 13px;
+  margin: 0;
+}
+.walk-film p {
+  padding: 6px 10px;
+}
+.film-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rg-danger);
+}
+.film-review {
+  width: min(840px, 90vw);
+  max-height: 90dvh;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-float);
+  margin: auto;
+}
+.film-review::backdrop {
+  background: rgb(25 24 21 / 55%);
+}
+.film-review header,
+.film-review footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+}
+.film-review h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.film-review video {
+  display: block;
+  background: var(--rg-ink);
+  width: 100%;
+  max-height: calc(90dvh - 160px);
+}
+.film-review .btn {
+  min-height: 44px;
+  min-width: 44px;
+  text-decoration: none;
 }

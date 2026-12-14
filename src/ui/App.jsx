@@ -58,7 +58,7 @@ function useViewport() {
 function useShortcuts() {
   useEffect(() => {
     const onKey = (e) => {
-      if (e.defaultPrevented || isComposingKey(e)) return;
+      if (app.view.film || app.view.walk?.film || e.defaultPrevented || isComposingKey(e)) return;
       if (e.key === 'Escape' && app.scenes.house?.cancelDrag()) {
         e.preventDefault();
         return;

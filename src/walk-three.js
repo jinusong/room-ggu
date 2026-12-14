@@ -3,6 +3,7 @@
 // 1인칭 편집: 조준점으로 가구를 집어 옮기고 돌리고 내려놓는다. 놓을 수 있는지는 store가 2D와 같은 기준으로 본다.
 // 새 가구는 아래 칸(1~9)이나 가구 찾기(B)에서 고르고 store가 holdPick으로 넘긴다. C는 바라본 가구 하나 더 들기다.
 import * as T from 'three';
+import { recordWalk, PAN_SECONDS } from './walk-film.js';
 import { WalkFollow } from './walk-follow.js';
 import { isComposingKey } from './ui-input.js';
 import { walkBody, turnBody, gapStart } from './app/walk-body.js';
@@ -56,7 +57,7 @@ const PITCH = 1.35;
 export class WalkMode {
   constructor(
     scene,
-    { heightCm, onStatus, onExit, onCheck, onPlace, onRemove, onSlot, onFind, onPaint },
+    { heightCm, onStatus, onFilm, onExit, onCheck, onPlace, onRemove, onSlot, onFind, onPaint },
   ) {
     this.scene = scene;
     this.onSlot = onSlot;
@@ -65,6 +66,8 @@ export class WalkMode {
     this.heightCm = heightCm;
     this.onStatus = onStatus;
     this.onExit = onExit;
+    this.onFilm = onFilm;
+    this.film = null;
     this.onCheck = onCheck;
     this.onPlace = onPlace;
     this.onRemove = onRemove;
@@ -114,17 +117,18 @@ export class WalkMode {
     // 마우스가 잠겨 있으면 누르기가 곧 집기·놓기다. 잠기기 전 첫 누르기는 잠그기만 한다.
     // 잠글 수 없는 브라우저에서는 끌지 않고 짧게 누른 것을 집기·놓기로 본다.
     this.pointerdown = (e) => {
+      if (this.paused || this.film?.auto) return;
       // 가운데 단추는 바라본 가구 하나 더 들기(C와 같다).
       if (e.button === 1) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (!this.follow) this.copy();
+        if (!this.follow && !this.film) this.copy();
         return;
       }
       if (e.button !== 0) return;
       e.stopImmediatePropagation();
       if (document.pointerLockElement === el) {
-        if (!this.follow) this.act();
+        if (!this.follow && !this.film) this.act();
         return;
       }
       // 포인터 잠금을 쓸 수 있으면 잠그고 못 쓰면 끌어서 둘러본다.
@@ -145,6 +149,7 @@ export class WalkMode {
       this.dragging = null;
       if (
         d &&
+        !this.film &&
         !this.follow &&
         this.noLock &&
         Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5 &&
@@ -197,14 +202,30 @@ export class WalkMode {
     if (e.target?.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]'))
       return;
     if (e.metaKey || e.ctrlKey || e.altKey || this.paused || isComposingKey(e)) return;
+    if (
+      down &&
+      !this.film &&
+      e.target?.closest?.('#walk-record') &&
+      ['ArrowUp', 'ArrowDown'].includes(e.key)
+    )
+      return;
+    if (down && document.querySelector('.walk-film [role="menu"]') && e.code !== 'KeyM') return;
+    if (e.code === 'KeyM') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (down && !e.repeat) this.toggleFilm();
+      return;
+    }
     if (e.code === 'Escape' && down) {
       if (document.pointerLockElement === this.el) return; // 브라우저가 잠금을 먼저 푼다
       e.preventDefault();
       e.stopPropagation();
-      if (this.hold) this.cancel();
+      if (this.film) this.film.stop();
+      else if (this.hold) this.cancel();
       else this.onExit?.();
       return;
     }
+    if (this.film?.auto) return;
     if (['KeyV', 'KeyQ', 'KeyG'].includes(e.code)) {
       e.preventDefault();
       e.stopPropagation();
@@ -226,7 +247,7 @@ export class WalkMode {
     if (edit || slot >= 0) {
       e.preventDefault();
       e.stopPropagation();
-      if (!down || e.repeat) return;
+      if (!down || e.repeat || this.film) return;
       if (this.follow) {
         this.status('가구를 편집하려면 V를 눌러 1인칭으로 돌아가세요.');
         return;
@@ -245,7 +266,35 @@ export class WalkMode {
     if (down) this.held.add(k);
     else this.held.delete(k);
   }
+  toggleFilm(auto = false) {
+    if (this.film) return this.film.stop();
+    if (this.paused) return;
+    if (this.hold) {
+      this.status('가구를 내려놓은 뒤 녹화를 시작해 주세요.');
+      return;
+    }
+    try {
+      this.filmSeconds = 0;
+      this.film = recordWalk(this.el, auto, (result) => {
+        this.film = null;
+        if (this.onStatus) {
+          if (auto) this.apply();
+          this.status();
+        }
+        this.onFilm?.(result);
+      });
+      if (auto) {
+        this.held.clear();
+        this.dragging = null;
+        this.run = false;
+      }
+      this.status();
+    } catch (e) {
+      this.status(e.message);
+    }
+  }
   look(dx, dy) {
+    if (this.paused || this.film?.auto) return;
     this.yaw -= dx * LOOK;
     if (this.follow) this.follow.look(dy * LOOK);
     else this.pitch = Math.max(-PITCH, Math.min(PITCH, this.pitch - dy * LOOK));
@@ -419,6 +468,7 @@ export class WalkMode {
   pause() {
     if (this.hold) this.cancel(true);
     this.paused = true;
+    this.run = false;
     // 열 때 마우스가 잠겨 있었으면 고른 뒤 다시 잠근다. 끌어 둘러보던 사람은 그대로 둔다.
     // 이 화면에서 잠그는 것은 걷기 화면뿐이라 무엇이 잠겨 있든 푼다(찾기 창을 마우스로 눌러야 한다).
     this.relock = !!document.pointerLockElement;
@@ -607,6 +657,24 @@ export class WalkMode {
     // 한 번에 멀리 가도 stepWalk가 잘게 나눠 벽을 뚫지 않는다.
     const dt = Math.min(0.15, (now - this.last) / 1000);
     this.last = now;
+    if (this.film) {
+      const seconds = Math.max(0, (now - this.film.started) / 1000);
+      if (Math.floor(seconds) !== this.filmSeconds) {
+        this.filmSeconds = Math.floor(seconds);
+        this.status(undefined, true);
+      }
+      if (this.film.auto) {
+        // 몸과 통과 판정은 그대로 두고 시선만 한 바퀴 돌린다.
+        const t = Math.min(1, seconds / PAN_SECONDS);
+        const yaw = this.yaw - 2 * Math.PI * t;
+        const { pos, seat, eye, body } = this;
+        if (this.follow) this.follow.apply({ pos, yaw, seat, eye, body });
+        else this.scene.camera.rotation.set(this.pitch, yaw, 0, 'YXZ');
+        this.scene.camera.updateMatrixWorld();
+        if (t >= 1) this.film.stop();
+        return true;
+      }
+    }
     if (!this.held.size) {
       this.stuck = false;
       return this.follow?.move(0, 0, this.yaw) || false;
@@ -674,6 +742,7 @@ export class WalkMode {
       h = this.hold,
       a = this.aim;
     const next = {
+      film: this.film ? { auto: this.film.auto, seconds: this.filmSeconds } : null,
       third: !!this.follow,
       sideways: this.sideways && !this.seat,
       width: this.body.width,
@@ -719,6 +788,7 @@ export class WalkMode {
     queueMicrotask(() => this.onStatus?.(next));
   }
   dispose() {
+    this.film?.stop();
     this.follow?.dispose();
     clearTimeout(this.noteTimer);
     if (this.hold?.id) this.setHidden(this.hold.id, false);

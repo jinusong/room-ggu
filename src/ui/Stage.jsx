@@ -14,6 +14,7 @@ import { Icon } from './icons.js';
 import { josa } from '../app/text.js';
 import { PATCH_NOTES } from '../app/navigation.js';
 import { useOutside, useMenu } from './widgets.jsx';
+import { FilmReview } from './WalkFilm.jsx';
 import { WalkHud } from './WalkHud.jsx';
 import './walk.css';
 
@@ -57,7 +58,12 @@ let last3d = {};
 function syncThree(force = false) {
   const sc = app.scenes.three,
     s = app.state;
-  if (!sc || !app.view.three) return;
+  if (!sc) return;
+  if (!app.view.three) {
+    // 2D로 바로 돌아가도 숨은 장면이 걷기 키를 받거나 녹화를 이어 가지 않게 한다.
+    if (sc.walkMode) sc.setWalk(null);
+    return;
+  }
   const scope = app.view.threeRoom ? 'room' : 'house',
     list = spaces(s),
     room = JSON.stringify([
@@ -82,6 +88,7 @@ function syncThree(force = false) {
         ? {
             heightCm: app.view.walk.height,
             onStatus: store.walkStatus,
+            onFilm: store.reviewFilm,
             onExit: store.stopWalk,
             onCheck: store.walkCheck,
             onPlace: store.walkPlace,
@@ -266,6 +273,17 @@ function MoreMenu({ mobile }) {
           <button role="menuitem" id="png" class="pop-row" onClick={run(store.exportPNG)}>
             <Icon name="camera" size={16} />
             <span>지금 화면 이미지로 저장</span>
+          </button>
+          <button
+            role="menuitem"
+            id="glb"
+            class="pop-row"
+            onClick={run(store.exportGLB)}
+            disabled={app.view.exportingGLB}
+          >
+            <Icon name="box" size={16} />
+            <span>집 전체 3D 모델 저장</span>
+            <small>GLB</small>
           </button>
           <hr />
           <button role="menuitem" class="pop-row" onClick={run(() => store.openTool('ai'))}>
@@ -1205,6 +1223,7 @@ export function Stage({ mobile, sheetRef }) {
       </div>
       {editable && !walking && <WindowControls />}
       {walking && <WalkHud />}
+      {app.view.film && <FilmReview film={app.view.film} />}
       <div class="stage-top">
         {three ? (
           // 2D의 방 선택 칸과 같은 모양이다. 집 전체는 둘러보기, 방을 고르면 그 방만 띄워 편집한다.

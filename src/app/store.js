@@ -2740,6 +2740,7 @@ export function setThreeRoom(on) {
 }
 // 1인칭 걷기: 집 전체를 3D로 띄우고 내 키 높이 눈으로 걷는다. 장면이 준비되면 Stage가 WalkMode를 켠다.
 export function startWalk() {
+  dismissToast();
   const height = app.state.avatar?.height || 170;
   app.view.three = true;
   app.view.threeRoom = false;
@@ -2905,6 +2906,20 @@ export function walkHold(pick) {
   walker.holdPick(pick);
   closeWalkFinder({ lock: true });
 }
+export function reviewFilm(film) {
+  if (!film) {
+    toast('녹화한 화면이 없어요. 잠시 걸은 뒤 녹화를 마쳐 주세요.');
+    return;
+  }
+  app.scenes.three?.walkMode?.pause();
+  app.view.film = film;
+  emit();
+}
+export function closeFilm() {
+  app.view.film = null;
+  app.scenes.three?.walkMode?.resume();
+  emit();
+}
 export function walkSit() {
   app.scenes.three?.walkMode?.toggleSit();
 }
@@ -2927,6 +2942,24 @@ function download(url, name) {
   a.href = url;
   a.download = name;
   a.click();
+}
+export async function exportGLB() {
+  if (app.view.exportingGLB) return;
+  app.view.exportingGLB = true;
+  try {
+    const state = JSON.parse(JSON.stringify(savedLayout()));
+    toast('집 전체를 3D 모델로 만드는 중이에요.');
+    const { houseGLB } = await import('../export-glb.js');
+    const url = URL.createObjectURL(await houseGLB(state));
+    download(url, '룸꾸-집-전체.glb');
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    toast('3D 모델을 저장했어요. 룸꾸에서 다시 열려면 배치 파일도 저장해 주세요.');
+  } catch {
+    toast('3D 모델을 만들지 못했어요. 배치 파일을 저장하고 다시 시도해 주세요.');
+  } finally {
+    app.view.exportingGLB = false;
+    emit();
+  }
 }
 export function exportJSON() {
   const url = URL.createObjectURL(
