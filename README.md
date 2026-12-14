@@ -73,6 +73,12 @@
 [사이트 열기](https://jinusong.github.io/room-ggu/), [한국어 상담과 성능 QA 보고서](https://jinusong.github.io/room-ggu/review/), [v5.12 사진 검증](https://jinusong.github.io/room-ggu/review/photo/), [v5.10 개선 리뷰](https://room-ggu-review-20261117.divine-angel-0926.chatgpt.site), [기획](docs/product-plan.md) ([HTML](docs/product-plan.html)), [디자인 방향](docs/design-direction.md), [검증 기록](docs/verification.md)
 
 
+## v5.32.0 쓰던 책상, 새 방에 가져갈까요?
+
+처음 이사할 방에 침대와 책상을 놓고, 남은 틈을 지나갈 수 있는지 살펴보세요. **배치 점검 → A/B 비교**에서 같은 가구 사이를 찾으면 두 배치 모두 지금 설정한 어깨 너비로 비교합니다. 어깨가 44cm라면 35cm 통로에는 9cm가 모자라고, 65cm 통로에는 21cm가 남습니다.
+
+[발표 노트에서 두 배치 열기](https://jinusong.github.io/room-ggu/presentation/) · [시연 순서](docs/presentation.md) · [예상 질문 12개](https://jinusong.github.io/room-ggu/presentation/#questions) · [인쇄용 PDF](https://jinusong.github.io/room-ggu/presentation/room-ggu.pdf) · [63초 시연 영상](https://jinusong.github.io/room-ggu/presentation/#backup)
+
 ## v5.31.0 가구를 놓고도 지날 수 있는지 비교하기
 
 **배치 점검**에서 방을 고르고 가구 사이를 확인하세요. 16형에 슈퍼싱글 침대와 190×90cm 책상을 놓은 예시에서는 통로가 35cm입니다. 키 170cm 모형은 정면으로 9cm 부족하고 옆걸음으로 9cm 남습니다. **이 틈에서 걸어 보기**를 누르면 바로 그 자리에 3인칭으로 섭니다.

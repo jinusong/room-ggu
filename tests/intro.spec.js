@@ -8,7 +8,7 @@ const all = (page) =>
     );
   });
 const intro = (page) =>
-  page.getByRole('main', { name: '새 방에 내 침대와 책상을 둘 다 놓을 수 있을까요?' });
+  page.getByRole('main', { name: '침대와 책상을 놓고도 그 사이로 지날 수 있을까요?' });
 
 test('첫 방문 인트로에서 예시 방부터 둘러보고 로고로 다시 열어 이어서 꾸민다', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('room-ggu-model', 'off'));

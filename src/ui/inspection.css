@@ -300,7 +300,9 @@
 }
 .compare-change {
   justify-content: center;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  text-align: center;
   background: var(--rg-surface-muted);
   padding: 10px 12px;
   margin-top: 10px;

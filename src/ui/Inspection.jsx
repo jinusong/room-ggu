@@ -338,6 +338,15 @@ function ComparePanel({ state, plan, selected, choose }) {
                 '공통으로 잴 가구 쌍이 없어요'
               )}
             </span>
+            {match && (
+              <span>
+                정면 {plan.body.width}cm 기준{' '}
+                <b>
+                  {marginText(match.cm, plan.body.width)} →{' '}
+                  {marginText(selected.cm, plan.body.width)}
+                </b>
+              </span>
+            )}
             <span>
               빈 바닥 <Change a={saved.area} b={plan.area} unit="㎡" />
             </span>

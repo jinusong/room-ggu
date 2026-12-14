@@ -46,7 +46,7 @@ for (const width of [1440, 1024, 390])
     await page.waitForFunction(() => window.__roomggu?.ready());
     // 첫 방문은 인트로부터 연다. 단추에 포커스가 있어 Enter로 바로 시작 창을 연다.
     const intro = page.getByRole('main', {
-      name: '새 방에 내 침대와 책상을 둘 다 놓을 수 있을까요?',
+      name: '침대와 책상을 놓고도 그 사이로 지날 수 있을까요?',
     });
     await expect(intro).toBeVisible();
     await expect(intro.getByRole('button', { name: '룸 꾸미기 시작' })).toBeFocused();

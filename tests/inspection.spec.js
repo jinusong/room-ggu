@@ -73,6 +73,7 @@ test('A는 새로고침을 견디고 B와 같은 가구를 비교한다. 불러�
   const diff = page.locator('.compare-change');
   await expect(diff).toContainText('+30cm');
   await expect(diff).toContainText('+0.27㎡');
+  await expect(diff).toContainText('정면 51cm 기준 16cm 부족 → 14cm 여유');
   await expect(page.locator('.compared').first()).toContainText('35cm · 옆걸음만');
   await expect(page.locator('.compared').last()).toContainText('65cm · 정면 통과');
   await button(page, 'A 다시 저장').click();
@@ -110,4 +111,5 @@ test('비어 있는 방과 저장이 막힌 환경에서도 A는 현재 탭에�
   await compare(page);
   await expect(button(page, 'A 불러오기')).toBeVisible();
   await expect(page.locator('.compare-change')).toContainText('공통으로 잴 가구 쌍이 없어요');
+  await expect(page.locator('.compare-change')).not.toContainText('정면');
 });
