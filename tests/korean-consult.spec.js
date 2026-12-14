@@ -233,9 +233,11 @@ test('상담 중 격자를 바꿔도 같은 평면도와 편집 대상을 유지
     window.__gridCanvas = app.scenes.house.canvas;
     return { grid: app.state.grid, items: structuredClone(app.state.items) };
   });
-  const grid = page.getByRole('button', { name: '격자 표시' });
+  await page.getByRole('button', { name: '파일과 설정' }).click();
+  const grid = page.getByRole('menuitemcheckbox', { name: '격자 표시' });
   await grid.click();
-  await expect(grid).toHaveAttribute('aria-pressed', String(!prior.grid));
+  await expect(grid).toHaveAttribute('aria-checked', String(!prior.grid));
+  await page.keyboard.press('Escape');
   const actual = await page.evaluate(() => {
     const { app } = window.__roomggu;
     return {

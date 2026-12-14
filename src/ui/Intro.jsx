@@ -10,19 +10,16 @@ const BASE = import.meta.env.BASE_URL;
 const STEPS = [
   {
     title: '집 만들기',
-    text: '행복주택 14~44형, 방 개수, 평면도 사진 중에서 골라요.',
     img: 'intro/house-plan.webp',
     alt: '행복주택 36형 대표 구조의 2D 평면도. 현관·복도, 욕실, 주방·식당, 침실, 거실, 발코니',
   },
   {
     title: '내 가구 놓기',
-    text: '직접 잰 치수를 넣으면 배치가 바뀌고, 빠진 가구도 보여요.',
     img: 'intro/house-3d.webp',
     alt: '같은 집을 3D로 본 모습. 침대·옷장·소파·냉장고·세탁기가 놓여 있다',
   },
   {
     title: '걸어 보기',
-    text: '내 눈높이로 걷고, 좁은 틈에선 몸을 옆으로 돌려 보세요.',
     img: 'intro/house-walk.webp',
     alt: '거실 구석에서 1인칭으로 본 모습. 앞에 2인 소파, 열린 문 너머로 주방의 냉장고가 보인다',
   },
@@ -76,8 +73,8 @@ export function Intro() {
       </div>
       <h1 id="intro-title">침대와 책상을 놓고도 그 사이로 지날 수 있을까요?</h1>
       <p class="intro-lead">
-        룸꾸는 행복주택·원룸 입주를 앞둔 1인 가구를 위한 배치 도구예요. 쓰던 책상을 가져갈지, 더
-        작은 걸 살지 두 배치를 비교해 보세요.
+        행복주택·원룸 입주를 앞둔 1인 가구를 위한 배치 도구예요. 이사 전에 내 가구를 놓고 직접 걸어
+        보세요.
       </p>
     </>
   );
@@ -91,32 +88,17 @@ export function Intro() {
       <div class="intro-a">
         <div class="intro-copy">
           {head}
-          <ol class="intro-steps">
-            {STEPS.map((s, i) => (
-              <li key={s.title}>
-                <span class="intro-num">{i + 1}</span>
-                <div>
-                  <strong>{s.title}</strong>
-                  <span>{s.text}</span>
-                </div>
-              </li>
-            ))}
-          </ol>
           {actions}
           {note}
         </div>
-        <figure class="intro-shots">
-          {[1, 0, 2].map((i) => (
-            <div key={i} class={i === 1 ? 'is-main' : ''}>
-              <img src={BASE + STEPS[i].img} alt={STEPS[i].alt} />
-              <span class="intro-tag">
-                <span class="intro-num">{i + 1}</span>
-                {STEPS[i].title}
-              </span>
-            </div>
+        <ol class="intro-shots" aria-label="행복주택 36형 예시로 보는 사용 순서">
+          {STEPS.map((step, i) => (
+            <li key={step.title} class={i === 1 ? 'is-main' : ''}>
+              <img src={BASE + step.img} alt={step.alt} />
+              <span class="intro-tag">{step.title}</span>
+            </li>
           ))}
-          <figcaption>행복주택 36형 대표 구조에 가구 7개를 놓은 실제 화면</figcaption>
-        </figure>
+        </ol>
       </div>
     </main>
   );

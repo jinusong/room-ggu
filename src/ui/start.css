@@ -31,11 +31,6 @@
   font-size: 24px;
   letter-spacing: -0.03em;
 }
-.start-head p {
-  margin: 6px 0 0;
-  color: var(--rg-text-muted);
-  font-size: 14px;
-}
 .start-tabs {
   display: flex;
   gap: 4px;

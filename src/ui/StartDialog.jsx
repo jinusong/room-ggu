@@ -742,7 +742,7 @@ export function StartDialog() {
         spec: mirror ? mirrorPlan(base) : base,
         source: LH_SOURCE,
         title: `행복주택 ${base.size}형 · 전용 ${base.size}㎡ ${base.pyeong}${mirror ? ' · 좌우 반전' : ''}`,
-        message: `행복주택 ${base.size}형 대표 구조로 시작했어요. 실제 세대와 폭·욕실 위치가 다를 수 있으니 방과 문을 고쳐 맞춰 주세요.`,
+        message: `행복주택 ${base.size}형 대표 구조예요. 실제 방 크기와 욕실 위치를 확인하세요.`,
       };
     }
     if (path === 'rooms') {
@@ -860,7 +860,6 @@ export function StartDialog() {
         <header class="start-head">
           <div>
             <h2 id="start-title">어떻게 시작할까요?</h2>
-            <p>집 구조와 가구를 고르면 내 가구가 어디에 놓이는지 미리 볼 수 있어요.</p>
           </div>
           <button type="button" class="icon-btn" aria-label="닫기" onClick={closeStart}>
             <Icon name="x" size={18} />
@@ -1000,7 +999,7 @@ export function StartDialog() {
               {choice.wait ||
                 (invalid
                   ? `${invalid.name} 치수를 확인하세요.`
-                  : `지금 배치(공간 ${current.length}개, 가구 ${itemCount}개)를 바꿔요. 실행 취소로 되돌릴 수 있어요.`)}
+                  : `현재 배치(공간 ${current.length}개, 가구 ${itemCount}개)를 바꿔요. 되돌릴 수 있어요.`)}
             </p>
             {alternative && (
               <Action

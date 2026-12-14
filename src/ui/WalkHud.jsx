@@ -307,6 +307,11 @@ function WalkHints({ w }) {
         <span>E 일어서기</span>
       ) : w.hold || w.aim ? (
         <Aim w={w} />
+      ) : w.third && w.atGap ? (
+        <>
+          <span>W 앞으로</span>
+          <span>Q {w.sideways ? '정면으로' : '옆걸음'}</span>
+        </>
       ) : !w.hasWalked ? (
         <>
           <span>WASD 이동</span>
@@ -316,7 +321,7 @@ function WalkHints({ w }) {
       ) : w.sideways ? (
         <span>Q 정면으로</span>
       ) : null}
-      {w.availableSeat && !w.sideways && <span>E 앉기</span>}
+      {w.availableSeat && !w.sideways && !(w.third && (w.atGap || w.note)) && <span>E 앉기</span>}
       {w.locked && <span>Esc 마우스 풀기</span>}
     </div>
   );
@@ -390,7 +395,7 @@ export function WalkHud() {
                   <strong data-fit={fit.kind}>
                     약 {w.gap.cm}cm · {fit.label}
                   </strong>
-                  <span>G {w.third ? '틈 앞에 서기' : '틈 보기'}</span>
+                  {!(w.third && w.atGap) && <span>G {w.third ? '틈 앞에 서기' : '틈 보기'}</span>}
                 </button>
               )}
               {!w.film && <WalkHints w={w} />}

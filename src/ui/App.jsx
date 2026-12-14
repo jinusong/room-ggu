@@ -268,7 +268,7 @@ export function App() {
         }
       }}
     >
-      <StudioBar />
+      <StudioBar mobile={mobile} />
       <Stage mobile={mobile} sheetRef={sheetRef} />
       <Sheet mobile={mobile} sheetRef={sheetRef} />
       {dragging && (

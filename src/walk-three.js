@@ -417,7 +417,8 @@ export class WalkMode {
     this.releaseInputs();
     this.follow.tilt = 0.98;
     this.apply();
-    this.status('W로 걸어 보세요.');
+    this.hasWalked = false;
+    this.status();
     return true;
   }
   toggleSit() {
@@ -798,6 +799,12 @@ export class WalkMode {
       third: !!this.follow,
       sideways: this.sideways && !this.seat,
       hasWalked: !!this.hasWalked,
+      atGap:
+        !!this.gap &&
+        !this.hasWalked &&
+        this.pos.x === this.gap.pos.x &&
+        this.pos.z === this.gap.pos.z &&
+        this.yaw === this.gap.yaw,
       height: this.heightCm,
       width: this.body.width,
       depth: this.body.depth,

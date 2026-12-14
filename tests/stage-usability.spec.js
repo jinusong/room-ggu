@@ -76,7 +76,7 @@ for (const viewport of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
     if (viewport.width >= 900) {
       const walk = page.getByRole('button', { name: '1인칭으로 걷기', exact: true });
-      await checkInside(walk, await page.locator('.stage-top').boundingBox());
+      await checkInside(walk, await page.getByRole('banner').boundingBox());
       expect(await walk.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
     }
   });

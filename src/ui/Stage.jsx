@@ -213,28 +213,6 @@ function MoreMenu({ mobile }) {
       </button>
       {open && (
         <div class="popover more-pop" role="menu">
-          {mobile && (
-            <>
-              {[
-                ['grid', '격자 표시', 'grid-2x2'],
-                ['snap', '5cm 단위로 움직이기', 'magnet'],
-              ].map(([key, label, icon]) => (
-                <button
-                  key={key}
-                  role="menuitemcheckbox"
-                  aria-checked={s[key]}
-                  id={key}
-                  class="pop-row"
-                  onClick={() => store.toggle(key)}
-                >
-                  <Icon name={icon} size={16} />
-                  <span>{label}</span>
-                  {s[key] && <Icon name="check" size={16} />}
-                </button>
-              ))}
-              <hr />
-            </>
-          )}
           <button role="menuitem" id="export" class="pop-row" onClick={run(store.exportJSON)}>
             <Icon name="download" size={16} />
             <span>배치 파일 저장</span>
@@ -295,6 +273,23 @@ function MoreMenu({ mobile }) {
             <small>GLB</small>
           </button>
           <hr />
+          {[
+            ['grid', '격자 표시', 'grid-2x2'],
+            ['snap', '5cm 단위로 움직이기', 'magnet'],
+          ].map(([key, label, icon]) => (
+            <button
+              key={key}
+              role="menuitemcheckbox"
+              aria-checked={s[key]}
+              id={key}
+              class="pop-row"
+              onClick={() => store.toggle(key)}
+            >
+              <Icon name={icon} size={16} />
+              <span>{label}</span>
+              {s[key] && <Icon name="check" size={16} />}
+            </button>
+          ))}
           <button role="menuitem" class="pop-row" onClick={run(() => store.openTool('ai'))}>
             <Icon name="cpu" size={16} />
             <span>이 기기의 AI</span>
@@ -1301,22 +1296,6 @@ export function Stage({ mobile, sheetRef }) {
           <FloorplanControls addTrigger={addTrigger} />
         )}
         <div class="stage-tools">
-          {!mobile && (
-            <button
-              type="button"
-              class="add-space walk-start"
-              id="walk-start"
-              aria-label="1인칭으로 걷기"
-              title="내 키 눈높이로 집 안을 걸어 다니고 의자·소파·침대에 앉아 봐요"
-              onClick={() => store.startWalk()}
-            >
-              <Icon name="footprints" size={16} />
-              <span class="walk-label-full">1인칭으로 걷기</span>
-              <span class="walk-label-short" aria-hidden="true">
-                걷기
-              </span>
-            </button>
-          )}
           {!mobile && history}
           <MoreMenu mobile={mobile} />
         </div>
@@ -1353,17 +1332,7 @@ export function Stage({ mobile, sheetRef }) {
       )}
       {editable && <ObjectBar barRef={barRef} />}
       <div class="stage-bottom">
-        {mobile ? (
-          history
-        ) : (
-          <span class="stage-hint">
-            {three
-              ? threeRoom
-                ? '가구 끌어 이동 · 빈 곳 끌어 회전'
-                : '끌어서 회전 · 방 선택 후 편집'
-              : '가구·방을 끌어 옮기기'}
-          </span>
-        )}
+        {mobile && history}
         <div class="tool-group">
           <button
             class={`icon-btn on-stage ${avatarOn ? 'is-on' : ''}`}
@@ -1379,32 +1348,6 @@ export function Stage({ mobile, sheetRef }) {
             <Icon name="person-standing" />
             <span class="stage-control-label">내 키</span>
           </button>
-          {!mobile && (
-            <>
-              <button
-                class={`icon-btn on-stage ${s.grid ? 'is-on' : ''}`}
-                id="grid"
-                aria-pressed={s.grid}
-                aria-label="격자 표시"
-                title="격자 50cm, 화장실 타일 30cm"
-                onClick={() => store.toggle('grid')}
-              >
-                <Icon name="grid-2x2" />
-                <span class="stage-control-label">격자</span>
-              </button>
-              <button
-                class={`icon-btn on-stage ${s.snap ? 'is-on' : ''}`}
-                id="snap"
-                aria-pressed={s.snap}
-                aria-label="5cm 단위 이동"
-                title="5cm 단위로 움직이기"
-                onClick={() => store.toggle('snap')}
-              >
-                <Icon name="magnet" />
-                <span class="stage-control-label">5cm</span>
-              </button>
-            </>
-          )}
           <button
             class={`icon-btn on-stage ${s.dimensions ? 'is-on' : ''}`}
             id="dimension"

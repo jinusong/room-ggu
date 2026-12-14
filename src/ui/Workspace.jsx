@@ -7,7 +7,7 @@ import { BrandMark, openFromButton } from './widgets.jsx';
 import { useThumbnails } from './use-thumbnails.js';
 import './workspace.css';
 
-export function StudioBar() {
+export function StudioBar({ mobile }) {
   return (
     <header class="studio-bar">
       <button
@@ -18,7 +18,6 @@ export function StudioBar() {
       >
         <BrandMark />
         <strong>룸꾸</strong>
-        <span>배치 작업실</span>
       </button>
       <div class="studio-views" role="group" aria-label="보기 방식">
         {['2D', '3D'].map((label) => (
@@ -32,9 +31,21 @@ export function StudioBar() {
             {label}
           </button>
         ))}
+        {!mobile && (
+          <button
+            type="button"
+            id="walk-start"
+            aria-label="1인칭으로 걷기"
+            title="1인칭으로 시작해 3인칭으로 바꿀 수 있어요"
+            onClick={() => store.startWalk()}
+          >
+            <Icon name="footprints" size={16} />
+            걷기
+          </button>
+        )}
       </div>
       <div class="studio-commands">
-        {!app.view.walk && (
+        {!mobile && (
           <button
             type="button"
             class="studio-start studio-inspect"
@@ -54,9 +65,8 @@ export function StudioBar() {
 }
 
 const FURNITURE_IMAGES = new Set(['bed', 'chair', 'desk', 'dresser', 'shelf', 'wardrobe']);
-const EXAMPLES = ['6평 원룸, 천장 2.4m', '혼자 기대서 책을 읽고 싶어'];
 
-export function WorkspaceDesk({ focusRequest }) {
+export function WorkspaceDesk({ focusRequest, lastEvent }) {
   const { room, name, items } = app.state;
   // 미리 만든 사진이 없는 가구(소파 등)는 3D 미리보기 그림을 그려 쓴다. 아이콘만 남지 않게 한다.
   const thumbs = useThumbnails([
@@ -76,14 +86,14 @@ export function WorkspaceDesk({ focusRequest }) {
   return (
     <section class="thread desk-overview" aria-label="내 방 작업대">
       <div class="desk-room">
-        <div class="desk-room-line">
-          <span>{example ? '예시 배치' : '선택한 방'}</span>
-          {example && (
+        {example && (
+          <div class="desk-room-line">
+            <span>예시 배치</span>
             <button class="link" onClick={() => store.send('빈 방으로 시작할래')}>
               빈 방으로 시작
             </button>
-          )}
-        </div>
+          </div>
+        )}
         <h1>{name}</h1>
         <dl class="desk-measures">
           <div>
@@ -157,14 +167,11 @@ export function WorkspaceDesk({ focusRequest }) {
           <p>아직 놓은 가구가 없어요.</p>
         )}
       </section>
-      <div class="prompt-examples desk-prompts">
-        <span>말로 꾸미기</span>
-        {EXAMPLES.map((s) => (
-          <button key={s} class="chip" onClick={() => store.send(s)}>
-            “{s}”
-          </button>
-        ))}
-      </div>
+      {lastEvent && (
+        <p class="event" role="note">
+          <span>{lastEvent.text}</span>
+        </p>
+      )}
     </section>
   );
 }

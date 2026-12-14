@@ -2811,6 +2811,7 @@ export function setThreeRoom(on) {
 // 1인칭 걷기: 집 전체를 3D로 띄우고 내 키 높이 눈으로 걷는다. 장면이 준비되면 Stage가 WalkMode를 켠다.
 export function startWalk({ record = false, gapTarget = null } = {}) {
   dismissToast();
+  const returnView = { three: app.view.three, threeRoom: app.view.threeRoom };
   const height = app.state.avatar?.height || 170;
   app.view.three = true;
   app.view.threeRoom = false;
@@ -2821,6 +2822,7 @@ export function startWalk({ record = false, gapTarget = null } = {}) {
   if (app.view.addSide) pickAddSide(null);
   const eye = Math.round(eyeHeight(height) * 100);
   app.view.walk = {
+    returnView,
     record,
     gapTarget,
     pose: 'standing',
@@ -2838,9 +2840,10 @@ export function startWalk({ record = false, gapTarget = null } = {}) {
 }
 export function stopWalk() {
   if (!app.view.walk) return;
+  const { three, threeRoom } = app.view.walk.returnView;
   app.view.walk = null;
-  // 공간이 하나뿐이면 3D를 켤 때처럼 그 방 편집으로 돌아간다.
-  if (spaces(app.state).length === 1) app.view.threeRoom = true;
+  app.view.three = three;
+  app.view.threeRoom = three && (threeRoom || spaces(app.state).length === 1);
   emit();
 }
 // 걷는 장면이 자세·눈높이·있는 방을 알린다.

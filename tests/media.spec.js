@@ -156,17 +156,18 @@ test('녹화 미지원 환경에서도 걷기와 시점 전환은 계속된다',
   await expect(page.locator('.walk-status')).toContainText('3인칭');
 });
 
-test('녹화 도중 2D를 선택하면 영상을 확인한 뒤 평면도를 계속 편집한다', async ({ page }) => {
+test('평면도에서 걷다가 녹화 중 나가면 영상을 확인한 뒤 2D 편집을 이어 간다', async ({ page }) => {
   await walk(page);
   await recordingOptions(page);
   await page.getByRole('button', { name: /직접 걸으며/ }).click();
   await expect(page.locator('#walk-record')).toContainText(/00:0[1-9]/, { timeout: 15000 });
-  await page.getByRole('button', { name: '2D', exact: true }).click();
+  await page.getByRole('button', { name: '1인칭 나가기' }).click();
   await expect(page.getByRole('dialog', { name: '걸어 본 동선' })).toBeVisible({ timeout: 15000 });
   await page.keyboard.press('Escape');
   await expect(page.locator('.film-review')).toHaveCount(0);
   expect(await page.evaluate(() => window.__roomggu.app.scenes.three.walkMode)).toBeNull();
   await expect(page.locator('#viewport-house')).toBeVisible();
+  await expect(page.locator('#walk-start')).toBeFocused();
   await page.keyboard.press('m');
   await expect(page.locator('.walk-hud')).toHaveCount(0);
 });

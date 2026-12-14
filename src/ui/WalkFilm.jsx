@@ -76,9 +76,8 @@ export function FilmReview({ film }) {
     return () => {
       el.close();
       URL.revokeObjectURL(src);
-      document
-        .querySelector('#walk-tools, #walk-start:not(.is-walking *)')
-        ?.focus({ preventScroll: true });
+      const target = document.getElementById('walk-tools') ?? document.getElementById('walk-start');
+      target?.focus({ preventScroll: true });
     };
   }, [film]);
   return (

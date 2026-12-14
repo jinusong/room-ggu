@@ -126,7 +126,7 @@ test('1440px 1인칭으로 걷고 벽에 막히고 의자·소파에 앉았다 �
   await expect(page.locator('.walk-note')).toContainText('앉을 의자·소파·침대가 없어요');
   await page.screenshot({ path: '/tmp/walk-standing-1440.png' });
 
-  // Esc로 나가면 둘러보기 3D로 돌아가고 시작 버튼에 초점이 돌아온다. 걷기는 배치를 바꾸지 않는다.
+  // Esc로 나가면 시작 버튼에 초점이 돌아온다. 걷기는 배치를 바꾸지 않는다.
   await page.keyboard.press('Escape');
   await expect(status).toHaveCount(0);
   await expect(page.locator('#walk-start')).toBeFocused();
@@ -170,6 +170,8 @@ test('키보드만으로 1인칭을 켜고 입력창 글자는 걷기로 쓰지 
   await page.getByRole('button', { name: '1인칭 나가기' }).click();
   await expect(page.locator('.walk-status')).toHaveCount(0);
   await expect(page.locator('#walk-start')).toBeFocused();
+  expect(await page.evaluate(() => window.__roomggu.app.view.threeRoom)).toBe(true);
+  await expect(page.locator('#viewport-3d')).toBeVisible();
 });
 
 test('현관이 집 안과 막혀 있으면 현관에 갇히지 않게 가장 큰 방에서 시작한다', async ({ page }) => {
@@ -696,6 +698,7 @@ test('16형 35cm 틈에서 정면은 멈추고, V와 Q로 시점과 걸음을 �
   await page.getByRole('button', { name: /3인칭으로/ }).click();
   await expect(status).toContainText('정면 44cm');
   await expect(page.locator('.walk-gap')).toContainText('35cm');
+  await expect(page.locator('.walk-hints')).toContainText('WASD');
   await expect(page.locator('.walk-bar,.walk-cross')).toHaveCount(0);
   expect(await walker(page)).toEqual(start);
   await page.keyboard.press('Delete');
@@ -788,6 +791,7 @@ test('900px에서 조작판 없이 화면 전체를 쓰고 G·W·Q로 틈을 지
   await page.locator('#walk-start').click();
   await expect(page.locator('.walk-gap')).toContainText('35cm', { timeout: 15000 });
   const checkView = async () => {
+    await expect(page.locator('.studio-bar')).toBeHidden();
     await expect(page.locator('.walk-panel,.walk-pad,.walk-bar')).toHaveCount(0);
     await expect(
       page.locator('.walk-hud').getByRole('button', {
@@ -797,6 +801,7 @@ test('900px에서 조작판 없이 화면 전체를 쓰고 G·W·Q로 틈을 지
     const viewport = page.locator('#viewport-3d');
     await expect.poll(async () => (await viewport.boundingBox()).width).toBeGreaterThanOrEqual(899);
     const screen = await page.locator('.walk-screen').boundingBox();
+    expect(screen.y).toBe(0);
     expect(screen).toEqual(await viewport.boundingBox());
   };
   await checkView();
@@ -808,6 +813,9 @@ test('900px에서 조작판 없이 화면 전체를 쓰고 G·W·Q로 틈을 지
   await page.keyboard.press('KeyG');
   await expect(page.locator('.walk-status')).toContainText('3인칭');
   await checkView();
+  await expect(page.locator('.walk-hints span')).toHaveText(['W 앞으로', 'Q 옆걸음']);
+  await expect(page.locator('.walk-gap')).not.toContainText('틈 앞에 서기');
+  await expect(page.locator('.walk-note')).toHaveCount(0);
   const holdUntil = async (check) => {
     await page.keyboard.down('KeyW');
     try {
@@ -820,6 +828,7 @@ test('900px에서 조작판 없이 화면 전체를 쓰고 G·W·Q로 틈을 지
     expect(page.locator('.walk-note')).toContainText('길이 막혔어요', { timeout: 15000 }),
   );
   await expect(page.locator('.walk-hints')).not.toContainText('WASD');
+  await expect(page.locator('.walk-hints')).not.toContainText('E 앉기');
   await page.keyboard.press('KeyQ');
   await holdUntil(() =>
     expect
@@ -841,6 +850,10 @@ test('900px에서 조작판 없이 화면 전체를 쓰고 G·W·Q로 틈을 지
   await button('단축키 닫기').click();
   await expect(button('단축키')).toBeFocused();
   await button('1인칭 나가기').click();
+  await expect(page.getByRole('banner').getByRole('button', { name: '2D' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   expect(await read(page)).toEqual(before);
 });
 

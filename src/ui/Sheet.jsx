@@ -216,10 +216,12 @@ function Resizer({ sheetRef }) {
 const SNAPS = ['peek', 'half', 'full'];
 
 export function Sheet({ mobile, sheetRef }) {
-  const [deskAt, setDeskAt] = useState(null);
+  const [panel, setPanel] = useState(null);
   const deskFocus = useRef(null);
   const latestId = app.thread.at(-1)?.id;
-  const desk = !latestId || deskAt === latestId;
+  // 구조를 열거나 직접 편집한 기록만 있으면 작업대를 유지한다. 상담을 시작하면 대화를 보여 준다.
+  const eventsOnly = app.thread.every((turn) => turn.role === 'event');
+  const desk = !latestId || (panel?.id === latestId ? panel.desk : eventsOnly);
   const [confirmClear, setConfirmClear] = useState(false);
   const clearRef = useRef(null),
     clearTrigger = useRef(null),
@@ -323,8 +325,8 @@ export function Sheet({ mobile, sheetRef }) {
         </div>
         <div class="sheet-actions">
           {latestId && (
-            <button class="desk-switch" onClick={() => setDeskAt(desk ? null : latestId)}>
-              {desk ? '상담 보기' : '작업대'}
+            <button class="desk-switch" onClick={() => setPanel({ id: latestId, desk: !desk })}>
+              {desk ? (eventsOnly ? '기록 보기' : '상담 보기') : '작업대'}
             </button>
           )}
           <button
@@ -335,7 +337,7 @@ export function Sheet({ mobile, sheetRef }) {
           >
             <Icon name="cpu" />
           </button>
-          {app.thread.length > 0 && (
+          {app.thread.length > 0 && (!eventsOnly || !desk) && (
             <div
               class="clear-wrap"
               ref={clearRef}
@@ -408,9 +410,12 @@ export function Sheet({ mobile, sheetRef }) {
         </button>
       )}
       {!collapsed &&
-        (desk ? <WorkspaceDesk focusRequest={deskFocus} /> : <Thread focusRequest={deskFocus} />)}
+        (desk ? (
+          <WorkspaceDesk focusRequest={deskFocus} lastEvent={eventsOnly && app.thread.at(-1)} />
+        ) : (
+          <Thread focusRequest={deskFocus} />
+        ))}
       <Composer
-        mobile={mobile}
         showCatalog={!desk}
         onFocusChange={(f) => {
           if (mobile && f) {

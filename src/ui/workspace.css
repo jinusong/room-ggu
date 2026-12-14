@@ -42,12 +42,6 @@
   font-size: 22px;
   letter-spacing: -0.07em;
 }
-.studio-brand > span:last-child {
-  margin-left: 5px;
-  border-left: 1px solid var(--rg-control-border);
-  padding-left: 14px;
-  font-size: 14px;
-}
 .studio-views {
   gap: 2px;
 }
@@ -56,9 +50,6 @@
   justify-self: end;
   gap: 4px;
   white-space: nowrap;
-}
-.is-mobile .studio-commands .studio-inspect {
-  display: none;
 }
 .studio-views button,
 .studio-bar .studio-start {
@@ -118,12 +109,16 @@
 }
 .desk-measures {
   display: flex;
+  column-gap: 10px;
   margin: 0;
   border-block: 1px solid var(--line-strong);
 }
 .desk-measures div {
   flex: 1;
   padding: 10px 0;
+}
+.desk-measures div:first-child {
+  flex: 1.6;
 }
 .desk-measures dt {
   font-size: 12px;
@@ -224,8 +219,11 @@
 .desk-pieces button:hover .desk-piece-img {
   border-color: var(--rg-action);
 }
-.desk-prompts {
-  margin-top: 20px;
+.desk-overview .event {
+  margin: 16px 0 0;
+}
+.sheet.is-desktop:has(.desk-overview) .composer-context:has(.target.is-room) {
+  display: none;
 }
 .sheet-head .chat-id {
   min-width: 0;
@@ -336,9 +334,6 @@
     grid-column: 1/-1;
     grid-row: 2;
   }
-  .composer-foot .composer-hint {
-    display: none;
-  }
   .composer-context:has(.composer-catalog) .target-text {
     gap: 4px;
   }
@@ -375,7 +370,6 @@
 .is-mobile .studio-brand strong {
   font-size: 19px;
 }
-.is-mobile .studio-brand > span:last-child,
 .is-mobile .studio-views .icon {
   display: none;
 }
@@ -425,16 +419,10 @@
 .sheet.is-mobile .desk-actions button .icon {
   width: 15px;
 }
-.sheet.is-mobile .desk-prompts {
-  margin-top: 10px;
-}
 .sheet.is-mobile[data-snap='half']:has(.desk-overview) {
   --sheet-h: clamp(250px, 36%, 320px);
 }
-.sheet.is-mobile[data-snap='half']:has(.desk-overview) .composer .target.is-room {
-  display: none;
-}
-.sheet.is-mobile[data-snap='half']:has(.desk-overview) .composer-context {
+.sheet.is-mobile[data-snap='half']:has(.desk-overview) .composer-context:has(.target.is-room) {
   display: none;
 }
 .sheet.is-mobile[data-snap='peek'] .sheet-head,

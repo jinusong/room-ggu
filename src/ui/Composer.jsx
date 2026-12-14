@@ -81,10 +81,10 @@ function placeholder() {
   const s = store.subject();
   if (app.target.type === 'item' && s) return `${josa(s.name, '을/를')} 어떻게 바꿀까요?`;
   if (app.target.type === 'draft' && s) return `${TYPES[s.type].name} 크기를 말해 주세요`;
-  return '방 크기나 가구 용도를 말해 주세요';
+  return '예) 책상 놓아 줘';
 }
 
-export function Composer({ onFocusChange, mobile, showCatalog }) {
+export function Composer({ onFocusChange, showCatalog }) {
   const [text, setText] = useState(draftText);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef(null);
@@ -267,7 +267,6 @@ export function Composer({ onFocusChange, mobile, showCatalog }) {
         </button>
       </div>
       <div class="composer-foot">
-        {!mobile && <span class="composer-hint">Enter로 보내기, Shift+Enter로 줄바꿈</span>}
         <span class="save-state">{app.view.saveStatus}</span>
         {text.length >= 1200 && (
           <span class="char-count" aria-live={text.length === 1500 ? 'polite' : 'off'}>

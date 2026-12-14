@@ -596,25 +596,6 @@ button:not(.rg-action):not(.rg-filter)[aria-disabled='true'] {
   box-shadow: var(--shadow-small);
   overflow-wrap: anywhere;
 }
-.prompt-examples {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-}
-.prompt-examples > span {
-  width: 100%;
-  font-weight: 500;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-.prompt-examples .chip {
-  background: transparent;
-  font-weight: 400;
-  color: var(--ink-2);
-}
-
 /* 메시지 */
 .msg {
   margin-top: 16px;
@@ -2945,18 +2926,6 @@ button.avatar-tag {
 .stage-bottom > * {
   pointer-events: auto;
 }
-.stage-hint {
-  min-width: 0;
-  margin-right: auto;
-  padding: 4px 10px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  border-radius: 8px;
-  background: rgba(239, 237, 231, 0.85);
-  font-size: 12px;
-  color: var(--ink-3);
-}
 /* 잠깐 뜨는 알림과 모델 아일랜드는 화면 위 가운데 한 축에 둔다. */
 .toast {
   display: flex;
@@ -3130,7 +3099,6 @@ button.avatar-tag {
   right: 8px;
 }
 .app.is-mobile .space-dims,
-.app.is-mobile .stage-hint,
 .app.is-mobile .zoom-btn,
 .app.is-mobile .bar-close,
 .app.is-mobile .bar-turn {
@@ -3263,9 +3231,6 @@ button.avatar-tag {
 /* 대화를 화면 가득 펼치면 방 위 자리가 없으므로 알림과 아일랜드를 대화 머리 아래에 둔다. */
 .app.is-mobile:has(.sheet[data-snap='full']) {
   --notice-top: 132px;
-}
-.app:has(.sheet.is-collapsed) .stage-hint {
-  visibility: hidden;
 }
 @media (max-width: 360px) {
   .app.is-mobile .object-bar:has(.bar-pose) .object-name {

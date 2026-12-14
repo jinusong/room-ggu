@@ -6,6 +6,12 @@
 .stage.is-walking .draft-note {
   display: none;
 }
+.app.is-desktop:has(.stage.is-walking) {
+  --studio-h: 0px;
+}
+.app.is-desktop:has(.stage.is-walking) .studio-bar {
+  display: none;
+}
 /* 걷기는 화면 전체를 쓴다. 상담·꾸미기를 연 동안만 캔버스와 조준점을 함께 줄인다. */
 .app.is-desktop .stage.is-walking,
 .app:has(.is-collapsed) .stage.is-walking {

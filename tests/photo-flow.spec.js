@@ -178,11 +178,17 @@ test('사진 판별 중 격자와 치수 표시를 바꿔도 초안과 설명을
   await start(page);
   await sendPhoto(page);
   await page.waitForFunction(() => window.__photoJob);
-  for (const name of ['격자 표시', '치수 표시']) {
-    const button = page.getByRole('button', { name, exact: true });
-    const before = await button.getAttribute('aria-pressed');
+  for (const [name, role, attribute] of [
+    ['격자 표시', 'menuitemcheckbox', 'aria-checked'],
+    ['치수 표시', 'button', 'aria-pressed'],
+  ]) {
+    if (role === 'menuitemcheckbox')
+      await page.getByRole('button', { name: '파일과 설정' }).click();
+    const button = page.getByRole(role, { name, exact: true });
+    const before = await button.getAttribute(attribute);
     await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', String(before === 'false'));
+    await expect(button).toHaveAttribute(attribute, String(before === 'false'));
+    if (role === 'menuitemcheckbox') await page.keyboard.press('Escape');
   }
   await page.evaluate(() => window.__finishPhoto());
   await expect.poll(async () => (await snapshot(page)).vision).toBe('ready');

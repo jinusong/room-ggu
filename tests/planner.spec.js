@@ -24,7 +24,8 @@ test('작업대에서 방을 확인하고 말로 고친 치수가 도면에 바�
   const desk = page.getByRole('region', { name: '내 방 작업대' });
   await expect(desk.getByRole('heading', { name: '햇살이 드는 작은 방' })).toBeVisible();
   await expect(desk.locator('[data-starter]')).toHaveCount(4);
-  await expect(desk.locator('.prompt-examples button')).toHaveCount(2);
+  await expect(desk.locator('.prompt-examples')).toHaveCount(0);
+  await expect(page.locator('.composer-context')).toBeHidden();
   await expect(page.locator('.sheet-head')).toContainText('내 방 작업대');
   await expect(page.locator('.sheet-head .status-line')).toContainText(
     '모델 꺼 둠, 규칙으로 답해요',
