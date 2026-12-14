@@ -196,6 +196,8 @@ article {
   color: var(--paper);
   background: var(--ink);
 }
+.paper-link,
+.paper-pair,
 figure {
   display: none;
   grid-column: 1/-1;
@@ -523,6 +525,18 @@ footer {
 @page {
   size: A4;
   margin: 15mm;
+  @bottom-left {
+    content: '룸꾸　/　미디어앤테크 발표 노트';
+    font:
+      9pt 'Apple SD Gothic Neo',
+      sans-serif;
+    color: #605e54;
+  }
+  @bottom-right {
+    content: counter(page) '　/　' counter(pages);
+    font: 9pt sans-serif;
+    color: #605e54;
+  }
 }
 @media print {
   :root {
@@ -602,5 +616,80 @@ footer {
   .question,
   .cue {
     break-inside: avoid;
+  }
+  #script .lead {
+    max-width: none;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 9pt;
+    margin-bottom: 12pt;
+  }
+  .cue {
+    font-size: 11pt;
+    line-height: 1.52;
+  }
+  .cue h2 {
+    margin-top: 13pt;
+    font-size: 14pt;
+  }
+  .cue h2 span {
+    font-size: 12pt;
+    print-color-adjust: exact;
+  }
+  .cue .move {
+    font-size: 10pt;
+    margin: 5pt 0;
+  }
+  .paper-link {
+    display: block;
+    float: right;
+    color: var(--accent);
+    font-size: 10pt;
+    font-weight: 600;
+  }
+  .paper-shot {
+    display: block;
+    margin: 11pt auto;
+    break-inside: avoid;
+  }
+  .paper-shot img {
+    aspect-ratio: auto;
+    border: 1px solid var(--line);
+  }
+  .paper-shot figcaption {
+    font-size: 9.5pt;
+    line-height: 1.5;
+    padding: 5pt 0 0;
+    color: var(--muted);
+    background: none;
+  }
+  .floor-plan {
+    float: right;
+    width: 38%;
+    margin: 0 0 10pt 16pt;
+  }
+  .measure {
+    clear: both;
+    border-top: 1px solid var(--line);
+    margin-top: 12pt;
+  }
+  .walk-through,
+  .compare-desks {
+    break-before: page;
+  }
+  .walk-through h2,
+  .compare-desks h2 {
+    font-size: 18pt;
+    margin-top: 0;
+  }
+  .paper-pair {
+    display: flex;
+    gap: 12pt;
+  }
+  .paper-pair .paper-shot {
+    flex: 1;
+    min-width: 0;
+  }
+  .compare-desks .paper-shot {
+    width: 92%;
   }
 }

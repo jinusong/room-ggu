@@ -1,5 +1,19 @@
 import { test, expect } from '@playwright/test';
 
+test('인쇄용 대본에만 여섯 화면을 넣고 선택한 참고 장면은 유지한다', async ({ page }) => {
+  await page.goto('/presentation/index.html');
+  const shots = page.locator('.paper-shot img');
+  await page.locator('label[for="block"]').click();
+  await expect(page.locator('figure:visible')).toHaveCount(1);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('figure:visible')).toHaveCount(6);
+  await expect(shots).toHaveCount(6);
+  await shots.evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
+  await expect(page.locator('.walk-through .paper-shot')).toHaveCount(3);
+  await page.emulateMedia({ media: 'screen' });
+  await expect(page.locator('figure:visible')).toContainText('9cm가 부족합니다');
+});
+
 test('발표 노트에서 A 저장 후 B를 열면 같은 체형으로 두 배치를 비교한다', async ({ page }) => {
   await page.goto('/presentation/index.html');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('쓰던 책상');

@@ -73,6 +73,10 @@
 [사이트 열기](https://jinusong.github.io/room-ggu/), [한국어 상담과 성능 QA 보고서](https://jinusong.github.io/room-ggu/review/), [v5.12 사진 검증](https://jinusong.github.io/room-ggu/review/photo/), [v5.10 개선 리뷰](https://room-ggu-review-20261117.divine-angel-0926.chatgpt.site), [기획](docs/product-plan.md) ([HTML](docs/product-plan.html)), [디자인 방향](docs/design-direction.md), [검증 기록](docs/verification.md)
 
 
+## v5.32.1 발표 대본에서 시연 화면 보기
+
+[발표용 PDF](https://jinusong.github.io/room-ggu/presentation/room-ggu.pdf) 1~3쪽에 실제 시연 화면 여섯 장을 넣었습니다. 2쪽에서는 같은 35cm 틈에서 정면으로 멈춘 모습과 옆걸음으로 지나가는 모습을 나란히 볼 수 있습니다. 예상 질문과 꼬리질문은 4~6쪽에 있습니다.
+
 ## v5.32.0 쓰던 책상, 새 방에 가져갈까요?
 
 처음 이사할 방에 침대와 책상을 놓고, 남은 틈을 지나갈 수 있는지 살펴보세요. **배치 점검 → A/B 비교**에서 같은 가구 사이를 찾으면 두 배치 모두 지금 설정한 어깨 너비로 비교합니다. 어깨가 44cm라면 35cm 통로에는 9cm가 모자라고, 65cm 통로에는 21cm가 남습니다.
