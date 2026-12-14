@@ -97,9 +97,9 @@ export function WorkspaceDesk({ focusRequest }) {
         <button data-starter="room-size" onClick={() => open('room-size')}>
           <Icon name="ruler" size={17} />방 크기
         </button>
-        <button data-starter="start" onClick={() => store.openStart()}>
-          <Icon name="layout-grid" size={17} />
-          <span>새 구조로 시작</span>
+        <button data-starter="finishes" onClick={() => open('finishes')}>
+          <Icon name="paint-roller" size={17} />
+          <span>벽과 바닥</span>
         </button>
         {room.type === 'entry' && (
           <button onClick={() => open('entry-door')}>

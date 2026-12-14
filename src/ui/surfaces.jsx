@@ -1,4 +1,5 @@
 import { EntranceDoor } from './EntranceDoor.jsx';
+import './tool-controls.css';
 import {
   MODEL_USAGE,
   modelEvidence,
@@ -75,6 +76,16 @@ function Avatar() {
         title="내 키로 크기 비교"
         meta={layout ? `${a.height}cm, ${POSES[layout.pose]}` : '선택 기능'}
       />
+      <div class="avatar-toggle">
+        <button
+          class="btn small"
+          onClick={() =>
+            layout ? store.updateAvatar({ enabled: false }, null) : store.setPose('standing')
+          }
+        >
+          {layout ? '아바타 숨기기' : away ? '이 방으로 데려오기' : '이 방에 세우기'}
+        </button>
+      </div>
       <Stepper
         label="내 키"
         ariaLabel="아바타 키"
@@ -88,13 +99,6 @@ function Avatar() {
         onBlur={store.endEdit}
         onLive={(height) => store.updateAvatar({ height, enabled: true }, null, { live: true })}
         onCommit={(height) => store.updateAvatar({ height, enabled: true })}
-      />
-      <HeightScale
-        height={a.height}
-        source={a.source}
-        room={s.room}
-        items={s.items}
-        focus={layout?.item?.id || app.selected}
       />
       <div class="pose-chips" role="group" aria-label="아바타 자세">
         <button
@@ -139,19 +143,21 @@ function Avatar() {
               : '가구를 옮기거나 돌리면 아바타도 함께 움직여요'
             : '아바타는 켜지 않아도 배치에는 영향이 없어요'}
         </span>
-        <button
-          class="btn small"
-          onClick={() =>
-            layout ? store.updateAvatar({ enabled: false }, null) : store.setPose('standing')
-          }
-        >
-          {layout ? '아바타 숨기기' : away ? '이 방으로 데려오기' : '이 방에 세우기'}
-        </button>
       </footer>
-      <p class="surface-hint">
-        키만 실제 값이고 팔다리 비율과 앉은 높이는 단순 모형이에요. 실제 착석감과 침대에서 쓸 수
-        있는 길이는 제품에서 확인해 주세요.
-      </p>
+      <details class="tool-disclosure avatar-comparison">
+        <summary>가구와 키 비교 · 모형 안내</summary>
+        <HeightScale
+          height={a.height}
+          source={a.source}
+          room={s.room}
+          items={s.items}
+          focus={layout?.item?.id || app.selected}
+        />
+        <p class="surface-hint">
+          키만 실제 값이고 팔다리 비율과 앉은 높이는 단순 모형이에요. 실제 착석감과 침대에서 쓸 수
+          있는 길이는 제품에서 확인해 주세요.
+        </p>
+      </details>
     </>
   );
 }
@@ -413,7 +419,6 @@ function RoomSize() {
         meta={`${(r.w * r.d).toFixed(1)}m², ${pyeong(r.w, r.d).toFixed(1)}평`}
       />
       <div class="room-size">
-        <MiniPlan room={r} items={s.items} warnings={warn.all} />
         <div class="steppers">
           {[
             ['w', '가로'],
@@ -453,6 +458,10 @@ function RoomSize() {
           </button>
         ))}
       </div>
+      <details class="tool-disclosure room-size-preview">
+        <summary>가구와 치수 함께 보기</summary>
+        <MiniPlan room={r} items={s.items} warnings={warn.all} />
+      </details>
       <footer class="surface-foot">
         <span class="foot-note">
           <Icon name={ROOM_TYPES[r.type].icon} size={16} />
@@ -700,8 +709,10 @@ function Finishes() {
         title="벽과 바닥"
         meta={`${wallName(r.wallColor)}, ${floorName(r.floorColor)}`}
       />
-      <section class="house-styles" aria-labelledby="house-styles-title">
-        <h4 id="house-styles-title">집 전체 스타일</h4>
+      <details class="house-styles tool-disclosure">
+        <summary>
+          집 전체 스타일 <small>8가지</small>
+        </summary>
         <div>
           {Object.entries(THEMES).map(([key, t]) => (
             <button
@@ -735,28 +746,31 @@ function Finishes() {
           모든 공간의 벽과 바닥, 가구 색을 한 번에 바꿔요. 욕실·현관·발코니 바닥과 설비·가전·집
           옵션은 그대로 둬요.
         </p>
-      </section>
+      </details>
       <h4 class="finish-scope">{app.state.name}만 바꾸기</h4>
-      <div class="corners">
-        <Corner wall={r.wallColor} floor={r.floorColor} label="지금" active />
-        {candidate ? (
-          <Corner
-            wall={candidate.wallColor}
-            floor={candidate.floorColor}
-            label={
-              hover?.style
-                ? `${THEMES[hover.style].name} 미리보기`
-                : hover
-                  ? '미리보기'
-                  : '바꾸기 전'
-            }
-          />
-        ) : (
-          <div class="corner-empty">색에 마우스를 올리면 여기서 비교해요</div>
-        )}
-      </div>
       {row('wallColor', '벽', WALL_COLORS, wallName)}
       {row('floorColor', '바닥', FLOOR_COLORS, floorName)}
+      <details class="tool-disclosure finish-preview">
+        <summary>색 비교 미리보기</summary>
+        <div class="corners">
+          <Corner wall={r.wallColor} floor={r.floorColor} label="지금" active />
+          {candidate ? (
+            <Corner
+              wall={candidate.wallColor}
+              floor={candidate.floorColor}
+              label={
+                hover?.style
+                  ? `${THEMES[hover.style].name} 미리보기`
+                  : hover
+                    ? '미리보기'
+                    : '바꾸기 전'
+              }
+            />
+          ) : (
+            <div class="corner-empty">색에 마우스를 올리면 여기서 비교해요</div>
+          )}
+        </div>
+      </details>
       <footer class="surface-foot">
         <span class="foot-note">창문도 벽에 맞춰 설정해요</span>
         <button class="btn" onClick={() => store.openTool('windows')}>
@@ -1106,8 +1120,10 @@ function Catalog() {
         title="가구 고르기"
         meta={`${Object.keys(TYPES).length}종, ${total}가지 크기`}
       />
-      <section class="catalog-sets" aria-labelledby="catalog-sets-title">
-        <h4 id="catalog-sets-title">세트로 한 번에 넣기</h4>
+      <details class="catalog-sets tool-disclosure">
+        <summary>
+          세트로 한 번에 넣기 <small>4가지</small>
+        </summary>
         <div>
           {FURNITURE_SETS.map((set) => (
             <button
@@ -1126,9 +1142,9 @@ function Catalog() {
           ))}
         </div>
         <p class="surface-hint">
-          맞는 방의 빈자리에 놓고 자리가 없으면 빼고 알려요. {HOME_OPTION_NOTE}
+          맞는 방의 빈자리에 놓아요. 자리가 부족하면 빼고 알려요. {HOME_OPTION_NOTE}
         </p>
-      </section>
+      </details>
       <div class="search catalog-search">
         <Icon name="search" size={16} />
         <input
@@ -1322,14 +1338,7 @@ function Spaces() {
                   </button>
                 )}
                 {list.length > 1 &&
-                  (confirm === r.roomId ? (
-                    <button
-                      class="btn small danger"
-                      onClick={() => (setConfirm(null), store.deleteSpace(r.roomId))}
-                    >
-                      삭제
-                    </button>
-                  ) : (
+                  (confirm === r.roomId ? null : (
                     <button
                       class="icon-btn"
                       aria-label={`${r.name} 삭제`}
@@ -1339,6 +1348,24 @@ function Spaces() {
                     </button>
                   ))}
               </div>
+              {confirm === r.roomId && (
+                <div class="tool-delete-confirm" role="group" aria-label={`${r.name} 삭제 확인`}>
+                  <p>
+                    {r.name}과 가구 {r.items.length}개를 삭제할까요?
+                  </p>
+                  <div class="tool-confirm">
+                    <button class="btn small" onClick={() => setConfirm(null)}>
+                      취소
+                    </button>
+                    <button
+                      class="btn small danger"
+                      onClick={() => (setConfirm(null), store.deleteSpace(r.roomId))}
+                    >
+                      공간 삭제
+                    </button>
+                  </div>
+                </div>
+              )}
             </li>
           );
         })}
@@ -1376,13 +1403,28 @@ function Items() {
   const s = app.state,
     warn = layoutWarnings(s);
   const [confirm, setConfirm] = useState(false);
+  const [largeStep, setLargeStep] = useState(false);
+  const selectedRow = useRef(null);
+  useLayoutEffect(() => {
+    const row = selectedRow.current;
+    const log = row?.closest('.thread');
+    if (!log) return;
+    const offset = row.getBoundingClientRect().top - log.getBoundingClientRect().top;
+    const bottom = row.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom;
+    if (offset < 8 || bottom > 0)
+      log.scrollTo({ top: log.scrollTop + offset - 8, behavior: 'instant' });
+  }, [app.selected]);
   return (
     <>
       <Head icon="list" title="이 방의 가구" meta={`${s.items.length}개`} />
       {s.items.length ? (
         <ul class="rows">
           {s.items.map((a) => (
-            <li key={a.id} class={a.id === app.selected ? 'is-active' : ''}>
+            <li
+              key={a.id}
+              ref={a.id === app.selected ? selectedRow : undefined}
+              class={a.id === app.selected ? 'is-active' : ''}
+            >
               <div class="row is-static">
                 <span class="dot" style={{ background: a.color }} />
                 <button
@@ -1410,22 +1452,60 @@ function Items() {
               </div>
               {a.id === app.selected && (
                 <div class="item-position" role="group" aria-label={a.name + ' 위치 조정'}>
+                  <div class="item-edit-actions" role="group" aria-label={`${a.name} 편집`}>
+                    <button
+                      class="btn small"
+                      onClick={() =>
+                        store.openTool('furniture-dims', {
+                          target: { type: 'item', id: a.id, roomId: s.roomId },
+                        })
+                      }
+                    >
+                      크기
+                    </button>
+                    <button
+                      class="btn small"
+                      onClick={() =>
+                        store.openTool('furniture-color', {
+                          target: { type: 'item', id: a.id, roomId: s.roomId },
+                        })
+                      }
+                    >
+                      색
+                    </button>
+                    <button class="btn small" onClick={() => store.itemAction('rotate', a.id)}>
+                      90° 회전
+                    </button>
+                    <button class="btn small" onClick={() => store.itemAction('duplicate', a.id)}>
+                      복제
+                    </button>
+                  </div>
                   <p role="status">{itemPosition(a)}</p>
+                  <div class="item-move-step" role="group" aria-label="한 번에 옮길 거리">
+                    <span>이동 간격</span>
+                    {[false, true].map((large) => (
+                      <button
+                        class={`chip ${largeStep === large ? 'is-active' : ''}`}
+                        aria-pressed={largeStep === large}
+                        onClick={() => setLargeStep(large)}
+                      >
+                        {large ? '25cm' : '5cm'}
+                      </button>
+                    ))}
+                  </div>
                   <div class="item-nudges">
                     {Object.entries(ITEM_DIRECTIONS).map(([key, dir]) => (
                       <button
                         key={key}
                         class="btn small"
-                        aria-label={dir.label + ' 5cm 이동'}
-                        onClick={() => store.nudgeItem(a.id, dir)}
+                        aria-label={dir.label + (largeStep ? ' 25cm 이동' : ' 5cm 이동')}
+                        onClick={() => store.nudgeItem(a.id, dir, largeStep)}
                       >
                         {dir.arrow}
                       </button>
                     ))}
                   </div>
-                  <small>
-                    평면도 기준 5cm씩 이동해요. 가구 이름에서 Shift+방향키를 누르면 25cm씩 옮겨요.
-                  </small>
+                  <small>평면도 기준으로 옮겨요. 끌어서 옮길 수도 있어요.</small>
                 </div>
               )}
             </li>
@@ -1440,12 +1520,17 @@ function Items() {
         </button>
         {s.items.length > 0 &&
           (confirm ? (
-            <button
-              class="btn small danger"
-              onClick={() => (setConfirm(false), store.clearItemsAction())}
-            >
-              {s.items.length}개 모두 빼기
-            </button>
+            <div class="tool-confirm" role="group" aria-label="가구 비우기 확인">
+              <button class="btn small" onClick={() => setConfirm(false)}>
+                취소
+              </button>
+              <button
+                class="btn small danger"
+                onClick={() => (setConfirm(false), store.clearItemsAction())}
+              >
+                {s.items.length}개 모두 빼기
+              </button>
+            </div>
           ) : (
             <button class="link danger" onClick={() => setConfirm(true)}>
               가구 비우기

@@ -78,7 +78,8 @@ test('집 옵션을 시작 창에서 고르고 작업실에서 세트를 한 번
   ).toEqual(['냉장고', '세탁기']);
   const count = items.length;
   await page.evaluate(() => window.__roomggu.store.openTool('catalog'));
-  const sets = page.getByRole('region', { name: '세트로 한 번에 넣기' }).last();
+  const sets = page.locator('.catalog-sets').last();
+  await sets.locator('summary').click();
   await expect(sets.getByRole('button')).toHaveCount(4);
   await sets.getByRole('button', { name: /^자취 기본/ }).click();
   await expect(page.locator('.thread')).toContainText('자취 기본 4개를');
@@ -132,7 +133,9 @@ test('벽과 바닥에서 집 전체 스타일을 미리 보고 적용한 뒤 �
     });
   const before = await read();
   await page.evaluate(() => window.__roomggu.store.openTool('finishes'));
-  const styles = page.getByRole('region', { name: '집 전체 스타일' }).last();
+  const styles = page.locator('.house-styles').last();
+  await styles.locator('summary').click();
+  await page.locator('.finish-preview summary').last().click();
   await expect(styles.getByRole('button')).toHaveCount(8);
   // 키보드로 고르면 미리보기 칸에 그 스타일 이름이 뜬다.
   await styles.getByRole('button', { name: /빈티지/ }).focus();

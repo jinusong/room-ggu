@@ -64,7 +64,12 @@ export function WindowControls() {
               ) || 0;
             let y = minY - bar.offsetHeight - 44;
             if (y < 58) y = minY + height + 36;
-            y = Math.max(58, Math.min(r.height - hidden - bar.offsetHeight - 12, y));
+            const footer = stage.querySelector('.stage-bottom')?.getBoundingClientRect(),
+              limit = Math.min(
+                r.height - hidden - 12,
+                footer?.height ? footer.top - r.top - 8 : Infinity,
+              );
+            y = Math.max(58, Math.min(limit - bar.offsetHeight, y));
             bar.style.transform = `translate(${x}px,${y}px)`;
           }
         }
@@ -205,39 +210,44 @@ export function WindowControls() {
                 role="group"
                 aria-label={`창문 ${i + 1} 도구`}
               >
+                <span class="tape is-set window-value" title="창문 폭 × 높이">
+                  {Math.round(w.width * 100)} × {Math.round(w.height * 100)}cm
+                </span>
                 <button
-                  class="icon-btn"
+                  class="icon-btn window-close"
+                  aria-label="창문 선택 닫기"
+                  onClick={() => select(null)}
+                >
+                  <Icon name="x" size={16} />
+                </button>
+                <button
+                  class="icon-btn window-action"
                   aria-label="창문 이동 손잡이"
                   onPointerDown={(e) => start(e, w, 'move')}
                   {...dragEvents}
                   onKeyDown={(e) => key(e, w, 'move')}
                 >
                   <Icon name="move" size={16} />
+                  <span>이동</span>
                 </button>
-                <span class="tape is-set">
-                  {Math.round(w.width * 100)} × {Math.round(w.height * 100)}cm
-                </span>
                 <button
-                  class="icon-btn"
+                  class="icon-btn window-action"
                   aria-label="창문 치수 직접 입력"
                   onClick={() => store.openTool('windows')}
                 >
                   <Icon name="ruler" size={16} />
+                  <span>치수</span>
                 </button>
                 <button
-                  class="icon-btn"
+                  class="icon-btn window-action"
                   aria-label="창문 삭제"
                   data-window-remove
                   onClick={() => remove(w)}
                 >
                   <Icon name="trash-2" size={16} />
+                  <span>삭제</span>
                 </button>
-                <button class="icon-btn" aria-label="창문 선택 닫기" onClick={() => select(null)}>
-                  <Icon name="x" size={16} />
-                </button>
-                <small>
-                  {solid ? '끌어서 이동, 모서리로 크기 조절' : '끌어서 이동, 양끝으로 폭 조절'}
-                </small>
+                <small>{solid ? '모서리를 끌어 크기 조절' : '양끝을 끌어 폭 조절'}</small>
                 {error && <p role="status">{error}</p>}
               </div>
             </>

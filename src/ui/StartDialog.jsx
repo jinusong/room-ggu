@@ -175,15 +175,39 @@ function PlanPreview({ state, label, placed, active }) {
   );
 }
 
+function onChoiceKey(e, options, value, onChange) {
+  if (isComposingKey(e)) return;
+  const i = options.findIndex((option) => option.id === value);
+  const next = ['ArrowRight', 'ArrowDown'].includes(e.key)
+    ? (i + 1) % options.length
+    : ['ArrowLeft', 'ArrowUp'].includes(e.key)
+      ? (i + options.length - 1) % options.length
+      : e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? options.length - 1
+          : null;
+  if (next === null) return;
+  e.preventDefault();
+  onChange(options[next].id);
+  e.currentTarget.querySelectorAll('[role="radio"]')[next]?.focus();
+}
+
 function SizeOptions({ value, onChange }) {
   return (
-    <div class="start-options is-sizes" role="radiogroup" aria-label="행복주택 주택형">
+    <div
+      class="start-options is-sizes"
+      role="radiogroup"
+      aria-label="행복주택 주택형"
+      onKeyDown={(e) => onChoiceKey(e, LH_PLANS, value, onChange)}
+    >
       {LH_PLANS.map((p) => (
         <button
           type="button"
           role="radio"
           key={p.id}
           aria-checked={value === p.id}
+          tabIndex={value === p.id ? 0 : -1}
           onClick={() => onChange(p.id)}
         >
           <strong>{p.size}형</strong>
@@ -197,13 +221,19 @@ function SizeOptions({ value, onChange }) {
 
 function RoomOptions({ value, onChange }) {
   return (
-    <div class="start-options is-rooms" role="radiogroup" aria-label="방 개수">
+    <div
+      class="start-options is-rooms"
+      role="radiogroup"
+      aria-label="방 개수"
+      onKeyDown={(e) => onChoiceKey(e, ROOM_COUNT_PLANS, value, onChange)}
+    >
       {ROOM_COUNT_PLANS.map((p) => (
         <button
           type="button"
           role="radio"
           key={p.id}
           aria-checked={value === p.id}
+          tabIndex={value === p.id ? 0 : -1}
           onClick={() => onChange(p.id)}
         >
           <strong>{p.label}</strong>
@@ -214,7 +244,7 @@ function RoomOptions({ value, onChange }) {
   );
 }
 
-function FurniturePicker({ picked, furniture, onChange }) {
+function FurniturePicker({ picked, furniture, onChange, onSize }) {
   const toggle = (id) => {
     const group = Object.values(FURNITURE_GROUPS).find((g) => g.includes(id));
     if (picked.includes(id)) return onChange(picked.filter((p) => p !== id));
@@ -243,7 +273,15 @@ function FurniturePicker({ picked, furniture, onChange }) {
   return (
     <fieldset class="start-furniture">
       <legend>같이 놓을 가구</legend>
-      <p>가구를 고르면 가로·깊이·높이를 cm로 바꿀 수 있어요.</p>
+      <div class="start-furniture-tools">
+        <p>가로 × 깊이 (cm)</p>
+        {picked.length > 0 && (
+          <Action variant="quiet" class="start-size-jump" onClick={onSize}>
+            치수 입력
+            <Icon name="arrow-right" size={14} />
+          </Action>
+        )}
+      </div>
       <div role="group" aria-label="가져갈 가구">
         {FURNITURE_OPTIONS.map(button)}
       </div>
@@ -387,9 +425,8 @@ function widthHelp(photo) {
 }
 
 // 평면도 사진: 고르기 → 읽는 중 → 결과(겹쳐 보기·방 이름·가로 치수) 또는 오류.
-function PhotoPath({ photo, setPhoto }) {
+function PhotoPath({ photo, setPhoto, seq }) {
   const input = useRef(null);
-  const seq = useRef(0);
   async function choose(file) {
     const id = ++seq.current;
     setPhoto({ status: 'loading', step: '사진을 여는 중' });
@@ -503,10 +540,28 @@ function PhotoPath({ photo, setPhoto }) {
         </div>
       )}
       {(status === 'loading' || status === 'reading') && (
-        <p class="start-status" role="status">
-          <span class="start-spinner" aria-hidden="true" />
-          {photo.step}
-        </p>
+        <div class="start-reading">
+          <p class="start-status" role="status">
+            <span class="start-spinner" aria-hidden="true" />
+            {photo.step}
+          </p>
+          {status === 'reading' && (
+            <Action
+              variant="secondary"
+              onClick={() => {
+                ++seq.current;
+                setPhoto((p) => ({
+                  ...p,
+                  status: 'done',
+                  ...widthOf(null, p.result.estimated),
+                  textError: '글자 읽기를 건너뛰었어요. 방 이름과 전체 가로를 확인하세요.',
+                }));
+              }}
+            >
+              글자 읽기 건너뛰기
+            </Action>
+          )}
+        </div>
       )}
       {status === 'error' && (
         <Notice role="alert" tone="danger">
@@ -524,6 +579,7 @@ function PhotoPath({ photo, setPhoto }) {
                 inputMode="numeric"
                 min="150"
                 max="1500"
+                disabled={status === 'reading'}
                 value={photo.widthCm || ''}
                 aria-invalid={status === 'done' && !widthOk ? 'true' : undefined}
                 aria-describedby="start-width-help"
@@ -557,6 +613,7 @@ function PhotoPath({ photo, setPhoto }) {
                   <select
                     aria-label={`${i + 1}번 공간 이름`}
                     value={ROOM_NAMES.includes(r.name) ? r.name : '공간'}
+                    disabled={status === 'reading'}
                     onChange={(e) => {
                       const name = e.currentTarget.value,
                         hit = nameFor(name) || { name, type: 'studio' };
@@ -580,7 +637,7 @@ function PhotoPath({ photo, setPhoto }) {
                     <input
                       type="checkbox"
                       checked={r.keep !== false && !part?.drop}
-                      disabled={!!part}
+                      disabled={status === 'reading' || !!part}
                       onChange={(e) => {
                         const keep = e.currentTarget.checked;
                         setPhoto((p) => ({
@@ -645,6 +702,7 @@ function PhotoPreview({ photo }) {
 
 export function StartDialog() {
   const ref = useRef(null);
+  const photoSeq = useRef(0);
   const [path, setPath] = useState('lh');
   const [size, setSize] = useState('lh-16');
   const [mirror, setMirror] = useState(false);
@@ -738,9 +796,9 @@ export function StartDialog() {
       if (e.key === 'Tab' && ref.current) {
         const list = [
           ...ref.current.querySelectorAll(
-            'button:not(:disabled),select,input:not([hidden]),[tabindex="0"]',
+            'button,select,input:not([hidden]),summary,[tabindex="0"]',
           ),
-        ].filter((el) => el.offsetParent !== null);
+        ].filter((el) => el.offsetParent !== null && !el.disabled && el.tabIndex >= 0);
         const i = list.indexOf(document.activeElement);
         if (e.shiftKey ? i <= 0 : i === list.length - 1) {
           e.preventDefault();
@@ -753,6 +811,7 @@ export function StartDialog() {
   }, []);
 
   const onTabKey = (e) => {
+    if (isComposingKey(e)) return;
     const i = PATHS.findIndex((p) => p.id === path);
     const next =
       e.key === 'ArrowRight'
@@ -824,10 +883,13 @@ export function StartDialog() {
                   />
                   좌우 반전
                 </label>
-                <p class="start-note">
-                  2026년 12월 LH 행복주택 공고 평면도의 치수를 모아 만든 대표 구조예요. 숫자는
-                  전용면적(㎡)이고 실제 세대와 폭·욕실 위치가 다를 수 있어요.
-                </p>
+                <details class="start-source">
+                  <summary>대표 구조 · 실제 세대와 다를 수 있어요</summary>
+                  <p class="start-note">
+                    2026년 12월 LH 행복주택 공고 평면도의 치수를 모아 만들었어요. 숫자는
+                    전용면적(㎡)이고 실제 세대와 폭·욕실 위치가 다를 수 있어요.
+                  </p>
+                </details>
               </>
             )}
             {path === 'rooms' && (
@@ -838,10 +900,15 @@ export function StartDialog() {
                 </p>
               </>
             )}
-            {path === 'photo' && <PhotoPath photo={photo} setPhoto={setPhoto} />}
+            {path === 'photo' && <PhotoPath photo={photo} setPhoto={setPhoto} seq={photoSeq} />}
             <FurniturePicker
               picked={picked}
               furniture={furniture}
+              onSize={() => {
+                const measure = ref.current?.querySelector('.start-measure');
+                measure?.scrollIntoView({ block: 'nearest' });
+                measure?.querySelector('input')?.focus({ preventScroll: true });
+              }}
               onChange={(next, added) => {
                 setPicked(next);
                 if (added) setEditing(added);

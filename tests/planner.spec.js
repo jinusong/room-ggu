@@ -70,6 +70,7 @@ test('작업대에서 방을 확인하고 말로 고친 치수가 도면에 바�
   s = await stored(page);
   expect(s.room.wallColor).toBe('#bfcbd1');
   expect(s.room.floorColor).toBe('#93785c');
+  await page.locator('.finish-preview summary').click();
   await expect(page.locator('.corner figcaption').nth(1)).toHaveText('바꾸기 전');
 });
 

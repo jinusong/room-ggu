@@ -155,7 +155,54 @@
   font-size: 13px;
 }
 
-@media (max-width: 960px) {
+@media (min-width: 761px) and (max-width: 1100px) {
+  .intro-a {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    padding: 32px;
+    gap: 32px;
+  }
+  .intro h1 {
+    font-size: 32px;
+  }
+  .intro-brand {
+    margin-bottom: 24px;
+  }
+  .intro-lead {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .intro-steps {
+    margin-top: 24px;
+    gap: 12px;
+  }
+  .intro-steps li {
+    gap: 10px;
+  }
+  .intro-steps li div {
+    font-size: 13px;
+  }
+  .intro-steps li strong {
+    font-size: 15px;
+  }
+  .intro-actions {
+    margin-top: 24px;
+    gap: 12px;
+  }
+  .intro-actions .rg-action {
+    padding-inline: 18px;
+    font-size: 15px;
+  }
+  .intro-note {
+    line-height: 1.5;
+  }
+  .intro-shots {
+    gap: 8px;
+  }
+  .intro-shots figcaption {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
   .intro-a {
     grid-template-columns: 1fr;
     padding: 32px 24px;

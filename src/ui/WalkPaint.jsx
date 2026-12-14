@@ -105,9 +105,7 @@ export function WalkPaint() {
           {item ? (
             swatches(`${item.name} 색`, FURNITURE_COLORS, item.color, walkPaintItem)
           ) : (
-            <p class="walk-paint-hint">
-              가구를 조준점 가운데에 두고 <kbd>T</kbd>를 누르면 그 가구 색도 바꿔요.
-            </p>
+            <p class="walk-paint-hint">가운데 점을 가구에 맞추고 색을 눌러 보세요.</p>
           )}
         </section>
         <section aria-labelledby="walk-paint-room">
@@ -157,9 +155,7 @@ export function WalkPaint() {
           <Icon name="undo-2" size={16} />
           되돌리기
         </button>
-        <span>
-          누르면 바로 바뀌어요 · <kbd>Esc</kbd> 닫기
-        </span>
+        <span>누르면 바로 바뀌어요</span>
       </footer>
     </section>
   );

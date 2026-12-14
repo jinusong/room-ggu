@@ -51,7 +51,7 @@ function TargetChip() {
         <span class="dot" style={{ background: s.color }} />
         <span class="target-text">
           <strong>{s.name}</strong>
-          <small>{t.type === 'draft' ? '아직 방에 놓지 않은 초안' : '선택한 가구'}</small>
+          <small>{t.type === 'draft' ? '미배치 초안' : '선택한 가구'}</small>
         </span>
         <button
           type="button"
@@ -84,7 +84,7 @@ function placeholder() {
   return '방 크기나 가구 용도를 말해 주세요';
 }
 
-export function Composer({ onFocusChange, mobile }) {
+export function Composer({ onFocusChange, mobile, showCatalog }) {
   const [text, setText] = useState(draftText);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef(null);
@@ -131,7 +131,15 @@ export function Composer({ onFocusChange, mobile }) {
   const hasSubject = !!store.subject();
   return (
     <form class="composer" onSubmit={submit} aria-label="상담 입력">
-      <TargetChip />
+      <div class="composer-context">
+        <TargetChip />
+        {showCatalog && (
+          <button type="button" class="composer-catalog" onClick={() => store.openTool('catalog')}>
+            <Icon name="armchair" size={16} />
+            가구 찾기
+          </button>
+        )}
+      </div>
       <div class="composer-extras">
         {app.fileLoading && (
           <div class="photo-tray" role="status">
@@ -148,7 +156,14 @@ export function Composer({ onFocusChange, mobile }) {
         )}
         {app.fileError && (
           <p class="photo-error" role="alert">
-            {app.fileError}
+            <span>{app.fileError}</span>
+            <button
+              type="button"
+              class="link"
+              onClick={() => document.getElementById('layout-file')?.click()}
+            >
+              파일 다시 선택
+            </button>
           </p>
         )}
         {app.photoLoading && (
@@ -166,7 +181,10 @@ export function Composer({ onFocusChange, mobile }) {
         )}
         {app.photoError && (
           <p class="photo-error" role="alert">
-            {app.photoError}
+            <span>{app.photoError}</span>
+            <button type="button" class="link" onClick={() => store.pickPhoto()}>
+              사진 다시 선택
+            </button>
           </p>
         )}
         {pending && (

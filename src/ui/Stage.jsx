@@ -17,6 +17,7 @@ import { useOutside, useMenu } from './widgets.jsx';
 import { FilmReview } from './WalkFilm.jsx';
 import { WalkHud } from './WalkHud.jsx';
 import './walk.css';
+import './stage-controls.css';
 
 // 초안과 규격 미리보기를 방 안의 점선 가구로 계산한다.
 export function ghostItem() {
@@ -152,6 +153,7 @@ function SpacePicker({ label, value, options, onPick }) {
         class="space-picker-trigger"
         aria-label={label}
         aria-describedby={currentLabel}
+        title={current.label}
         data-value={value}
         {...menuKeys.trigger}
       >
@@ -175,7 +177,7 @@ function SpacePicker({ label, value, options, onPick }) {
               }}
             >
               <Icon name={o.icon} size={16} />
-              <span>{o.label}</span>
+              <span class="space-option-name">{o.label}</span>
               <small>{o.meta}</small>
               {o.value === value && <Icon name="check" size={16} />}
             </button>
@@ -210,31 +212,6 @@ function MoreMenu({ mobile }) {
       </button>
       {open && (
         <div class="popover more-pop" role="menu">
-          {/* 지우기 전에 메뉴 안에서 한 번 더 묻는다. 되돌리기 기록도 지우므로 실행 취소로 돌아갈 수 없다. */}
-          {asking ? (
-            <div class="pop-confirm" role="group" aria-label="새로 시작 확인">
-              <p>방, 가구, 대화를 모두 지우고 빈 방 하나로 시작할까요?</p>
-              <small>되돌릴 수 없어요. 필요하면 먼저 배치 파일로 저장하세요.</small>
-              <div class="pop-confirm-actions">
-                <button ref={cancel} class="btn small" onClick={() => setAsking(false)}>
-                  취소
-                </button>
-                <button
-                  class="btn small danger"
-                  data-start-over-confirm
-                  onClick={run(store.startOver)}
-                >
-                  모두 지우기
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button role="menuitem" id="start-over" class="pop-row" onClick={() => setAsking(true)}>
-              <Icon name="rotate-ccw" size={16} />
-              <span>새로 시작</span>
-            </button>
-          )}
-          <hr />
           {mobile && (
             <>
               {[
@@ -260,6 +237,7 @@ function MoreMenu({ mobile }) {
           <button role="menuitem" id="export" class="pop-row" onClick={run(store.exportJSON)}>
             <Icon name="download" size={16} />
             <span>배치 파일 저장</span>
+            <small>JSON</small>
           </button>
           <button
             role="menuitem"
@@ -269,6 +247,7 @@ function MoreMenu({ mobile }) {
           >
             <Icon name="upload" size={16} />
             <span>배치 파일 불러오기</span>
+            <small>JSON</small>
           </button>
           <button role="menuitem" id="png" class="pop-row" onClick={run(store.exportPNG)}>
             <Icon name="camera" size={16} />
@@ -302,6 +281,31 @@ function MoreMenu({ mobile }) {
             <Icon name="library" size={16} />
             <span>룸꾸 패치노트</span>
           </button>
+          <hr />
+          {/* 지우기 전에 메뉴 안에서 한 번 더 묻는다. 되돌리기 기록도 지우므로 실행 취소로 돌아갈 수 없다. */}
+          {asking ? (
+            <div class="pop-confirm" role="group" aria-label="새로 시작 확인">
+              <p>방, 가구, 대화를 모두 지우고 빈 방 하나로 시작할까요?</p>
+              <small>되돌릴 수 없어요. 필요하면 먼저 배치 파일로 저장하세요.</small>
+              <div class="pop-confirm-actions">
+                <button ref={cancel} class="btn small" onClick={() => setAsking(false)}>
+                  취소
+                </button>
+                <button
+                  class="btn small danger"
+                  data-start-over-confirm
+                  onClick={run(store.startOver)}
+                >
+                  모두 지우기
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button role="menuitem" id="start-over" class="pop-row" onClick={() => setAsking(true)}>
+              <Icon name="rotate-ccw" size={16} />
+              <span>새로 시작</span>
+            </button>
+          )}
           <button role="menuitem" class="pop-row" onClick={run(() => store.openTool('help'))}>
             <Icon name="circle-help" size={16} />
             <span>사용 방법</span>
@@ -331,67 +335,11 @@ function ObjectBar({ barRef }) {
     >
       <span class="object-name">
         <span class="dot" style={{ background: a.color }} />
-        <strong>{a.name}</strong>
-        <small class="mono">
-          {a.dims[0]} × {a.dims[2]} × {a.dims[1]}
+        <strong title={a.name}>{a.name}</strong>
+        <small class="mono" title="가로 × 깊이 × 높이 (cm)">
+          {a.dims[0]} × {a.dims[2]} × {a.dims[1]}cm
         </small>
       </span>
-      {pose && (
-        <button
-          class={`bar-btn bar-pose ${posed ? 'is-on' : ''}`}
-          id="pose"
-          aria-pressed={posed}
-          aria-label={posed ? '아바타 일으키기' : poseLabel}
-          title={posed ? '아바타 일으키기' : poseLabel}
-          onClick={() => store.setPose(posed ? 'standing' : pose, a.id)}
-        >
-          <Icon name="person-standing" />
-          <span>{posed ? '일으키기' : pose === 'lying' ? '눕히기' : '앉히기'}</span>
-        </button>
-      )}
-      <button
-        class="bar-btn"
-        aria-label="크기 바꾸기"
-        title="크기"
-        onClick={() => open('furniture-size')}
-      >
-        <Icon name="ruler" />
-      </button>
-      <button
-        class="bar-btn"
-        aria-label="색 바꾸기"
-        title="색"
-        onClick={() => open('furniture-color')}
-      >
-        <Icon name="palette" />
-      </button>
-      <button
-        class="bar-btn"
-        id="rotate"
-        aria-label="90도 회전"
-        title="90° 회전 (R)"
-        onClick={() => store.itemAction('rotate')}
-      >
-        <Icon name="rotate-cw" />
-      </button>
-      <button
-        class="bar-btn"
-        id="duplicate"
-        aria-label="가구 복제"
-        title="복제"
-        onClick={() => store.itemAction('duplicate')}
-      >
-        <Icon name="copy" />
-      </button>
-      <button
-        class="bar-btn danger"
-        id="delete"
-        aria-label="가구 삭제"
-        title="삭제 (Delete)"
-        onClick={() => store.itemAction('delete')}
-      >
-        <Icon name="trash-2" />
-      </button>
       <button
         class="bar-btn bar-close"
         aria-label="선택 해제"
@@ -400,6 +348,69 @@ function ObjectBar({ barRef }) {
       >
         <Icon name="x" />
       </button>
+      <div class="object-actions">
+        {pose && (
+          <button
+            class={`bar-btn bar-pose ${posed ? 'is-on' : ''}`}
+            id="pose"
+            aria-pressed={posed}
+            aria-label={posed ? '아바타 일으키기' : poseLabel}
+            title={posed ? '아바타 일으키기' : poseLabel}
+            onClick={() => store.setPose(posed ? 'standing' : pose, a.id)}
+          >
+            <Icon name="person-standing" />
+            <span>{posed ? '일으키기' : pose === 'lying' ? '눕히기' : '앉히기'}</span>
+          </button>
+        )}
+        <button
+          class="bar-btn"
+          aria-label="크기 바꾸기"
+          title="크기"
+          onClick={() => open('furniture-size')}
+        >
+          <Icon name="ruler" />
+          <span>크기</span>
+        </button>
+        <button
+          class="bar-btn"
+          aria-label="색 바꾸기"
+          title="색"
+          onClick={() => open('furniture-color')}
+        >
+          <Icon name="palette" />
+          <span>색</span>
+        </button>
+        <button
+          class="bar-btn"
+          id="rotate"
+          aria-label="90도 회전"
+          title="90° 회전 (R)"
+          onClick={() => store.itemAction('rotate')}
+        >
+          <Icon name="rotate-cw" />
+          <span>회전</span>
+        </button>
+        <button
+          class="bar-btn"
+          id="duplicate"
+          aria-label="가구 복제"
+          title="복제"
+          onClick={() => store.itemAction('duplicate')}
+        >
+          <Icon name="copy" />
+          <span>복제</span>
+        </button>
+        <button
+          class="bar-btn danger"
+          id="delete"
+          aria-label="가구 삭제"
+          title="삭제 (Delete)"
+          onClick={() => store.itemAction('delete')}
+        >
+          <Icon name="trash-2" />
+          <span>삭제</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -774,6 +785,7 @@ function FloorplanControls({ addTrigger }) {
         aria-label="방 삭제"
         aria-expanded={deleting}
         disabled={list.length < 2}
+        title={list.length < 2 ? '마지막 남은 방은 삭제할 수 없어요' : '선택한 방과 가구 삭제'}
         data-room-delete
         onClick={() => {
           if (editing) store.setRoomEditor(false);
@@ -790,6 +802,7 @@ function FloorplanControls({ addTrigger }) {
         <div class="editor-pop delete-room-pop" role="group" aria-label="방 삭제 확인">
           <strong>{josa(state.name, '을/를')} 삭제할까요?</strong>
           {state.items.length > 0 && <p>이 방의 가구 {state.items.length}개도 함께 삭제돼요.</p>}
+          <p>실행 취소로 되돌릴 수 있어요.</p>
           <div class="editor-pop-foot">
             <button
               class="btn small"
@@ -854,11 +867,17 @@ export function Stage({ mobile, sheetRef }) {
     addTrigger = useRef(null);
   const bounds = () => {
     const css = getComputedStyle(document.documentElement),
-      r = stageRef.current.getBoundingClientRect();
+      r = stageRef.current.getBoundingClientRect(),
+      footer = stageRef.current.querySelector('.stage-bottom')?.getBoundingClientRect(),
+      warning = stageRef.current.querySelector('.stage-warning')?.getBoundingClientRect();
     return {
       r,
       left: 8,
-      bottom: r.height - (parseFloat(css.getPropertyValue('--inset-bottom')) || 0) - 8,
+      bottom: Math.min(
+        r.height - (parseFloat(css.getPropertyValue('--inset-bottom')) || 0) - 8,
+        footer?.height ? footer.top - r.top - 8 : Infinity,
+        warning?.height ? warning.top - r.top - 8 : Infinity,
+      ),
       top: 56,
     };
   };
@@ -866,21 +885,12 @@ export function Stage({ mobile, sheetRef }) {
     const bar = barRef.current,
       stage = stageRef.current;
     if (!bar || !stage || !app.selected) return;
-    const sc = activeScene();
-    const p = sc?.anchor(app.selected);
-    if (!p || !p.visible) {
-      bar.style.opacity = '0';
-      return;
-    }
     const { r, left, bottom, top } = bounds(),
       bw = bar.offsetWidth,
       bh = bar.offsetHeight;
-    const x = Math.max(left, Math.min(r.width - bw - 8, p.x - r.left - bw / 2));
-    const above = p.y - r.top - bh - 12;
-    const center = sc.anchor(app.selected, { center: true });
-    const below = (center ? center.y * 2 - p.y : p.y) - r.top + 12;
-    const ideal = above >= top + 8 ? above : below;
-    const y = Math.max(top + 8, Math.min(bottom - bh, ideal));
+    // 선택 도구는 아래의 같은 자리를 쓴다. 긴 이름이나 시점 변화로 가구 위를 오가며 가리지 않게 한다.
+    const x = Math.max(left, (r.width - bw) / 2),
+      y = Math.max(top + 8, bottom - bh);
     bar.style.opacity = '1';
     bar.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   };
@@ -1243,6 +1253,17 @@ export function Stage({ mobile, sheetRef }) {
                 store.setThreeRoom(true);
               }}
             />
+            {!threeRoom && !walking && spaces(app.state).length > 1 && (
+              <button
+                class="editor-command on-stage"
+                aria-label={`${app.state.name} 3D로 편집`}
+                title={`${app.state.name}만 띄워 가구를 편집해요`}
+                onClick={() => store.setThreeRoom(true)}
+              >
+                <Icon name="pencil" size={16} />
+                <span>방 편집</span>
+              </button>
+            )}
           </div>
         ) : (
           <FloorplanControls addTrigger={addTrigger} />
@@ -1253,11 +1274,15 @@ export function Stage({ mobile, sheetRef }) {
               type="button"
               class="add-space walk-start"
               id="walk-start"
+              aria-label="1인칭으로 걷기"
               title="내 키 눈높이로 집 안을 걸어 다니고 의자·소파·침대에 앉아 봐요"
               onClick={store.startWalk}
             >
               <Icon name="footprints" size={16} />
-              1인칭으로 걷기
+              <span class="walk-label-full">1인칭으로 걷기</span>
+              <span class="walk-label-short" aria-hidden="true">
+                걷기
+              </span>
             </button>
           )}
           {!mobile && history}
@@ -1302,9 +1327,9 @@ export function Stage({ mobile, sheetRef }) {
           <span class="stage-hint">
             {three
               ? threeRoom
-                ? '가구와 아바타를 끌어 옮기고, 빈 곳을 끌어 시점을 돌려요.'
-                : '끌어서 돌려 보세요. 방을 두 번 누르면 그 방을 편집해요.'
-              : '방 바닥이나 가구를 끌어 옮기세요.'}
+                ? '가구 끌어 이동 · 빈 곳 끌어 회전'
+                : '끌어서 회전 · 방 선택 후 편집'
+              : '가구·방을 끌어 옮기기'}
           </span>
         )}
         <div class="tool-group">
@@ -1320,6 +1345,7 @@ export function Stage({ mobile, sheetRef }) {
             }}
           >
             <Icon name="person-standing" />
+            <span class="stage-control-label">내 키</span>
           </button>
           {!mobile && (
             <>
@@ -1332,6 +1358,7 @@ export function Stage({ mobile, sheetRef }) {
                 onClick={() => store.toggle('grid')}
               >
                 <Icon name="grid-2x2" />
+                <span class="stage-control-label">격자</span>
               </button>
               <button
                 class={`icon-btn on-stage ${s.snap ? 'is-on' : ''}`}
@@ -1342,6 +1369,7 @@ export function Stage({ mobile, sheetRef }) {
                 onClick={() => store.toggle('snap')}
               >
                 <Icon name="magnet" />
+                <span class="stage-control-label">5cm</span>
               </button>
             </>
           )}
@@ -1354,6 +1382,7 @@ export function Stage({ mobile, sheetRef }) {
             onClick={() => store.toggle('dimensions')}
           >
             <Icon name="ruler" />
+            <span class="stage-control-label">치수</span>
           </button>
         </div>
         <div class="tool-group">
@@ -1365,6 +1394,7 @@ export function Stage({ mobile, sheetRef }) {
             onClick={() => (three ? app.scenes.three?.home() : app.scenes.house?.draw())}
           >
             <Icon name="maximize-2" />
+            <span class="stage-control-label">맞춤</span>
           </button>
           {three && (
             <>

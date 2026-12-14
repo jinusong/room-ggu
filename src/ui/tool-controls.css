@@ -1,0 +1,106 @@
+/* 도구 내부의 보조 설명은 펼쳐 읽고, 입력과 적용은 먼저 찾는다. */
+.surface .tool-disclosure {
+  margin: 0 0 12px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.surface .tool-disclosure > summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.surface .tool-disclosure > summary small {
+  margin-left: 6px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 400;
+}
+.surface .tool-disclosure[open] > summary {
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.surface .tool-disclosure > :last-child:not(summary) {
+  margin-bottom: 12px;
+}
+.surface .house-styles button {
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.surface .house-styles .style-chips {
+  width: 38px;
+}
+.surface .finish-scope {
+  border: 0;
+  padding-top: 0;
+}
+.surface .finish-preview {
+  margin-top: 12px;
+}
+.surface .room-size {
+  display: block;
+}
+.surface .avatar-toggle {
+  display: flex;
+  margin-bottom: 12px;
+}
+.surface .item-edit-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.surface .item-edit-actions .btn {
+  min-height: 44px;
+}
+.surface .item-move-step {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.surface .item-move-step > span {
+  margin-right: auto;
+  color: var(--ink-2);
+}
+.surface .tool-confirm {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.surface .tool-delete-confirm {
+  padding: 10px;
+  border-top: 1px solid var(--line);
+}
+.surface .tool-delete-confirm p {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.room-form .room-secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.room-form .room-secondary-actions .rg-action {
+  flex: 1;
+  min-height: 44px;
+  padding-inline: 10px;
+  font-size: 13px;
+}
+.room-form .room-unsaved {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+}

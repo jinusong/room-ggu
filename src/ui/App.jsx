@@ -33,6 +33,7 @@ function useViewport() {
       document.documentElement.style.setProperty('--vv-top', `${Math.round(vv?.offsetTop || 0)}px`);
       document.documentElement.toggleAttribute('data-compact-viewport', h < 320);
       setMobile(innerWidth < DESKTOP_WIDTH);
+      if (innerWidth < DESKTOP_WIDTH && app.view.walk) store.stopWalk();
       if (
         innerWidth < DESKTOP_WIDTH &&
         h < 500 &&
@@ -58,7 +59,14 @@ function useViewport() {
 function useShortcuts() {
   useEffect(() => {
     const onKey = (e) => {
-      if (app.view.film || app.view.walk?.film || e.defaultPrevented || isComposingKey(e)) return;
+      if (
+        app.view.film ||
+        app.view.walk?.film ||
+        e.target?.closest?.('.walk-help') ||
+        e.defaultPrevented ||
+        isComposingKey(e)
+      )
+        return;
       if (e.key === 'Escape' && app.scenes.house?.cancelDrag()) {
         e.preventDefault();
         return;

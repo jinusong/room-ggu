@@ -572,7 +572,12 @@ function replayLayout(redo, opts) {
     ]
       .filter(Boolean)
       .join(' ') || '바뀐 내용이 없어요.';
-  if (opts?.quiet !== true) toast(`${redo ? '다시 적용했어요.' : '되돌렸어요.'} ${said}`);
+  if (opts?.quiet !== true) {
+    const message = `${redo ? '다시 적용했어요.' : '되돌렸어요.'} ${said}`;
+    const walker = app.scenes.three?.walkMode;
+    if (app.view.walk && walker && !walker.paused) walker.status(message);
+    else toast(message);
+  }
   persist();
   emit();
   return said;
@@ -2844,7 +2849,7 @@ export function openWalkPaint(target) {
   const walker = app.scenes.three?.walkMode;
   if (!app.view.walk || app.view.walk.finder || app.view.walk.paint || !walker) return;
   if (!spaces(app.state).some((r) => r.roomId === target?.roomId)) {
-    walker.status('집 안 공간에 서서 T를 누르면 그 공간을 꾸밀 수 있어요.');
+    walker.status('꾸밀 방 안으로 먼저 들어가 주세요.');
     return;
   }
   walker.pause();
@@ -3037,7 +3042,11 @@ export async function importJSON(file) {
       e instanceof SyntaxError
         ? '배치 JSON 형식을 읽지 못했어요. 룸꾸에서 저장한 배치 파일을 선택해 주세요.'
         : e.message;
-    toast(`불러오기 실패: ${app.fileError}`);
+    toast(
+      app.view.walk || app.view.collapsed
+        ? '불러오기 실패 · ' + app.fileError
+        : '배치 불러오기 실패 · 기존 배치를 유지했어요.',
+    );
   } finally {
     if (seq === fileReadSeq) {
       app.fileLoading = false;

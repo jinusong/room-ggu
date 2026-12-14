@@ -4,10 +4,12 @@ import * as store from '../app/store.js';
 import { Icon } from './icons.js';
 import { Action, Notice } from '../design/components.jsx';
 import { roomLimit } from '../room-limits.js';
+import './tool-controls.css';
 
 export function RoomEditor({ room, name }) {
   const [error, setError] = useState('');
   const [type, setType] = useState(null);
+  const [dirty, setDirty] = useState(false);
   const edited = useRef(new Set());
   const field = useRef(null);
   useLayoutEffect(() => field.current?.focus({ preventScroll: true }), []);
@@ -30,7 +32,11 @@ export function RoomEditor({ room, name }) {
     if (error) setError(error);
     else close();
   };
-  const markEdited = (event) => edited.current.add(event.currentTarget.name);
+  const markEdited = (event) => {
+    edited.current.add(event.currentTarget.name);
+    setDirty(true);
+    setError('');
+  };
   return (
     <form class="editor-pop room-form" aria-label="방 편집" onSubmit={submit}>
       <div class="editor-pop-head">
@@ -56,7 +62,11 @@ export function RoomEditor({ room, name }) {
           <select
             name="type"
             value={type ?? room.type}
-            onChange={(event) => setType(event.currentTarget.value)}
+            onChange={(event) => {
+              setType(event.currentTarget.value);
+              setDirty(true);
+              setError('');
+            }}
           >
             {Object.entries(ROOM_TYPES).map(([key, info]) => (
               <option key={key} value={key}>
@@ -93,29 +103,37 @@ export function RoomEditor({ room, name }) {
         </Notice>
       )}
       <div class="editor-pop-foot">
+        <Action variant="secondary" type="button" onClick={close}>
+          취소
+        </Action>
+        <Action type="submit">저장</Action>
+      </div>
+      {dirty && <p class="room-unsaved">회전·창문 설정은 입력한 내용을 저장한 뒤 열어요.</p>}
+      <div class="room-secondary-actions">
         <Action
           variant="secondary"
           type="button"
           data-room-turn
+          disabled={dirty}
           aria-label="선택한 방 90도 돌리기"
           onClick={() => {
             if (!store.rotateSpace()) close();
           }}
         >
           <Icon name="rotate-cw" size={16} />
-          회전
+          90° 회전
         </Action>
         <Action
           variant="secondary"
           type="button"
+          disabled={dirty}
           onClick={() => {
             store.setRoomEditor(false);
             store.openTool('windows');
           }}
         >
-          창문
+          창문 설정
         </Action>
-        <Action type="submit">저장</Action>
       </div>
     </form>
   );

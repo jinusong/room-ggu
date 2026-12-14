@@ -105,17 +105,22 @@ export class WalkMode {
     this.el = el;
     this.keydown = (e) => this.key(e, true);
     this.keyup = (e) => this.key(e, false);
-    this.blur = () => this.held.clear();
+    this.blur = () => this.releaseInputs();
     this.mousemove = (e) => {
       if (document.pointerLockElement === el) this.look(e.movementX, e.movementY);
-      else if (this.dragging) {
+      else if (this.dragging && e.pointerId === this.dragging.pointerId) {
+        if (
+          !this.dragging.moved &&
+          Math.hypot(e.clientX - this.dragging.sx, e.clientY - this.dragging.sy) < 5
+        )
+          return;
+        this.dragging.moved = true;
         this.look(e.clientX - this.dragging.x, e.clientY - this.dragging.y);
         this.dragging.x = e.clientX;
         this.dragging.y = e.clientY;
       }
     };
-    // 마우스가 잠겨 있으면 누르기가 곧 집기·놓기다. 잠기기 전 첫 누르기는 잠그기만 한다.
-    // 잠글 수 없는 브라우저에서는 끌지 않고 짧게 누른 것을 집기·놓기로 본다.
+    // 끌어 둘러본 뒤에도 바로 화면 단추를 쓸 수 있도록 잠금은 사용자가 선택한다.
     this.pointerdown = (e) => {
       if (this.paused || this.film?.auto) return;
       // 가운데 단추는 바라본 가구 하나 더 들기(C와 같다).
@@ -131,12 +136,10 @@ export class WalkMode {
         if (!this.follow && !this.film) this.act();
         return;
       }
-      // 포인터 잠금을 쓸 수 있으면 잠그고 못 쓰면 끌어서 둘러본다.
-      if (el.requestPointerLock && !this.noLock) {
-        const p = el.requestPointerLock();
-        p?.catch?.(() => (this.noLock = true));
-      }
+      el.focus({ preventScroll: true });
+      el.setPointerCapture?.(e.pointerId);
       this.dragging = {
+        pointerId: e.pointerId,
         x: e.clientX,
         y: e.clientY,
         sx: e.clientX,
@@ -146,12 +149,14 @@ export class WalkMode {
     };
     this.pointerup = (e) => {
       const d = this.dragging;
+      if (!d || d.pointerId !== e.pointerId) return;
       this.dragging = null;
       if (
-        d &&
+        e.type === 'pointerup' &&
+        !d.moved &&
         !this.film &&
         !this.follow &&
-        this.noLock &&
+        (this.aim || this.hold) &&
         Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5 &&
         performance.now() - d.t < 500
       )
@@ -168,6 +173,7 @@ export class WalkMode {
     window.addEventListener('blur', this.blur);
     window.addEventListener('pointermove', this.mousemove);
     window.addEventListener('pointerup', this.pointerup);
+    window.addEventListener('pointercancel', this.pointerup);
     el.addEventListener('pointerdown', this.pointerdown, true);
     // 가운데 단추로 누를 때 브라우저의 자동 스크롤이 뜨지 않게 한다.
     this.middle = (e) => e.button === 1 && e.preventDefault();
@@ -197,7 +203,38 @@ export class WalkMode {
     }
     this.track();
   }
+  releaseInputs() {
+    this.held.clear();
+    this.stuck = false;
+    this.run = false;
+    this.dragging = null;
+    this.press = null;
+  }
+  lockMouse() {
+    if (!this.el.requestPointerLock)
+      return this.status('마우스를 잠글 수 없어요. 화면을 끌어 둘러보세요.');
+    this.el
+      .requestPointerLock()
+      ?.catch?.(() => this.status('잠금이 해제됐어요. 화면을 끌어 둘러보세요.'));
+  }
+  // 화면 단추와 키보드는 같은 충돌·회전 계산을 쓴다. 짧은 클릭도 한 걸음으로 보인다.
+  startPress(key, pointerId) {
+    if (this.paused || this.film?.auto || this.press) return;
+    this.press = { key, pointerId, elapsed: 0 };
+  }
+  endPress(pointerId, tap = true) {
+    const press = this.press;
+    if (!press || press.pointerId !== pointerId) return;
+    this.press = null;
+    const left = 0.12 - press.elapsed;
+    if (tap && left > 0) this.move(left, new Set([press.key]));
+  }
   key(e, down) {
+    // 단추나 입력칸으로 초점이 옮겨진 뒤 키를 놓아도 멈춘다.
+    if (!down) {
+      this.held.delete(KEYS[e.code]);
+      if (e.key === 'Shift') this.run = false;
+    }
     // 입력칸·대화창에서 친 글자는 걷기 조작으로 쓰지 않는다.
     if (e.target?.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]'))
       return;
@@ -249,7 +286,7 @@ export class WalkMode {
       e.stopPropagation();
       if (!down || e.repeat || this.film) return;
       if (this.follow) {
-        this.status('가구를 편집하려면 V를 눌러 1인칭으로 돌아가세요.');
+        this.status('가구 편집은 1인칭으로 바꾼 뒤에 해 주세요.');
         return;
       }
       if (slot >= 0) this.onSlot?.(slot);
@@ -262,9 +299,8 @@ export class WalkMode {
     e.preventDefault();
     e.stopPropagation();
     if (down && this.seat && 'fblr'.includes(k) && !e.repeat)
-      this.status('E를 눌러 일어서면 걸을 수 있어요.');
+      this.status('일어서기를 누르면 다시 걸을 수 있어요.');
     if (down) this.held.add(k);
-    else this.held.delete(k);
   }
   toggleFilm(auto = false) {
     if (this.film) return this.film.stop();
@@ -283,11 +319,7 @@ export class WalkMode {
         }
         this.onFilm?.(result);
       });
-      if (auto) {
-        this.held.clear();
-        this.dragging = null;
-        this.run = false;
-      }
+      if (auto) this.releaseInputs();
       this.status();
     } catch (e) {
       this.status(e.message);
@@ -300,10 +332,17 @@ export class WalkMode {
     else this.pitch = Math.max(-PITCH, Math.min(PITCH, this.pitch - dy * LOOK));
     this.apply();
   }
+  levelView() {
+    if (this.paused || this.film?.auto) return;
+    this.pitch = -0.05;
+    if (this.follow) this.follow.tilt = 0.54;
+    this.apply();
+    this.status();
+  }
   toggleView() {
     if (this.paused) return;
     if (this.hold) {
-      this.status('가구를 놓거나 Esc로 원래대로 둔 뒤 시점을 바꿔 주세요.');
+      this.status('가구를 놓거나 취소한 뒤 시점을 바꿔 주세요.');
       return;
     }
     if (this.follow) {
@@ -351,24 +390,25 @@ export class WalkMode {
     this.sideways = !this.sideways;
     this.stuck = false;
     this.apply();
-    this.status(this.sideways ? 'W와 S로 옆걸음을 걸어요. Q를 다시 누르면 정면을 봐요.' : null);
+    this.status(this.sideways ? '몸을 돌렸어요. 앞으로 걸어 보세요.' : null);
   }
   tryGap() {
-    if (!this.follow || this.paused || this.seat || !this.gap) return;
+    if (this.paused || this.seat || this.hold || !this.gap || this.film?.auto) return;
+    if (!this.follow) this.toggleView();
     this.pos = { ...this.gap.pos };
     this.yaw = this.gap.yaw;
     this.pitch = -0.78;
     this.stuck = false;
     this.sideways = false;
     this.body = walkBody(this.heightCm, this.yaw);
-    this.held.clear();
+    this.releaseInputs();
     this.follow.tilt = 0.98;
     this.apply();
-    this.status('W로 걸어 보세요. 막히면 Q로 몸을 돌려 보세요.');
+    this.status('앞으로 걸어 보세요. 막히면 옆걸음을 눌러 보세요.');
   }
   toggleSit() {
     if (this.hold) {
-      this.status('들고 있는 가구를 놓거나 Esc로 원래대로 둔 뒤 앉을 수 있어요.');
+      this.status('들고 있는 가구를 놓거나 취소한 뒤 앉을 수 있어요.');
       return;
     }
     if (this.seat) {
@@ -382,7 +422,7 @@ export class WalkMode {
     } else {
       const s = seatAhead(this.world, this.pos, this.yaw);
       if (!s) {
-        this.status('앞에 앉을 의자·소파·침대가 없어요. 가까이 가서 바라본 뒤 E를 누르세요.');
+        this.status('앞에 앉을 의자·소파·침대가 없어요. 조금 더 다가가 보세요.');
         return;
       }
       const view = sitView(s, this.heightCm, this.pos);
@@ -398,17 +438,14 @@ export class WalkMode {
   // ---------- 1인칭 편집 ----------
   editable() {
     if (!this.seat) return true;
-    this.status('일어선 뒤 옮길 수 있어요. E를 누르세요.');
+    this.status('일어선 뒤 옮길 수 있어요.');
     return false;
   }
   act() {
     if (!this.editable()) return;
     if (this.hold) this.drop();
     else if (this.aim) this.pickUp(this.aim);
-    else
-      this.status(
-        `옮길 가구를 조준점 가운데에 두고 누르세요. 1~${SLOT_COUNT}로 새 가구를 들고 B로 더 찾아요.`,
-      );
+    else this.status('화면 가운데 점을 옮길 가구에 맞춰 주세요.');
   }
   pickUp(rec) {
     this.hold = { id: rec.id, from: rec.roomId, item: rec.item, angle: rec.item.angle || 0 };
@@ -438,12 +475,12 @@ export class WalkMode {
   // 바라본 가구와 같은 종류·크기·색을 하나 더 든다. 방향도 그대로 둔다.
   copy() {
     if (this.hold) {
-      this.status('들고 있는 가구를 놓거나 Esc로 원래대로 둔 뒤 하나 더 들 수 있어요.');
+      this.status('들고 있는 가구를 놓거나 취소한 뒤 하나 더 들 수 있어요.');
       return;
     }
     if (!this.editable()) return;
     if (!this.aim) {
-      this.status('하나 더 들 가구를 조준점 가운데에 두고 C를 누르세요.');
+      this.status('가운데 점을 복사할 가구에 맞춰 주세요.');
       return;
     }
     this.holdPick(copyPick(this.aim.item), this.aim.item.angle || 0);
@@ -454,7 +491,7 @@ export class WalkMode {
   // 꾸미기: 서 있는 공간의 벽·바닥과 바라본 가구 색을 바꾼다. 앉은 채로도 열어 앉은 눈높이에서 본다.
   paint() {
     if (this.hold) {
-      this.status('들고 있는 가구를 놓거나 Esc로 원래대로 둔 뒤 꾸밀 수 있어요.');
+      this.status('들고 있는 가구를 놓거나 취소한 뒤 꾸밀 수 있어요.');
       return;
     }
     const r = roomAt(this.world, this.pos.x, this.pos.z),
@@ -468,12 +505,10 @@ export class WalkMode {
   pause() {
     if (this.hold) this.cancel(true);
     this.paused = true;
-    this.run = false;
     // 열 때 마우스가 잠겨 있었으면 고른 뒤 다시 잠근다. 끌어 둘러보던 사람은 그대로 둔다.
     // 이 화면에서 잠그는 것은 걷기 화면뿐이라 무엇이 잠겨 있든 푼다(찾기 창을 마우스로 눌러야 한다).
     this.relock = !!document.pointerLockElement;
-    this.held.clear();
-    this.dragging = null;
+    this.releaseInputs();
     if (document.pointerLockElement) document.exitPointerLock?.();
   }
   // lock: 단추를 누른 직후처럼 사용자 동작 안에서 부를 때만 마우스를 다시 잠근다.
@@ -535,12 +570,12 @@ export class WalkMode {
   }
   remove() {
     if (this.hold) {
-      this.status('들고 있는 가구는 Esc로 원래대로 두세요.');
+      this.status('들고 있는 가구는 취소를 눌러 원래대로 두세요.');
       return;
     }
     if (!this.editable()) return;
     if (!this.aim) {
-      this.status('뺄 가구를 조준점 가운데에 두고 Delete를 누르세요.');
+      this.status('가운데 점을 뺄 가구에 맞춰 주세요.');
       return;
     }
     const msg = this.onRemove?.(this.aim.roomId, this.aim.id);
@@ -675,16 +710,23 @@ export class WalkMode {
         return true;
       }
     }
-    if (!this.held.size) {
+    if (this.press) {
+      this.press.elapsed += dt;
+      return this.move(dt, new Set([...this.held, this.press.key]));
+    }
+    return this.move(dt, this.held);
+  }
+  move(dt, keys) {
+    if (!keys.size) {
       this.stuck = false;
       return this.follow?.move(0, 0, this.yaw) || false;
     }
     const from = this.pos;
-    if (this.held.has('tl')) this.yaw += TURN * dt;
-    if (this.held.has('tr')) this.yaw -= TURN * dt;
+    if (keys.has('tl')) this.yaw += TURN * dt;
+    if (keys.has('tr')) this.yaw -= TURN * dt;
     if (!this.seat) {
-      const f = (this.held.has('f') ? 1 : 0) - (this.held.has('b') ? 1 : 0),
-        s = (this.held.has('r') ? 1 : 0) - (this.held.has('l') ? 1 : 0);
+      const f = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0),
+        s = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0);
       if (f || s) {
         const len = Math.hypot(f, s),
           v = (this.sideways ? SPEED.walk * 0.45 : this.run ? SPEED.run : SPEED.walk) * dt,
@@ -700,7 +742,7 @@ export class WalkMode {
           this.status(
             this.sideways
               ? '옆으로도 막혀요. 뒤로 물러나거나 방향을 바꿔 보세요.'
-              : '길이 막혔어요. Q로 몸을 옆으로 돌려 보세요.',
+              : '길이 막혔어요. 옆걸음으로 바꿔 보세요.',
           );
         this.stuck = stuck;
         if (roomAt(this.world, this.pos.x, this.pos.z)?.roomId !== before) this.status();
@@ -747,10 +789,11 @@ export class WalkMode {
       sideways: this.sideways && !this.seat,
       width: this.body.width,
       depth: this.body.depth,
-      gap:
-        this.follow && this.gap && !this.seat ? { names: this.gap.names, cm: this.gap.cm } : null,
+      gap: this.gap && !this.seat && !this.hold ? { names: this.gap.names, cm: this.gap.cm } : null,
       pose: this.seat ? 'sitting' : 'standing',
       seat: this.seat ? this.seat.s.name : null,
+      availableSeat:
+        this.seat || this.hold ? null : seatAhead(this.world, this.pos, this.yaw)?.name || null,
       eye: Math.round(this.eye * 100),
       stand: Math.round(eyeHeight(this.heightCm) * 100),
       room: r?.name || null,
@@ -801,6 +844,7 @@ export class WalkMode {
     window.removeEventListener('blur', this.blur);
     window.removeEventListener('pointermove', this.mousemove);
     window.removeEventListener('pointerup', this.pointerup);
+    window.removeEventListener('pointercancel', this.pointerup);
     this.el.removeEventListener('pointerdown', this.pointerdown, true);
     this.el.removeEventListener('mousedown', this.middle);
     document.removeEventListener('pointerlockchange', this.lockchange);

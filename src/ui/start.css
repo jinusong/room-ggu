@@ -138,6 +138,24 @@
   font-size: 13px;
   line-height: 1.6;
 }
+.start-source {
+  color: var(--rg-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.start-source summary {
+  display: list-item;
+  align-content: center;
+  min-height: var(--rg-control-height);
+  cursor: pointer;
+}
+.start-source summary:focus-visible {
+  outline: var(--rg-ring-width) solid var(--rg-focus);
+  outline-offset: var(--rg-ring-offset);
+}
+.start-source .start-note {
+  margin: 0 0 8px;
+}
 .start-furniture {
   min-width: 0;
   margin: 0;
@@ -189,6 +207,22 @@
   border-color: var(--rg-action);
   background: var(--rg-action-soft);
   font-weight: 650;
+}
+.start-furniture .start-furniture-tools {
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--rg-control-height);
+  margin-bottom: 8px;
+}
+.start-furniture-tools p {
+  margin: 0;
+}
+.start-furniture .start-size-jump {
+  border: 0;
+  border-radius: var(--rg-radius-md);
+  padding-inline: 8px;
+  color: var(--rg-action);
 }
 .start-options button:focus-visible,
 .start-furniture button:focus-visible {
@@ -490,6 +524,11 @@
   gap: 8px;
   margin: 0;
   font-size: 14px;
+}
+.start-reading {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
 }
 .start-spinner {
   width: 14px;

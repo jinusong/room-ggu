@@ -57,7 +57,7 @@ function Status() {
     return (
       <span class="status-line">
         <span class="status-dot is-ready" />
-        {store.modelName(ai.model)}가 이 기기에서 답해요
+        <span class="status-text">{store.modelName(ai.model)}가 이 기기에서 답해요</span>
         <button type="button" class="link" onClick={() => store.openTool('ai')}>
           설정
         </button>
@@ -236,7 +236,7 @@ export function Sheet({ mobile, sheetRef }) {
     if (!app.thread.length) setConfirmClear(false);
   }, [app.thread.length]);
   const drag = useRef(null);
-  const collapsed = !mobile && app.view.collapsed;
+  const collapsed = !mobile && app.view.collapsed && !app.view.walk?.chat;
   const snap = app.view.sheet;
   const onHandleDown = (e) => {
     if (e.button !== 0 || drag.current) return;
@@ -387,7 +387,11 @@ export function Sheet({ mobile, sheetRef }) {
               class="icon-btn"
               aria-label={collapsed ? '대화 펼치기' : '대화 접기'}
               title={collapsed ? '대화 펼치기' : '대화 접기'}
-              onClick={() => store.setCollapsed(!collapsed)}
+              onClick={() =>
+                app.view.walk?.chat
+                  ? store.walkStatus({ chat: false })
+                  : store.setCollapsed(!collapsed)
+              }
             >
               <Icon name={collapsed ? 'panel-right-open' : 'panel-right-close'} />
             </button>
@@ -407,6 +411,7 @@ export function Sheet({ mobile, sheetRef }) {
         (desk ? <WorkspaceDesk focusRequest={deskFocus} /> : <Thread focusRequest={deskFocus} />)}
       <Composer
         mobile={mobile}
+        showCatalog={!desk}
         onFocusChange={(f) => {
           if (mobile && f) {
             if ((window.visualViewport?.height || innerHeight) < 500) store.setSheet('full');

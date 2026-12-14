@@ -5,6 +5,7 @@ import { Action, Field, Notice } from '../design/components.jsx';
 import { Stepper } from './widgets.jsx';
 import { ENTRY_WALLS, exteriorLinks } from '../floorplan.js';
 import { spaces, layoutWarnings } from '../data.js';
+import './tool-controls.css';
 
 export function EntranceDoor() {
   const [error, setError] = useState('');
@@ -30,9 +31,7 @@ export function EntranceDoor() {
   return (
     <div class="entrance-tool">
       <h3>외부 현관문</h3>
-      <p class="surface-hint">
-        {s.name}에서 집 밖으로 나가는 문이에요. 다른 공간과 맞닿은 구간과 창문은 피해서 놓아요.
-      </p>
+      <p class="surface-hint">{s.name}에서 집 밖으로 나가는 문이에요.</p>
       <Field label="현관문을 놓을 벽">
         {({ id }) => (
           <select
@@ -117,10 +116,13 @@ export function EntranceDoor() {
               문 앞을 막는 가구가 있어요. 신발장과 다른 가구를 옮겨 출입 공간을 비워 주세요.
             </Notice>
           )}
-          <p class="surface-hint">
-            평면도에서도 문을 끌어 위치를 바꿔요. 3D를 켠 채 여기서 고치면 모형에 반영돼요. 문
-            높이는 2.05m 가정이며 실제 문에 맞는 치수인지 확인해 주세요.
-          </p>
+          <details class="tool-disclosure">
+            <summary>문 치수와 배치 안내</summary>
+            <p class="surface-hint">
+              다른 공간과 맞닿은 구간과 창문은 피해서 놓아요. 평면도에서 문을 끌어 옮기거나 여기서
+              고치면 2D·3D에 함께 반영돼요. 문 높이는 2.05m 가정이니 실제 문과 맞는지 확인해 주세요.
+            </p>
+          </details>
         </>
       )}
     </div>

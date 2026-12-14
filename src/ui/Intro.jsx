@@ -33,6 +33,7 @@ export function Intro() {
   const ref = useRef(null);
   const returning = !!app.view.intro?.returning;
   useLayoutEffect(() => {
+    const before = document.activeElement;
     const background = [...document.querySelectorAll('.studio-bar,.stage,.sheet')].map((node) => [
       node,
       node.inert,
@@ -41,6 +42,8 @@ export function Intro() {
     ref.current?.querySelector('.intro-actions button')?.focus({ preventScroll: true });
     return () => {
       for (const [node, inert] of background) node.inert = inert;
+      if (before && before !== document.body && before.isConnected)
+        before.focus?.({ preventScroll: true });
     };
   }, []);
   const actions = (

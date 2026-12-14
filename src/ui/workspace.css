@@ -220,6 +220,131 @@
 }
 .sheet-head .chat-id {
   min-width: 0;
+  flex: 1;
+}
+.sheet-head .sheet-actions {
+  flex: none;
+}
+.sheet {
+  container-type: inline-size;
+  container-name: workbench;
+}
+.thread-pane {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.thread-pane > .thread {
+  width: 100%;
+}
+.thread-latest,
+.composer-catalog {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--rg-radius-md);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.thread-latest:hover,
+.composer-catalog:hover {
+  background: var(--raised);
+}
+.thread-latest {
+  align-self: center;
+  margin: 0 12px 8px;
+  min-height: 44px;
+  box-shadow: var(--shadow-small);
+}
+.composer-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.composer-context .target {
+  min-width: 0;
+  margin: 0;
+}
+.composer-context .target > .icon,
+.composer-context .target > .dot,
+.composer-context .target > .icon-btn {
+  flex: none;
+}
+.composer-context:has(.composer-catalog) .target.is-room .target-text small {
+  display: none;
+}
+.composer .photo-error {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.composer .photo-error .link {
+  min-height: 32px;
+  white-space: nowrap;
+}
+@container workbench (max-width: 410px) {
+  .sheet-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: 80px;
+    gap: 0 8px;
+    padding: 4px 12px 8px;
+  }
+  .sheet-head > .icon {
+    display: none;
+  }
+  .sheet-head .chat-id {
+    display: contents;
+  }
+  .sheet-head .chat-name {
+    grid-column: 1;
+    grid-row: 1;
+    overflow: hidden;
+  }
+  .sheet-head .chat-name strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 15px;
+  }
+  .sheet-head .sheet-actions {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 0;
+  }
+  .sheet-head .status-line {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .composer-foot .composer-hint {
+    display: none;
+  }
+  .composer-context:has(.composer-catalog) .target-text {
+    gap: 4px;
+  }
+  .composer-context:has(.composer-catalog) .target-text small {
+    font-size: 11px;
+  }
+  .sheet.is-mobile .sheet-head {
+    display: flex;
+    height: 52px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .sheet.is-mobile .sheet-head .chat-id {
+    display: flex;
+  }
 }
 .app.is-mobile {
   --studio-h: 48px;
@@ -298,6 +423,13 @@
   --sheet-h: clamp(250px, 36%, 320px);
 }
 .sheet.is-mobile[data-snap='half']:has(.desk-overview) .composer .target.is-room {
+  display: none;
+}
+.sheet.is-mobile[data-snap='half']:has(.desk-overview) .composer-context {
+  display: none;
+}
+.sheet.is-mobile[data-snap='peek'] .sheet-head,
+.sheet.is-mobile[data-snap='peek'] .thread-pane {
   display: none;
 }
 .sheet.is-mobile[data-snap='half'] .desk-measures {

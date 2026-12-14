@@ -31,7 +31,7 @@ export function FilmButton({ film }) {
               {filmClock(film.seconds)}
               {film.auto && ' / ' + filmClock(PAN_SECONDS)}
             </span>
-            녹화 끝내기 <kbd>M</kbd>
+            녹화 끝내기
           </>
         ) : (
           <>

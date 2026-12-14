@@ -7,8 +7,6 @@ import {
   defaultPreset,
   findTypes,
   typePick,
-  HOTBAR,
-  SLOT_COUNT,
 } from '../app/walk-picks.js';
 import { Icon } from './icons.js';
 import { useSeenTypes, useThumbnails } from './use-thumbnails.js';
@@ -189,8 +187,7 @@ export function WalkFinder() {
           </ul>
         )}
         <footer class="walk-finder-foot">
-          크기를 누르면 그 크기로 들고 걷기로 돌아가요. 고른 가구는 아래 칸 {HOTBAR.length + 1}~
-          {SLOT_COUNT}번에 남아요.
+          크기를 고르면 가구를 들고 방으로 돌아가요.
           <span>
             <kbd>Esc</kbd> 닫기
           </span>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import * as store from '../app/store.js';
 import { app } from '../app/store.js';
 import { Icon } from './icons.js';
@@ -170,6 +170,7 @@ function Turn({ turn, live, latest, canUndo, showMeta }) {
 
 export function Thread({ focusRequest }) {
   const ref = useRef(null);
+  const [readingEarlier, setReadingEarlier] = useState(false);
   const thread = app.thread;
   const latest = thread.at(-1);
   const latestId = latest?.id || null;
@@ -202,6 +203,21 @@ export function Thread({ focusRequest }) {
         return () => cancelAnimationFrame(frame);
       }
       if (keepPosition) return;
+      // 메뉴에서 직접 연 도구는 입력·검색이 있는 카드의 첫 줄부터 보여 준다.
+      // 저장 대화 복원과 달리 처음 Thread가 생겨도 도구 맨 아래로 보내지 않는다.
+      // 메뉴를 연 단추의 키보드 초점은 그대로 둔다.
+      if (latest?.uiBy === 'user' && latest.surfaces?.length) {
+        const showTool = () => {
+          const card = el.lastElementChild?.querySelector('[data-surface]');
+          if (!card) return;
+          const offset = card.getBoundingClientRect().top - el.getBoundingClientRect().top;
+          el.scrollTo({ top: el.scrollTop + offset - 16, behavior: 'auto' });
+        };
+        let frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(showTool);
+        });
+        return () => cancelAnimationFrame(frame);
+      }
       if (first) {
         const showLatest = () => el.scrollTo({ top: el.scrollHeight, behavior: 'auto' });
         showLatest();
@@ -249,17 +265,50 @@ export function Thread({ focusRequest }) {
     previous = label;
   }
   return (
-    <div class="thread" ref={ref} role="log" aria-live="polite" aria-label="상담 대화">
-      {thread.map((t) => (
-        <Turn
-          key={t.id}
-          turn={t}
-          live={live}
-          latest={t === lastAssistant}
-          canUndo={t === lastReceipt && t === lastAssistant && app.history.length > 0}
-          showMeta={showMeta.has(t.id)}
-        />
-      ))}
+    <div class="thread-pane">
+      <div
+        class="thread"
+        ref={ref}
+        role="log"
+        aria-live="polite"
+        aria-label="상담 대화"
+        tabIndex={-1}
+        onScroll={(event) => {
+          const el = event.currentTarget;
+          // 최신 도구 자체가 길 때는 그 도구 위에 버튼을 겹치지 않는다.
+          const latestTurn = el.lastElementChild;
+          setReadingEarlier(
+            !!latestTurn &&
+              el.scrollHeight - el.clientHeight - el.scrollTop > 160 &&
+              latestTurn.offsetTop - el.scrollTop > Math.max(160, el.clientHeight / 2),
+          );
+        }}
+      >
+        {thread.map((t) => (
+          <Turn
+            key={t.id}
+            turn={t}
+            live={live}
+            latest={t === lastAssistant}
+            canUndo={t === lastReceipt && t === lastAssistant && app.history.length > 0}
+            showMeta={showMeta.has(t.id)}
+          />
+        ))}
+      </div>
+      {readingEarlier && (
+        <button
+          type="button"
+          class="thread-latest"
+          onClick={() => {
+            setReadingEarlier(false);
+            ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: 'instant' });
+            ref.current?.focus({ preventScroll: true });
+          }}
+        >
+          <Icon name="arrow-down" size={16} />
+          최근 대화
+        </button>
+      )}
     </div>
   );
 }

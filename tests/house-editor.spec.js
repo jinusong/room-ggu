@@ -257,6 +257,8 @@ test('좌표 범위를 넘기는 크기 변경과 회전은 저장값 및 다시
   await save.click();
   await expect(form.getByRole('alert')).toContainText(message);
   expect(await read(page)).toEqual(before);
+  await form.getByRole('button', { name: '취소', exact: true }).click();
+  await edit.click();
   await form.getByRole('button', { name: '선택한 방 90도 돌리기' }).click();
   await expect(page.locator('#toast')).toContainText(message);
   await expect(form).toBeVisible();
