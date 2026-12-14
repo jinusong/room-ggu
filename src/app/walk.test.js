@@ -17,6 +17,7 @@ import {
   roomAt,
   reachable,
 } from './walk.js';
+import { bodyBlocked, walkBody, turnBody, gapStart } from './walk-body.js';
 import { setDoor } from './ops.js';
 import { spaces } from '../data.js';
 import { connections } from '../floorplan.js';
@@ -157,4 +158,80 @@ test('트인 통로는 문틀 없이 지나간다', () => {
     ),
     false,
   );
+});
+
+test('16형 책상과 침대 사이 25·35·65cm를 정면과 옆걸음으로 각각 지나 본다', () => {
+  const front = walkBody(170, 0),
+    side = walkBody(170, Math.PI / 2);
+  assert.equal(front.width, 44);
+  assert.equal(front.depth, 26);
+  assert.ok(walkBody(190, 0).width > front.width);
+  for (const [deskWidth, cm, straight, sideways] of [
+    [200, 25, false, false],
+    [190, 35, false, true],
+    [160, 65, true, true],
+  ]) {
+    const [bed, desk] = pick('bed-super', 'desk');
+    const w = walkWorld(house('lh-16', [bed, { ...desk, dims: [deskWidth, 74, 90] }]));
+    const gap = gapStart(w, 170);
+    assert.equal(gap.cm, cm);
+    const { pos, yaw } = gap;
+    const dz = -1.35 * Math.cos(yaw);
+    for (const [body, pass] of [
+      [front, straight],
+      [side, sideways],
+    ]) {
+      const to = stepWalk(w, pos, 0, dz, body);
+      assert.equal(Math.abs(to.z - pos.z) > 1.3, pass);
+      assert.ok(!bodyBlocked(w, to.x, to.z, body));
+    }
+    if (cm === 35) {
+      const between = stepWalk(w, pos, 0, -0.8, side);
+      assert.equal(turnBody(w, between, side, 170, 0), null);
+      assert.ok(turnBody(w, pos, front, 170, Math.PI / 2));
+      assert.ok(bodyBlocked(w, between.x, between.z, walkBody(170, Math.PI / 4)));
+    }
+  }
+});
+
+test('가로 통로도 방향을 따라 판정하고 모서리만 가까우면 체험 위치를 만들지 않는다', () => {
+  const items = [0, 1.35].map((z) => ({
+    roomId: 'a',
+    name: '책상',
+    x0: 0,
+    x1: 1,
+    z0: z,
+    z1: z + 1,
+    h: 0.74,
+  }));
+  const w = {
+    box: { x0: -3, x1: 3, z0: -3, z1: 3 },
+    walls: [],
+    items,
+    blockers: items,
+    rooms: [{ roomId: 'a', x0: -2, x1: 2, z0: -2, z1: 3 }],
+  };
+  const g = gapStart(w, 170);
+  assert.equal(g.cm, 35);
+  assert.equal(g.yaw, -Math.PI / 2);
+  assert.ok(stepWalk(w, g.pos, 2, 0, walkBody(170, g.yaw)).x < 0);
+  assert.ok(stepWalk(w, g.pos, 2, 0, walkBody(170, g.yaw + Math.PI / 2)).x > 1);
+  const obstacle = { ...items[0], x0: 0.4, x1: 0.6, z0: 1.05, z1: 1.3 };
+  assert.equal(gapStart({ ...w, items: [...items, obstacle] }, 170), null);
+  items[1].x0 = 1.2;
+  items[1].x1 = 2.2;
+  assert.equal(gapStart(w, 170), null);
+});
+
+test('정면과 옆면이 모두 맞아도 회전하다 모서리에 닿으면 제자리에서 돌지 못한다', () => {
+  const world = {
+    box: { x0: -1, x1: 1, z0: -1, z1: 1 },
+    walls: [{ x0: 0.12, x1: 1, z0: -1, z1: -0.12 }],
+    blockers: [],
+  };
+  const a = walkBody(170, 0),
+    b = walkBody(170, Math.PI / 2);
+  assert.ok(!bodyBlocked(world, 0, 0, a));
+  assert.ok(!bodyBlocked(world, 0, 0, b));
+  assert.equal(turnBody(world, { x: 0, z: 0 }, a, 170, Math.PI / 2), null);
 });

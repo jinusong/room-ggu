@@ -1,16 +1,20 @@
 import * as T from 'three';
-import { avatarLayout, LIMBS, BODY } from './avatar.js';
+import { avatarLayout, LIMBS, BODY, standing, sitting } from './avatar.js';
 
 // 건축 모형에 세우는 축척 인형처럼 단순한 관절 모형. 관절 좌표는 avatar.js가 정한다.
 const UP = new T.Vector3(0, 1, 0);
 export function avatarModel(state) {
-  const a = avatarLayout(state),
-    group = new T.Group();
+  return figure(avatarLayout(state));
+}
+
+function figure(a, pivots) {
+  const group = new T.Group();
   if (!a) return group;
   const mat = new T.MeshStandardMaterial({ color: '#667669', roughness: 0.85 });
+  let parent = group;
   const add = (mesh) => {
-    mesh.castShadow = true;
-    group.add(mesh);
+    mesh.castShadow = !pivots;
+    parent.add(mesh);
     return mesh;
   };
   const ball = (p, x, y = x, z = x) => {
@@ -35,7 +39,8 @@ export function avatarModel(state) {
   const j = a.joints,
     h = a.h,
     B = BODY;
-  ball(j.head, h * B.headRadius * 0.88, h * B.headRadius, h * B.headRadius * 0.95);
+  const head = ball(j.head, h * B.headRadius * 0.88, h * B.headRadius, h * B.headRadius * 0.95);
+  if (pivots) head.scale.x *= 0.172 / B.shoulderHalf;
   bone(j.shoulder, j.head, h * 0.028);
   bone(j.hip, j.shoulder, h * 0.1, h * 0.135, 0.56);
   const hips = ball(j.hip, h * 0.108, h * 0.07, h * 0.068);
@@ -44,7 +49,19 @@ export function avatarModel(state) {
     j.shoulder[2] - j.hip[2],
     j.shoulder[1] - j.hip[1],
   );
+  const links = {};
   for (const [from, to] of LIMBS) {
+    if (pivots) {
+      // 피벗의 원점은 관절이다. 모형을 다시 만들지 않고 걷는 거리만큼 팔다리를 움직인다.
+      const pivot = new T.Group();
+      pivot.position.fromArray(j[from]);
+      (links[from] || group).add(pivot);
+      pivots[from] = pivot;
+      parent = new T.Group();
+      parent.position.copy(pivot.position).negate();
+      pivot.add(parent);
+      links[to] = parent;
+    }
     const leg = from.includes('Hip') || from.includes('Knee');
     const r1 =
       h * (from.includes('Hip') ? 0.042 : leg ? 0.034 : from.includes('Shoulder') ? 0.027 : 0.022);
@@ -53,6 +70,7 @@ export function avatarModel(state) {
     if (!leg && to.includes('Hand')) ball(j[to], h * 0.024);
   }
   for (const side of ['left', 'right']) {
+    if (pivots) parent = links[side + 'Foot'];
     const foot = j[side + 'Foot'];
     ball(foot, h * 0.03);
     bone(foot, j[side + 'Toe'], h * 0.03, h * 0.022);
@@ -72,4 +90,48 @@ export function avatarModel(state) {
   group.rotation.y = (a.angle * Math.PI) / 180;
   group.userData.avatar = true;
   return group;
+}
+
+// 걷는 사람은 저장한 키 비교 모형과 따로 둔다. 침대에서는 다가온 쪽 가장자리에 앉는다.
+export function walkingFigure(h, seat) {
+  const surface = seat && (seat.seat || { y: seat.bed.y, back: null, front: 0.22 });
+  const joints = surface ? sitting(h, surface).joints : standing(h);
+  const pivots = {};
+  const body = figure({ joints, h, x: 0, z: 0, angle: 0 }, pivots);
+  // 팔까지 포함한 폭을 걷기 판정에 쓰는 어깨 너비에 맞춘다.
+  body.scale.x = BODY.shoulderHalf / 0.172;
+  if (!seat) {
+    const footprint = new T.Mesh(
+      new T.CircleGeometry(1, 48),
+      new T.MeshBasicMaterial({
+        color: '#2a2824',
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false,
+      }),
+    );
+    footprint.rotation.x = -Math.PI / 2;
+    footprint.position.y = 0.006;
+    footprint.scale.set(h * 0.172, h * BODY.torsoDepth, 1);
+    body.add(footprint);
+  }
+  let phase = 0;
+  function stride(distance, forward, across) {
+    if (seat) return;
+    phase += (distance * Math.PI) / (h * 0.39);
+    for (const side of ['left', 'right']) {
+      const sign = side === 'left' ? 1 : -1;
+      const swing = distance ? Math.sin(phase) * sign : 0;
+      const bend = distance ? Math.max(0, Math.cos(phase) * sign) * 0.48 : 0;
+      pivots[side + 'Hip'].rotation.set(
+        -0.36 * swing * forward - bend / 2,
+        0,
+        0.14 * swing * across,
+      );
+      pivots[side + 'Knee'].rotation.x = bend;
+      pivots[side + 'Shoulder'].rotation.x = 0.26 * swing * forward;
+      pivots[side + 'Elbow'].rotation.x = distance ? -0.18 : 0;
+    }
+  }
+  return { body, stride };
 }

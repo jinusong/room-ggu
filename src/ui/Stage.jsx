@@ -94,7 +94,10 @@ function syncThree(force = false) {
     );
   if (sc.walkMode && (room !== last3d.room || items !== last3d.items)) sc.walkMode.refresh();
   if (fresh || room !== last3d.room) sc.renderRoom();
-  if (fresh || room !== last3d.room || items !== last3d.items) sc.sync();
+  if (fresh || room !== last3d.room || items !== last3d.items) {
+    sc.sync();
+    sc.walkMode?.follow?.cutaway(true);
+  }
   if (fresh || items !== last3d.items || app.selected !== last3d.sel || warnSig !== last3d.warn)
     sc.decorate(app.selected, warn.all);
   if (fresh || ghostSig !== last3d.ghost || room !== last3d.room) sc.setGhost(ghost);

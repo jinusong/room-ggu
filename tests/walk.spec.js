@@ -640,3 +640,94 @@ test('1440px 1인칭 꾸미기로 서 있는 방의 벽·바닥과 바라본 가
   expect((await roomColors(page))[room].wall).toBe('#bfcbd1');
   expect(errors).toEqual([]);
 });
+
+test('16형 35cm 틈에서 정면은 멈추고, V와 Q로 시점과 걸음을 바꿔 통과한다', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?model=off&intro');
+  await page
+    .locator('.intro')
+    .getByRole('button', { name: /룸 꾸미기 시작|새 구조로 시작/ })
+    .click();
+  const picks = page.getByRole('group', { name: '가져갈 가구' });
+  for (const name of ['슈퍼싱글 침대', '책상'])
+    await picks.getByRole('button', { name: new RegExp('^' + name) }).click();
+  await page.getByLabel('책상 가로').fill('190');
+  await page.getByLabel('책상 깊이').fill('90');
+  await page.getByRole('button', { name: '이 구조로 시작' }).click();
+  const before = await read(page);
+  await page.locator('#walk-start').click();
+  const status = page.locator('.walk-status');
+  await expect(status).toContainText('현관', { timeout: 15000 });
+  const start = await walker(page);
+  await page.getByRole('button', { name: /3인칭으로/ }).click();
+  await expect(status).toContainText('정면 44cm');
+  await expect(page.locator('.walk-gap')).toContainText('35cm');
+  await expect(page.locator('.walk-bar,.walk-cross')).toHaveCount(0);
+  expect(await walker(page)).toEqual(start);
+  await page.keyboard.press('Delete');
+  await expect(page.locator('.walk-note')).toContainText('1인칭으로');
+  await page.getByRole('button', { name: /틈 앞에 서기/ }).click();
+  await page.keyboard.down('KeyW');
+  await expect(page.locator('.walk-note')).toContainText('길이 막혔어요', { timeout: 15000 });
+  await page.keyboard.up('KeyW');
+  expect((await walker(page)).z).toBeGreaterThan(4.75);
+  await page.keyboard.press('KeyQ');
+  await expect(status).toContainText('옆걸음');
+  await page.keyboard.down('KeyW');
+  await expect
+    .poll(async () => (await walker(page)).z, { timeout: 15000, intervals: [50] })
+    .toBeLessThan(4.48);
+  await page.keyboard.up('KeyW');
+  const inside = await walker(page);
+  expect(inside.z).toBeGreaterThan(3.85);
+  await page.keyboard.press('KeyQ');
+  await expect(page.locator('.walk-note')).toContainText('몸을 돌릴 수 없어요');
+  await page.keyboard.press('KeyV');
+  await expect(status).toContainText('1인칭');
+  await expect(status).toContainText('옆걸음');
+  expect(await walker(page)).toEqual(inside);
+  await page.keyboard.down('KeyW');
+  await expect.poll(async () => (await walker(page)).z, { timeout: 15000 }).toBeLessThan(3.7);
+  await page.keyboard.up('KeyW');
+  await page.keyboard.press('KeyV');
+  await page.keyboard.press('Escape');
+  await expect(status).toHaveCount(0);
+  await expect(page.locator('#walk-start')).toBeFocused();
+  expect(await read(page)).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test('시점을 바꿔도 앉은 자세가 유지되고, 가구를 들거나 글을 입력할 때에는 전환하지 않는다', async ({
+  page,
+}) => {
+  await start26(page);
+  await page.locator('#walk-start').click();
+  const status = page.locator('.walk-status');
+  await expect(status).toContainText('현관', { timeout: 15000 });
+  await page.locator('#chat-input').pressSequentially('vqg');
+  await expect(status).toContainText('1인칭');
+  await page.locator('main.stage').focus();
+  await page.keyboard.press('Digit1');
+  await page.keyboard.press('KeyV');
+  await expect(page.locator('.walk-note')).toContainText('가구를 놓거나');
+  await expect(page.locator('.walk-aim.is-hold')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await faceSeat(page, 'chair');
+  await page.keyboard.press('KeyE');
+  const seated = await walker(page);
+  await page.keyboard.press('KeyV');
+  await expect(status).toContainText('3인칭');
+  await expect(status).toContainText('의자에 앉아');
+  expect(await walker(page)).toEqual(seated);
+  await page.keyboard.press('KeyE');
+  await expect(status).toContainText('서서 보는 중');
+  await page.getByRole('button', { name: /1인칭으로$/ }).click();
+  await expect(status).toContainText('1인칭');
+  expect(
+    await page.evaluate(() => {
+      const sc = window.__roomggu.app.scenes.three;
+      return sc.renderer.localClippingEnabled || sc.scene.children.some((c) => c.userData.avatar);
+    }),
+  ).toBe(false);
+});

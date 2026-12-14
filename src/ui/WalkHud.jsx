@@ -110,29 +110,85 @@ function Hotbar({ w }) {
 export function WalkHud() {
   const w = app.view.walk;
   if (!w) return null;
+  const walk = () => app.scenes.three?.walkMode;
+  const sitting = w.pose === 'sitting';
   const pose = w.pose === 'sitting' ? `${w.seat || '자리'}에 앉아 보는 중` : '서서 보는 중';
   return (
     <div class={`walk-hud ${w.finder ? 'is-finding' : ''} ${w.paint ? 'is-painting' : ''}`}>
-      <div class="walk-status" role="status">
-        <Icon name="footprints" size={16} />
-        <strong>1인칭</strong>
-        {w.room && <span>{w.room}</span>}
-        <span>{pose}</span>
-        <span>키 {w.height}cm</span>
-        <span class="walk-eye">
-          눈높이 {w.eye}cm{w.pose === 'sitting' && w.stand ? ` · 서면 ${w.stand}cm` : ''}
-        </span>
+      <div class="walk-banner">
+        <div class="walk-status" role="status">
+          <Icon name="footprints" size={16} />
+          <strong>{w.third ? '3인칭' : '1인칭'}</strong>
+          {w.room && <span>{w.room}</span>}
+          <span>{w.sideways ? '옆걸음' : pose}</span>
+          <span class={sitting ? 'walk-seated-height' : undefined}>키 {w.height}cm</span>
+          {w.third && !sitting ? (
+            <span class="walk-eye">
+              모형 <b class={w.sideways ? '' : 'current'}>정면 {w.width}cm</b> ·{' '}
+              <b class={w.sideways ? 'current' : ''}>옆면 {w.depth}cm</b>
+            </span>
+          ) : (
+            <span class="walk-eye">
+              눈높이 {w.eye}cm{w.pose === 'sitting' && w.stand ? ` · 서면 ${w.stand}cm` : ''}
+            </span>
+          )}
+        </div>
+        {!w.finder && !w.paint && (
+          <div class="walk-switches">
+            {!sitting && (
+              <button
+                type="button"
+                class="walk-btn"
+                aria-keyshortcuts="Q"
+                aria-pressed={!!w.sideways}
+                onClick={() => walk()?.toggleSide()}
+              >
+                <kbd>Q</kbd>
+                {w.sideways ? '정면으로' : '옆걸음'}
+              </button>
+            )}
+            <button
+              type="button"
+              class="walk-btn"
+              aria-keyshortcuts="V"
+              onClick={() => walk()?.toggleView()}
+            >
+              <kbd>V</kbd>
+              {w.third ? '1인칭으로' : '3인칭으로'}
+            </button>
+          </div>
+        )}
       </div>
-      <span class={`walk-cross ${w.aim || w.hold ? 'is-on' : ''}`} aria-hidden="true" />
-      <div aria-live="polite">
-        <Aim w={w} />
-      </div>
+      {!w.third && (
+        <>
+          <span class={`walk-cross ${w.aim || w.hold ? 'is-on' : ''}`} aria-hidden="true" />
+          <div aria-live="polite">
+            <Aim w={w} />
+          </div>
+        </>
+      )}
       {w.note && (
         <p class="walk-note" role="alert">
           {w.note}
         </p>
       )}
-      <Hotbar w={w} />
+      {!w.third && <Hotbar w={w} />}
+      {w.gap && (
+        <div class="walk-gap">
+          <div>
+            <strong>{w.gap.names.join(' · ')}</strong>
+            <span>도면상 간격 약 {w.gap.cm}cm</span>
+          </div>
+          <button
+            type="button"
+            class="walk-btn"
+            aria-keyshortcuts="G"
+            onClick={() => walk()?.tryGap()}
+          >
+            <kbd>G</kbd>틈 앞에 서기
+          </button>
+        </div>
+      )}
       <div class="walk-keys" aria-label="조작법">
         <div>
           <b>걷기</b>
@@ -142,9 +198,11 @@ export function WalkHud() {
             <kbd>S</kbd>
             <kbd>D</kbd> 걷기
           </span>
-          <span>
-            <kbd>Shift</kbd> 빨리
-          </span>
+          {!w.sideways && (
+            <span>
+              <kbd>Shift</kbd> 빨리
+            </span>
+          )}
           <span>{w.locked ? '마우스로 둘러보기' : '화면을 끌어 둘러보기'}</span>
           <span>
             <kbd>←</kbd>
@@ -154,28 +212,30 @@ export function WalkHud() {
             <kbd>E</kbd> 앉기·일어서기
           </span>
         </div>
-        <div>
-          <b>편집</b>
-          <span>
-            <kbd>F</kbd>
-            {w.locked ? ' 또는 누르기' : ''} 집기·놓기
-          </span>
-          <span>
-            <kbd>R</kbd> 돌리기
-          </span>
-          <span>
-            <kbd>C</kbd> 하나 더
-          </span>
-          <span>
-            <kbd>T</kbd> 꾸미기
-          </span>
-          <span>
-            <kbd>Del</kbd> 빼기
-          </span>
-          <span>
-            <kbd>Esc</kbd> {w.hold ? '원래대로' : w.locked ? '마우스 풀기' : '나가기'}
-          </span>
-        </div>
+        {!w.third && (
+          <div>
+            <b>편집</b>
+            <span>
+              <kbd>F</kbd>
+              {w.locked ? ' 또는 누르기' : ''} 집기·놓기
+            </span>
+            <span>
+              <kbd>R</kbd> 돌리기
+            </span>
+            <span>
+              <kbd>C</kbd> 하나 더
+            </span>
+            <span>
+              <kbd>T</kbd> 꾸미기
+            </span>
+            <span>
+              <kbd>Del</kbd> 빼기
+            </span>
+            <span>
+              <kbd>Esc</kbd> {w.hold ? '원래대로' : w.locked ? '마우스 풀기' : '나가기'}
+            </span>
+          </div>
+        )}
       </div>
       <div class="walk-actions">
         <button type="button" class="walk-btn" onClick={walkSit}>
@@ -183,7 +243,7 @@ export function WalkHud() {
         </button>
         <button type="button" class="walk-btn is-exit" onClick={stopWalk}>
           <Icon name="x" size={16} />
-          1인칭 나가기
+          {w.third ? '3인칭 나가기' : '1인칭 나가기'}
         </button>
       </div>
       {w.finder && <WalkFinder />}

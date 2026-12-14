@@ -3,6 +3,7 @@
 import { houseLayout } from '../house-geometry.js';
 import { footprint } from '../data.js';
 import { seatSurface, lyingSurface } from '../seating.js';
+import { bodyBlocked } from './walk-body.js';
 
 export const RADIUS = 0.22;
 export const SPEED = { walk: 1.4, run: 2.8 };
@@ -125,13 +126,14 @@ export function blocked(world, x, z, r = RADIUS, ignore = null) {
   return false;
 }
 
-// 축을 나눠 움직여 벽을 따라 미끄러지게 한다. 한 번에 RADIUS보다 멀리 가지 않게 쪼갠다.
-export function stepWalk(world, pos, dx, dz) {
-  const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (RADIUS * 0.5)));
+// 축을 나눠 움직여 벽을 따라 미끄러지게 한다. 얇은 몸으로도 벽을 건너뛰지 않게 쪼갠다.
+export function stepWalk(world, pos, dx, dz, body) {
+  const stop = body ? (x, z) => bodyBlocked(world, x, z, body) : (x, z) => blocked(world, x, z);
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (body ? body.depth / 400 : RADIUS * 0.5)));
   let { x, z } = pos;
   for (let i = 0; i < n; i++) {
-    if (!blocked(world, x + dx / n, z)) x += dx / n;
-    if (!blocked(world, x, z + dz / n)) z += dz / n;
+    if (!stop(x + dx / n, z)) x += dx / n;
+    if (!stop(x, z + dz / n)) z += dz / n;
   }
   return { x, z };
 }
@@ -140,21 +142,21 @@ export const roomAt = (world, x, z) =>
   world.rooms.find((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) || null;
 
 // 가장 가까운 빈자리를 나선으로 찾는다.
-export function freeSpot(world, x, z) {
-  if (!blocked(world, x, z)) return { x, z };
+export function freeSpot(world, x, z, radius = RADIUS) {
+  if (!blocked(world, x, z, radius)) return { x, z };
   for (let d = 0.1; d < 3; d += 0.1)
     for (let k = 0; k < 16; k++) {
       const a = (k / 16) * Math.PI * 2,
         px = x + Math.cos(a) * d,
         pz = z + Math.sin(a) * d;
-      if (!blocked(world, px, pz) && roomAt(world, px, pz)) return { x: px, z: pz };
+      if (!blocked(world, px, pz, radius) && roomAt(world, px, pz)) return { x: px, z: pz };
     }
   return null;
 }
 
 // 시작 자리: 서 있는 아바타 → 현관 → 가장 큰 방 가운데. 현관이 문·통로로 집 안과 이어지지 않았으면
 // 현관에 갇히므로 가장 큰 방에서 시작한다. 현관에서 시작하면 집 안으로 들어가는 문 쪽을 바라본다.
-export function startSpot(world, { avatar } = {}) {
+export function startSpot(world, { avatar, radius = RADIUS } = {}) {
   const center = (r) => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 });
   let at = avatar ? { x: avatar.x, z: avatar.z } : null;
   const big = world.rooms.reduce((a, b) =>
@@ -164,7 +166,8 @@ export function startSpot(world, { avatar } = {}) {
     (r) => r.type === 'entry' && (r === big || reachable(world, r.roomId).has(big.roomId)),
   );
   if (!at || !roomAt(world, at.x, at.z)) at = center(entry || big);
-  const spot = freeSpot(world, at.x, at.z) || center(big),
+  const spot =
+      freeSpot(world, at.x, at.z, radius) || freeSpot(world, big.cx, big.cz, radius) || center(big),
     here = roomAt(world, spot.x, spot.z),
     door = entry && here === entry && (world.links || []).find((l) => l.ids.includes(entry.roomId));
   const target = door ? { x: door.x, z: door.z } : center(big === here && entry ? entry : big);
@@ -217,13 +220,14 @@ export function sitView(seat, heightCm, from) {
 }
 
 // 일어서면 앉은 자리 앞(바라보던 쪽)의 빈자리에 선다. 없으면 앉기 전 자리로 돌아간다.
-export function standUp(world, view, before) {
+export function standUp(world, view, before, body) {
   const fx = -Math.sin(view.yaw),
     fz = -Math.cos(view.yaw);
   for (const d of [0.55, 0.75, 0.95, 1.2]) {
     const x = view.x + fx * d,
       z = view.z + fz * d;
-    if (!blocked(world, x, z) && roomAt(world, x, z)) return { x, z };
+    if (roomAt(world, x, z) && !(body ? bodyBlocked(world, x, z, body) : blocked(world, x, z)))
+      return { x, z };
   }
   return before;
 }

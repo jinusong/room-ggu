@@ -156,7 +156,7 @@ const side = (joints, name, fn) => {
     joints[key + name] = fn(sign);
 };
 
-function standing(h) {
+export function standing(h) {
   const B = BODY,
     j = {
       hip: [0, h * B.hip, 0],
@@ -174,7 +174,7 @@ function standing(h) {
 }
 
 // 등받이에 등을 대고 앉는다. 좌석이 허벅지보다 깊으면 무릎이 좌석 끝에 오도록 앞으로 나와 기대앉는다.
-function sitting(h, seat) {
+export function sitting(h, seat) {
   const B = BODY,
     T = h * B.thigh,
     S = h * B.shin,
