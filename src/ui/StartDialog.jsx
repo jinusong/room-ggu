@@ -3,6 +3,8 @@ import { Action, Measure, Notice } from '../design/components.jsx';
 import { Icon } from './icons.js';
 import { app, applyStartPlan, closeStart } from '../app/store.js';
 import { nearestStartItem, previewStartPlan } from '../app/ops.js';
+import { walkWorld } from '../app/walk.js';
+import { passagePlan } from '../app/passages.js';
 import { josa } from '../app/text.js';
 import { isComposingKey, parseStepperValue } from '../ui-input.js';
 import { spaces, footprint } from '../data.js';
@@ -320,6 +322,14 @@ function PickSize({ furniture, active, onSelect, raw = {}, onEdit, preview }) {
   const item = furniture.find((f) => f.id === active);
   const placement = preview?.placed?.find((p) => p.pickId === active);
   const nearest = placement && nearestStartItem(preview.state, placement);
+  const gap =
+    nearest &&
+    passagePlan(walkWorld(preview.state), placement.roomId, app.state.avatar).gaps.find(
+      (g) =>
+        Math.abs(g.cm - nearest.cm) < 0.051 &&
+        ((g.a.id === placement.itemId && g.b.name === nearest.name) ||
+          (g.b.id === placement.itemId && g.a.name === nearest.name)),
+    );
   const miss = preview?.missed?.find((p) => p.pickId === active);
   const [touched, setTouched] = useState(() => item.dims.map((n) => n === null));
   const invalid = AXES.filter(([i]) => item.dims[i] === null && touched[i]);
@@ -390,6 +400,12 @@ function PickSize({ furniture, active, onSelect, raw = {}, onEdit, preview }) {
             {nearest && (
               <span>
                 도면상 {josa(nearest.name, '과/와')} 간격 약 {nearest.cm}cm
+                {gap && (
+                  <b class="start-gap" data-fit={gap.kind}>
+                    {' '}
+                    · {gap.label}
+                  </b>
+                )}
               </span>
             )}
             {edited.length ? (

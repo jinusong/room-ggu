@@ -14,6 +14,25 @@ async function walk(page) {
   await page.waitForFunction(() => window.__roomggu.app.scenes.three?.walkMode?.ready);
   await expect(page.locator('.walk-status')).toContainText('1인칭');
 }
+async function recordingOptions(page) {
+  await page.locator('#walk-tools').click();
+  await page.getByRole('button', { name: '동선 영상 녹화', exact: false }).click();
+  await expect(page.getByRole('dialog', { name: '동선 영상 녹화' })).toBeVisible();
+}
+
+test('파일 메뉴에서 녹화 방법만 열고 취소하면 녹화 없이 걷기를 이어 간다', async ({ page }) => {
+  await openRoom(page);
+  await page.getByRole('button', { name: '파일과 설정' }).click();
+  await page.getByRole('menuitem', { name: '동선 영상 녹화' }).click();
+  const setup = page.getByRole('dialog', { name: '동선 영상 녹화' });
+  await expect(setup).toBeVisible();
+  await expect(page.locator('#walk-record')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(setup).toHaveCount(0);
+  await expect(page.locator('.walk-status')).toContainText('1인칭');
+  await expect(page.locator('#walk-record')).toHaveCount(0);
+});
+
 async function download(page, button) {
   const pending = page.waitForEvent('download');
   await button.click();
@@ -58,13 +77,12 @@ test('직접 녹화 중 시점을 바꾸고 무음 영상을 미리 본 뒤 저�
   await walk(page);
   const state = await layout(page);
   const record = page.locator('#walk-record');
-  await record.focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('menuitem', { name: /직접 걸으며/ })).toBeFocused();
+  await expect(record).toHaveCount(0);
+  await recordingOptions(page);
   await page.keyboard.press('Escape');
-  await expect(record).toBeFocused();
+  await expect(page.locator('#walk-tools')).toBeFocused();
   await page.keyboard.press('Control+m');
-  await expect(record).toContainText('영상 녹화');
+  await expect(record).toHaveCount(0);
   await page.keyboard.press('m');
   await expect(record).toContainText('녹화 끝내기');
   await page.keyboard.press('b');
@@ -85,7 +103,7 @@ test('직접 녹화 중 시점을 바꾸고 무음 영상을 미리 본 뒤 저�
   expect(bytes.length).toBeGreaterThan(500);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  await expect(record).toBeFocused();
+  await expect(page.locator('#walk-tools')).toBeFocused();
   await page.keyboard.press('v');
   await expect(page.locator('.walk-status')).toContainText('1인칭');
   expect(await layout(page)).toBe(state);
@@ -102,7 +120,7 @@ test('3인칭 제자리 한 바퀴는 카메라만 돌리고 스스로 끝난다
       return { pos, body, yaw, angle: s.camera.rotation.y };
     });
   const before = await pose();
-  await page.locator('#walk-record').click();
+  await recordingOptions(page);
   // 입력 처리가 느려도 원래 각도로 돌아오기 전에 녹화 중인 프레임에서 회전을 확인한다.
   await Promise.all([
     page.waitForFunction(
@@ -113,7 +131,7 @@ test('3인칭 제자리 한 바퀴는 카메라만 돌리고 스스로 끝난다
       before.angle,
       { timeout: 30000 },
     ),
-    page.getByRole('menuitem', { name: /제자리 한 바퀴/ }).click(),
+    page.getByRole('button', { name: /제자리 한 바퀴/ }).click(),
   ]);
   await expect(page.locator('#walk-record')).toContainText('00:12');
   await page.keyboard.press('v');
@@ -140,8 +158,8 @@ test('녹화 미지원 환경에서도 걷기와 시점 전환은 계속된다',
 
 test('녹화 도중 2D를 선택하면 영상을 확인한 뒤 평면도를 계속 편집한다', async ({ page }) => {
   await walk(page);
-  await page.locator('#walk-record').click();
-  await page.getByRole('menuitem', { name: /직접 걸으며/ }).click();
+  await recordingOptions(page);
+  await page.getByRole('button', { name: /직접 걸으며/ }).click();
   await expect(page.locator('#walk-record')).toContainText(/00:0[1-9]/, { timeout: 15000 });
   await page.getByRole('button', { name: '2D', exact: true }).click();
   await expect(page.getByRole('dialog', { name: '걸어 본 동선' })).toBeVisible({ timeout: 15000 });

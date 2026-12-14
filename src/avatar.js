@@ -11,6 +11,8 @@ export const defaultAvatar = () => ({
   enabled: false,
   height: 170,
   source: '비교용 기본값',
+  shoulderCm: null,
+  depthCm: null,
   pose: 'standing',
   itemId: null,
   roomId: null,
@@ -22,10 +24,13 @@ export const defaultAvatar = () => ({
 export const AVATAR_OUT = 0.9;
 const WALL = 0.1;
 // 서 있는 몸이 벽에서 떨어져야 하는 거리(어깨 방향 x, 앞뒤 z).
-const standMargin = (h) => ({ x: h * 0.18, z: h * 0.1 });
+const standMargin = (h, avatar) => {
+  const body = bodyMeasurements(h * 100, avatar);
+  return { x: Math.max(h * 0.18, body.width / 200), z: Math.max(h * 0.1, body.depth / 200) };
+};
 // 끌어 놓은 자리를 설 수 있는 가장 가까운 자리로 옮긴다. 벽에 걸치면 방 안쪽과 바깥쪽 중 가까운 쪽으로 보낸다.
-export function standAt(room, heightCm, x, z) {
-  const m = standMargin(heightCm / 100),
+export function standAt(room, heightCm, x, z, avatar) {
+  const m = standMargin(heightCm / 100, avatar),
     hw = room.w / 2,
     hd = room.d / 2,
     clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -52,8 +57,8 @@ export const HOME_VIEW = [0.66, 0.62, 0.8];
 // 아바타를 처음 세우는 자리: 방 바깥 앞쪽 왼 모서리 옆이다. 기본 3D 시점에서 방 안을 가리지 않고 벽 끝 옆에 서서
 // 벽 높이와 바로 견줄 수 있다. 그 자리가 다른 공간과 겹치거나 높은 벽 뒤에 숨으면 다음 후보로, 모두 막혔으면
 // 방 안에 세운다. blocked는 이 방 가운데를 원점으로 한 다른 공간들의 범위다.
-export function standSpot(room, heightCm, blocked = []) {
-  const m = standMargin(heightCm / 100),
+export function standSpot(room, heightCm, blocked = [], avatar) {
+  const m = standMargin(heightCm / 100, avatar),
     hw = room.w / 2,
     hd = room.d / 2,
     sx = hw + WALL + m.x + 0.04,
@@ -126,6 +131,7 @@ export function validateAvatar(value, rooms) {
     enabled: value.enabled,
     height: value.height,
     source: value.source === '사용자 설정' ? '사용자 설정' : '비교용 기본값',
+    ...validateBodyProfile(value),
     pose,
     roomId: room?.roomId || null,
     itemId: pose === 'standing' ? null : item.id,
@@ -148,6 +154,36 @@ export const BODY = {
   foot: 0.035,
   torsoDepth: 0.075,
 };
+
+export const BODY_RANGE = { shoulderCm: [20, 80], depthCm: [10, 60] };
+export const BODY_PROFILE_MESSAGE =
+  '어깨 너비는 20~80cm, 몸통 두께는 10~60cm로 함께 입력해 주세요.';
+// 이전 저장본과 명시적인 초기화는 키에 따른 추정으로 읽는다. 한 값만 있는 저장본은 거절한다.
+export function validateBodyProfile(value = {}) {
+  const { shoulderCm, depthCm } = value;
+  if (shoulderCm == null && depthCm == null) return { shoulderCm: null, depthCm: null };
+  if (
+    !Object.entries(BODY_RANGE).every(
+      ([key, [lo, hi]]) => Number.isFinite(value[key]) && value[key] >= lo && value[key] <= hi,
+    )
+  )
+    throw Error(BODY_PROFILE_MESSAGE);
+  return {
+    shoulderCm: Math.round(shoulderCm * 10) / 10,
+    depthCm: Math.round(depthCm * 10) / 10,
+  };
+}
+// 방의 모형·걷기 충돌·통행 표시가 같은 cm 치수를 쓴다.
+export function bodyMeasurements(heightCm = 170, avatar = {}) {
+  const custom = Object.entries(BODY_RANGE).every(
+    ([key, [lo, hi]]) => Number.isFinite(avatar?.[key]) && avatar[key] >= lo && avatar[key] <= hi,
+  );
+  return {
+    width: custom ? avatar.shoulderCm : Math.round(heightCm * BODY.shoulderHalf * 2),
+    depth: custom ? avatar.depthCm : Math.round(heightCm * BODY.torsoDepth * 2),
+    custom,
+  };
+}
 const side = (joints, name, fn) => {
   for (const [key, sign] of [
     ['left', -1],
@@ -249,6 +285,7 @@ export function avatarLayout(state) {
   const a = state.avatar;
   if (!a?.enabled || (a.roomId && a.roomId !== state.roomId)) return null;
   const h = a.height / 100;
+  const body = bodyMeasurements(a.height, a);
   const item = state.items.find((i) => i.id === a.itemId);
   const seat = a.pose === 'sitting' ? seatSurface(item) : null,
     bed = a.pose === 'lying' ? lyingSurface(item) : null;
@@ -258,16 +295,16 @@ export function avatarLayout(state) {
   let { x, z, angle } = pose === 'standing' ? a : item;
   // 서 있을 때는 방 안이나 벽 바깥에 선다. 방 크기가 바뀌어 벽에 걸치게 되면 가까운 쪽으로 옮긴다.
   let outside = false;
-  if (pose === 'standing') ({ x, z, outside } = standAt(state.room, a.height, x, z));
+  if (pose === 'standing') ({ x, z, outside } = standAt(state.room, a.height, x, z, a));
   const top = Math.max(...Object.values(joints).map((p) => p[1])) + h * BODY.headRadius;
   const cm = (m) => Math.round(m * 100);
   // 안내는 이 모형을 기준으로 한 어림값이다. 실측처럼 단정하지 않는다.
   const warnings = [];
   if (bed && h > bed.length + 0.005)
     warnings.push(`모형 기준으로 발끝이 침대 끝을 약 ${cm(h - bed.length)}cm 넘어요`);
-  if (seat && h * BODY.shoulderHalf * 2 > seat.width + 0.005)
+  if (seat && body.width / 100 > seat.width + 0.005)
     warnings.push(
-      `모형 어깨 너비 약 ${cm(h * BODY.shoulderHalf * 2)}cm가 좌석 안쪽 가로 ${cm(seat.width)}cm보다 넓어요`,
+      `모형 어깨 너비 ${body.custom ? '' : '약 '}${body.width}cm가 좌석 안쪽 가로 ${cm(seat.width)}cm보다 넓어요`,
     );
   if (seated?.dangling)
     warnings.push(`좌석이 높아 모형 기준으로 발이 바닥에서 약 ${cm(seated.dangling)}cm 떠요`);
@@ -281,6 +318,7 @@ export function avatarLayout(state) {
     pose,
     joints,
     h,
+    body,
     top,
     warnings,
     item: pose === 'standing' ? null : item,
@@ -296,7 +334,7 @@ export function avatarSpace(state, list) {
 // 방 밖에 선 아바타가 바닥에서 차지하는 범위(m, 방 가운데가 원점). 방 안에 있거나 앉아 있으면 null이다.
 export function avatarRect(layout) {
   if (!layout?.outside) return null;
-  const m = standMargin(layout.h),
+  const m = standMargin(layout.h, layout),
     pad = 0.12;
   return {
     left: layout.x - m.x - pad,

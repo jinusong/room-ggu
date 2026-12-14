@@ -2,62 +2,66 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { app, closeFilm } from '../app/store.js';
 import { filmClock, PAN_SECONDS } from '../walk-film.js';
 import { Icon } from './icons.js';
-import { useMenu } from './widgets.jsx';
-
 export function FilmButton({ film }) {
-  const ref = useRef(null);
-  const [open, setOpen] = useState(false);
-  const menu = useMenu(ref, open && !film, setOpen);
+  return (
+    <button
+      type="button"
+      id="walk-record"
+      class="walk-btn"
+      aria-keyshortcuts="M"
+      onClick={() => app.scenes.three?.walkMode?.toggleFilm()}
+    >
+      <span class="film-dot" />
+      <span class="mono">
+        {filmClock(film.seconds)}
+        {film.auto && ' / ' + filmClock(PAN_SECONDS)}
+      </span>
+      녹화 끝내기
+    </button>
+  );
+}
+
+export function FilmSetup({ close }) {
+  const dialog = useRef(null);
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    app.scenes.three?.walkMode?.releaseInputs();
+    el.showModal();
+    return () => el.close();
+  }, []);
   const start = (auto) => {
-    menu.close(true);
+    dialog.current.close();
+    close();
     app.scenes.three?.walkMode?.toggleFilm(auto);
   };
-  useLayoutEffect(() => {
-    if (film && open) setOpen(false);
-  }, [film, open]);
   return (
-    <div class="walk-film" ref={ref} onKeyDown={menu.onKeyDown}>
-      <button
-        type="button"
-        id="walk-record"
-        class="walk-btn"
-        aria-keyshortcuts="M"
-        {...(film ? { onClick: () => app.scenes.three?.walkMode?.toggleFilm() } : menu.trigger)}
-      >
-        {film ? (
-          <>
-            <span class="film-dot" />
-            <span class="mono">
-              {filmClock(film.seconds)}
-              {film.auto && ' / ' + filmClock(PAN_SECONDS)}
-            </span>
-            녹화 끝내기
-          </>
-        ) : (
-          <>
-            <Icon name="video" size={17} />
-            영상 녹화
-            <Icon name="chevron-down" size={14} />
-          </>
-        )}
+    <dialog
+      ref={dialog}
+      class="walk-tools walk-film"
+      aria-label="동선 영상 녹화"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+    >
+      <header>
+        <h2>동선 영상 녹화</h2>
+        <button class="icon-btn" aria-label="녹화 설정 닫기" onClick={close}>
+          <Icon name="x" />
+        </button>
+      </header>
+      <button type="button" class="pop-row" onClick={() => start(false)}>
+        <Icon name="footprints" size={17} />
+        <span>직접 걸으며 녹화</span>
+        <kbd>M</kbd>
       </button>
-      {open && !film && (
-        <div class="popover" role="menu" aria-label="영상 녹화">
-          <button class="pop-row" role="menuitem" onClick={() => start(false)}>
-            <Icon name="footprints" size={16} />
-            <span>직접 걸으며 녹화</span>
-            <kbd>M</kbd>
-          </button>
-          <button class="pop-row" role="menuitem" onClick={() => start(true)}>
-            <Icon name="rotate-cw" size={16} />
-            <span>제자리 한 바퀴</span>
-            <small>{PAN_SECONDS}초</small>
-          </button>
-          <hr />
-          <p>3D 화면만 소리 없이 녹화해요.</p>
-        </div>
-      )}
-    </div>
+      <button type="button" class="pop-row" onClick={() => start(true)}>
+        <Icon name="rotate-cw" size={17} />
+        <span>제자리 한 바퀴</span>
+        <small>{PAN_SECONDS}초</small>
+      </button>
+      <p>3D 화면만 소리 없이 녹화해요.</p>
+    </dialog>
   );
 }
 
@@ -72,7 +76,9 @@ export function FilmReview({ film }) {
     return () => {
       el.close();
       URL.revokeObjectURL(src);
-      document.querySelector('#walk-record')?.focus({ preventScroll: true });
+      document
+        .querySelector('#walk-tools, #walk-start:not(.is-walking *)')
+        ?.focus({ preventScroll: true });
     };
   }, [film]);
   return (

@@ -51,6 +51,15 @@
 .studio-views {
   gap: 2px;
 }
+.studio-commands {
+  display: flex;
+  justify-self: end;
+  gap: 4px;
+  white-space: nowrap;
+}
+.is-mobile .studio-commands .studio-inspect {
+  display: none;
+}
 .studio-views button,
 .studio-bar .studio-start {
   min-height: var(--rg-control-height);

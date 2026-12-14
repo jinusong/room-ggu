@@ -1,5 +1,6 @@
 import { EntranceDoor } from './EntranceDoor.jsx';
 import './tool-controls.css';
+import './avatar-body.css';
 import {
   MODEL_USAGE,
   modelEvidence,
@@ -12,7 +13,7 @@ import { ITEM_DIRECTIONS } from '../ui-input.js';
 import { catalogMatches } from '../estimator.js';
 import { WINDOW_WALLS, MAX_WINDOWS } from '../windows.js';
 // 대화 안에 나타나는 생성형 UI 컴포넌트. 모델은 이름만 고르고, 값과 동작은 모두 앱 상태에 연결된다.
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   TYPES,
   ROOM_TYPES,
@@ -27,7 +28,14 @@ import * as store from '../app/store.js';
 import { app } from '../app/store.js';
 import { findFreeSpot, fitStatus, clearance, pyeong, wallName, floorName } from '../app/ops.js';
 import { josa } from '../app/text.js';
-import { avatarLayout, poseAccepts, poseFor, POSES } from '../avatar.js';
+import {
+  avatarLayout,
+  bodyMeasurements,
+  BODY_RANGE,
+  poseAccepts,
+  poseFor,
+  POSES,
+} from '../avatar.js';
 import { floorplanWarnings, doorLinks as connections, DOOR } from '../floorplan.js';
 import { TEXT_MODELS, sizeText } from '../app/models.js';
 import { THEMES } from '../app/design.js';
@@ -59,6 +67,116 @@ function Head({ icon, title, meta, children }) {
   );
 }
 const SIZE_NAMES = ['아담하게', '기본', '넉넉하게'];
+
+function AvatarBody({ avatar }) {
+  const body = bodyMeasurements(avatar.height, avatar);
+  const [draft, setDraft] = useState({
+    shoulderCm: String(body.width),
+    depthCm: String(body.depth),
+  });
+  const [errors, setErrors] = useState({});
+  const helpId = useId();
+  const estimate = bodyMeasurements(avatar.height);
+  useEffect(() => {
+    const next = bodyMeasurements(avatar.height, avatar);
+    setDraft({ shoulderCm: String(next.width), depthCm: String(next.depth) });
+    setErrors({});
+  }, [avatar.height, avatar.shoulderCm, avatar.depthCm]);
+  const labels = { shoulderCm: '어깨 너비', depthCm: '몸통 두께' };
+  const errorFor = (key, raw = draft[key]) => {
+    const [lo, hi] = BODY_RANGE[key],
+      value = raw.trim() ? Number(raw) : NaN;
+    return Number.isFinite(value) && value >= lo && value <= hi
+      ? ''
+      : `${labels[key]}를 ${lo}~${hi}cm로 입력해 주세요.`;
+  };
+  const submit = (event) => {
+    event.preventDefault();
+    const nextErrors = Object.fromEntries(Object.keys(labels).map((key) => [key, errorFor(key)]));
+    setErrors(nextErrors);
+    const first = Object.keys(labels).find((key) => nextErrors[key]);
+    if (first) {
+      event.currentTarget.elements.namedItem(first)?.focus();
+      return;
+    }
+    store.updateAvatar({ shoulderCm: Number(draft.shoulderCm), depthCm: Number(draft.depthCm) });
+  };
+  return (
+    <details
+      class="tool-disclosure avatar-body"
+      onToggle={(event) => {
+        if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: 'nearest' });
+      }}
+    >
+      <summary>
+        <span>체형·통행 폭</span>
+        <span class="avatar-body-meta">
+          <Tape source={body.custom ? '사용자 설정' : '키로 추정'}>
+            {body.width} × {body.depth}cm
+          </Tape>{' '}
+          · {body.custom ? '직접 입력' : '키로 추정'}
+        </span>
+        <Icon name="chevron-down" size={16} />
+      </summary>
+      <form onSubmit={submit} noValidate>
+        <p id={helpId} class="surface-hint">
+          양쪽 어깨 사이와 몸통의 앞뒤 두께예요. 걷기와 통행 표시에 함께 써요.
+        </p>
+        <div class="avatar-body-fields">
+          {Object.entries(labels).map(([key, label]) => (
+            <label key={key}>
+              <span>{label}</span>
+              <span class="avatar-body-input">
+                <input
+                  name={key}
+                  aria-label={label}
+                  inputMode="decimal"
+                  value={draft[key]}
+                  aria-invalid={errors[key] ? 'true' : undefined}
+                  aria-describedby={`${helpId}${errors[key] ? ` ${helpId}-${key}` : ''}`}
+                  onInput={(event) => {
+                    const value = event.currentTarget.value;
+                    setDraft((current) => ({ ...current, [key]: value }));
+                    if (errors[key])
+                      setErrors((current) => ({ ...current, [key]: errorFor(key, value) }));
+                  }}
+                  onBlur={() => setErrors((current) => ({ ...current, [key]: errorFor(key) }))}
+                />
+                <span>cm</span>
+              </span>
+              {errors[key] && (
+                <span id={`${helpId}-${key}`} class="field-error" role="alert">
+                  {errors[key]}
+                </span>
+              )}
+            </label>
+          ))}
+        </div>
+        <div class="avatar-body-actions">
+          <button class="btn small primary" type="submit">
+            체형 저장
+          </button>
+          <button
+            class="btn small"
+            type="button"
+            disabled={
+              !body.custom &&
+              draft.shoulderCm === String(estimate.width) &&
+              draft.depthCm === String(estimate.depth)
+            }
+            onClick={() => {
+              store.updateAvatar({ shoulderCm: null, depthCm: null });
+              setDraft({ shoulderCm: String(estimate.width), depthCm: String(estimate.depth) });
+              setErrors({});
+            }}
+          >
+            키로 다시 추정
+          </button>
+        </div>
+      </form>
+    </details>
+  );
+}
 
 function Avatar() {
   const s = app.state,
@@ -100,6 +218,7 @@ function Avatar() {
         onLive={(height) => store.updateAvatar({ height, enabled: true }, null, { live: true })}
         onCommit={(height) => store.updateAvatar({ height, enabled: true })}
       />
+      <AvatarBody avatar={a} />
       <div class="pose-chips" role="group" aria-label="아바타 자세">
         <button
           class={`chip ${layout?.pose === 'standing' ? 'is-active' : ''}`}
@@ -154,7 +273,7 @@ function Avatar() {
           focus={layout?.item?.id || app.selected}
         />
         <p class="surface-hint">
-          키만 실제 값이고 팔다리 비율과 앉은 높이는 단순 모형이에요. 실제 착석감과 침대에서 쓸 수
+          키·체형 설정 외의 팔다리 비율과 앉은 높이는 단순 모형이에요. 실제 착석감과 침대에서 쓸 수
           있는 길이는 제품에서 확인해 주세요.
         </p>
       </details>

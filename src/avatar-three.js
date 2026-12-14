@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { avatarLayout, LIMBS, BODY, standing, sitting } from './avatar.js';
+import { avatarLayout, LIMBS, BODY, bodyMeasurements, standing, sitting } from './avatar.js';
 
 // 건축 모형에 세우는 축척 인형처럼 단순한 관절 모형. 관절 좌표는 avatar.js가 정한다.
 const UP = new T.Vector3(0, 1, 0);
@@ -38,13 +38,17 @@ function figure(a, pivots) {
   };
   const j = a.joints,
     h = a.h,
-    B = BODY;
+    B = BODY,
+    profile = a.body || bodyMeasurements(h * 100),
+    across = profile.width / (h * 100 * 0.344),
+    thickness = profile.depth / (h * 100 * B.torsoDepth * 2);
   const head = ball(j.head, h * B.headRadius * 0.88, h * B.headRadius, h * B.headRadius * 0.95);
-  if (pivots) head.scale.x *= 0.172 / B.shoulderHalf;
+  // 키와 머리 크기는 지키고, 팔을 포함한 좌우 폭을 통행 판정의 폭에 맞춘다.
+  head.scale.x /= across;
   bone(j.shoulder, j.head, h * 0.028);
-  bone(j.hip, j.shoulder, h * 0.1, h * 0.135, 0.56);
-  const hips = ball(j.hip, h * 0.108, h * 0.07, h * 0.068);
-  const chest = ball(j.shoulder, h * 0.135, h * 0.05, h * 0.075);
+  bone(j.hip, j.shoulder, h * 0.1, h * 0.135, 0.56 * thickness);
+  const hips = ball(j.hip, h * 0.108, h * 0.07, h * 0.068 * thickness);
+  const chest = ball(j.shoulder, h * 0.135, h * 0.05, h * 0.075 * thickness);
   hips.rotation.x = chest.rotation.x = Math.atan2(
     j.shoulder[2] - j.hip[2],
     j.shoulder[1] - j.hip[1],
@@ -88,18 +92,18 @@ function figure(a, pivots) {
   }
   group.position.set(a.x, 0, a.z);
   group.rotation.y = (a.angle * Math.PI) / 180;
+  group.scale.x = across;
   group.userData.avatar = true;
   return group;
 }
 
-// 걷는 사람은 저장한 키 비교 모형과 따로 둔다. 침대에서는 다가온 쪽 가장자리에 앉는다.
-export function walkingFigure(h, seat) {
+// 걷는 사람도 저장한 키·체형을 쓴다. 침대에서는 다가온 쪽 가장자리에 앉는다.
+export function walkingFigure(h, seat, avatar) {
   const surface = seat && (seat.seat || { y: seat.bed.y, back: null, front: 0.22 });
   const joints = surface ? sitting(h, surface).joints : standing(h);
   const pivots = {};
-  const body = figure({ joints, h, x: 0, z: 0, angle: 0 }, pivots);
-  // 팔까지 포함한 폭을 걷기 판정에 쓰는 어깨 너비에 맞춘다.
-  body.scale.x = BODY.shoulderHalf / 0.172;
+  const profile = bodyMeasurements(h * 100, avatar);
+  const body = figure({ joints, h, body: profile, x: 0, z: 0, angle: 0 }, pivots);
   if (!seat) {
     const footprint = new T.Mesh(
       new T.CircleGeometry(1, 48),
@@ -112,7 +116,7 @@ export function walkingFigure(h, seat) {
     );
     footprint.rotation.x = -Math.PI / 2;
     footprint.position.y = 0.006;
-    footprint.scale.set(h * 0.172, h * BODY.torsoDepth, 1);
+    footprint.scale.set(h * 0.172, profile.depth / 200, 1);
     body.add(footprint);
   }
   let phase = 0;

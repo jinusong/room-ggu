@@ -847,7 +847,7 @@ test('900px에서 조작판 없이 화면 전체를 쓰고 G·W·Q로 틈을 지
 test('드래그는 시선만 바꾸고 가구를 겨누면 필요한 키만 안내한다', async ({ page }) => {
   await start26(page);
   await page.locator('#walk-start').click();
-  await page.locator('#walk-record').waitFor();
+  await page.waitForFunction(() => window.__roomggu.app.scenes.three?.walkMode?.ready);
   const before = await items(page);
   const start = await walker(page);
 

@@ -394,6 +394,15 @@
 .start-measure-note .start-error {
   color: var(--rg-danger);
 }
+.start-gap[data-fit='front'] {
+  color: var(--rg-success);
+}
+.start-gap[data-fit='side'] {
+  color: var(--rg-warning);
+}
+.start-gap[data-fit='blocked'] {
+  color: var(--rg-danger);
+}
 .start-invalid {
   align-self: center;
   display: grid;

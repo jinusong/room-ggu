@@ -33,9 +33,22 @@ export function StudioBar() {
           </button>
         ))}
       </div>
-      <button type="button" class="studio-start" onClick={openFromButton(store.openStart)}>
-        <Icon name="layout-grid" size={17} />새 구조로 시작
-      </button>
+      <div class="studio-commands">
+        {!app.view.walk && (
+          <button
+            type="button"
+            class="studio-start studio-inspect"
+            aria-haspopup="dialog"
+            onClick={openFromButton(store.inspectLayout)}
+          >
+            <Icon name="ruler" size={17} />
+            배치 점검
+          </button>
+        )}
+        <button type="button" class="studio-start" onClick={openFromButton(store.openStart)}>
+          <Icon name="layout-grid" size={17} />새 구조로 시작
+        </button>
+      </div>
     </header>
   );
 }

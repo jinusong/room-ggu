@@ -62,6 +62,7 @@ export { modelName, TEXT_MODELS };
 
 export const KEY = 'room-ggu-v2';
 export const THREAD_KEY = 'room-ggu-thread-v1';
+const COMPARE_KEY = 'room-ggu-layout-a-v1';
 const VISION_KEY = 'room-ggu-vision-device';
 const ACTIONS = new Set([
   'place',
@@ -172,6 +173,8 @@ export const app = {
     intro: firstVisit || introParam ? { returning: !firstVisit } : null,
     // 시작 창(평수 템플릿·방 개수·평면도 사진)을 띄웠는지
     start: false,
+    inspecting: false,
+    sharing: false,
     saveStatus: '이 기기에 저장됨',
   },
   history: [],
@@ -1663,11 +1666,15 @@ export function closeIntro({ start = false } = {}) {
   app.view.start = start;
   emit();
 }
+// 구조를 바꿔도 같은 사람이 걸어 본다. 이전 집에서 앉은 자리나 자세는 가져오지 않는다.
 function applyEditorLayout(next, message, { three = app.view.three } = {}) {
   cancelModel();
+  cancelImport();
   finishSceneGesture(true);
   finishWindowGesture(true);
   snapshot();
+  const { height, source, shoulderCm, depthCm } = app.state.avatar;
+  Object.assign(next.avatar, { height, source, shoulderCm, depthCm });
   Object.assign(app.state, floorplanView(next));
   app.selected = null;
   app.draft = null;
@@ -1693,6 +1700,63 @@ function applyEditorLayout(next, message, { three = app.view.three } = {}) {
   persist();
   emit();
   return null;
+}
+
+export function inspectLayout(open = true) {
+  app.view.inspecting = open;
+  emit();
+}
+export function shareLayout(open = true) {
+  app.view.sharing = open;
+  emit();
+}
+export function applySharedLayout(next) {
+  app.view.intro = null;
+  app.view.sharing = false;
+  applyEditorLayout(
+    validateState(next),
+    '공유받은 배치를 열었어요. 실행 취소로 이전 배치를 되돌려요.',
+    { three: false },
+  );
+  toast('공유받은 배치를 열었어요.');
+}
+
+// 비교용 A는 명시적으로 보관한 집 한 채다. 배치 파일·대화·신체 치수와 별도로 관리한다.
+let comparison;
+export function readComparison() {
+  if (!comparison) {
+    try {
+      const json = localStorage.getItem(COMPARE_KEY);
+      comparison = { state: json ? loadState(JSON.parse(json)) : null };
+    } catch {
+      comparison = { state: null, note: '이 기기에서 이전 A를 읽지 못했어요.' };
+    }
+  }
+  return comparison;
+}
+export function saveComparison(clear = false) {
+  const { avatar, ...layout } = savedLayout();
+  const state = clear ? null : validateState(layout);
+  try {
+    if (clear) localStorage.removeItem(COMPARE_KEY);
+    else localStorage.setItem(COMPARE_KEY, JSON.stringify(layout));
+    comparison = { state };
+  } catch {
+    comparison = {
+      state,
+      note: clear
+        ? '기기에 남은 A를 지우지 못했어요.'
+        : '저장 공간을 쓸 수 없어 이 탭에서만 A를 보관해요.',
+    };
+  }
+  return comparison;
+}
+export function restoreComparison() {
+  const saved = readComparison().state;
+  if (!saved) return;
+  app.view.inspecting = false;
+  applyEditorLayout(validateState(saved), 'A 배치를 불러왔어요. 실행 취소로 B로 돌아가요.');
+  toast('A 배치를 불러왔어요.');
 }
 export function applyDesign() {
   const d = app.design;
@@ -1892,7 +1956,7 @@ const TOOL_LABEL = {
   'furniture-dims': '치수 입력 열기',
   'furniture-color': '색상 열기',
 };
-export function openTool(kind, { echo = true, target } = {}) {
+export function openTool(kind, { echo = true, target, focusBody = false } = {}) {
   if (!Object.hasOwn(SURFACE_KINDS, kind)) return;
   revealConversation();
   const scope = SURFACE_KINDS[kind].scope;
@@ -1911,6 +1975,7 @@ export function openTool(kind, { echo = true, target } = {}) {
     surfaces: [{ kind, target: t }],
     uiBy: 'user',
   });
+  if (kind === 'avatar' && focusBody) app.view.bodyRequest = app.thread.at(-1).id;
   saveThread();
   persist();
   emit();
@@ -2744,7 +2809,7 @@ export function setThreeRoom(on) {
   emit();
 }
 // 1인칭 걷기: 집 전체를 3D로 띄우고 내 키 높이 눈으로 걷는다. 장면이 준비되면 Stage가 WalkMode를 켠다.
-export function startWalk() {
+export function startWalk({ record = false, gapTarget = null } = {}) {
   dismissToast();
   const height = app.state.avatar?.height || 170;
   app.view.three = true;
@@ -2756,6 +2821,8 @@ export function startWalk() {
   if (app.view.addSide) pickAddSide(null);
   const eye = Math.round(eyeHeight(height) * 100);
   app.view.walk = {
+    record,
+    gapTarget,
     pose: 'standing',
     seat: null,
     eye,
@@ -3053,6 +3120,7 @@ export async function importJSON(file) {
 }
 // 이 브라우저에 저장한 배치, 대화, 되돌리기 기록을 지우고 가구 없는 빈 방 하나로 시작한다. 모델 설정은 남긴다.
 export function startOver() {
+  saveComparison(true);
   finishSceneGesture(true);
   finishWindowGesture(true);
   if (liveEdit) liveEdit.before = null;
@@ -3721,7 +3789,7 @@ export const sceneCallbacks = {
   // 아바타는 방 안팎 어디로든 끌 수 있다. 벽에 걸치는 자리는 가까운 쪽으로 붙는다.
   moveAvatar: (x, z) => {
     if (!sceneBefore) return;
-    const at = standAt(app.state.room, app.state.avatar.height, x, z);
+    const at = standAt(app.state.room, app.state.avatar.height, x, z, app.state.avatar);
     ops.setAvatar(app.state, { x: at.x, z: at.z });
     emit();
   },

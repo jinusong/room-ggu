@@ -72,12 +72,13 @@ export class WalkMode {
     this.onPlace = onPlace;
     this.onRemove = onRemove;
     this.world = walkWorld(scene.state);
-    const s = startSpot(this.world, { radius: walkBody(heightCm, 0).rx });
+    const initialBody = walkBody(heightCm, 0, scene.state.avatar);
+    const s = startSpot(this.world, { radius: Math.max(initialBody.rx, initialBody.rz) });
     this.pos = { x: s.x, z: s.z };
     this.yaw = s.yaw;
     this.sideways = false;
-    this.body = walkBody(heightCm, this.yaw);
-    this.gap = gapStart(this.world, heightCm);
+    this.body = walkBody(heightCm, this.yaw, scene.state.avatar);
+    this.gap = gapStart(this.world, heightCm, scene.state.avatar);
     this.pitch = -0.05;
     this.eye = eyeHeight(heightCm);
     this.seat = null;
@@ -189,7 +190,21 @@ export class WalkMode {
   // 가구·문이 바뀌면 부딪힘 정보를 다시 만든다.
   refresh() {
     this.world = walkWorld(this.scene.state);
-    this.gap = gapStart(this.world, this.heightCm);
+    this.heightCm = this.scene.state.avatar?.height || this.heightCm;
+    this.body = walkBody(this.heightCm, this.body.yaw, this.scene.state.avatar);
+    if (this.follow) this.follow.h = this.heightCm / 100;
+    if (this.seat) {
+      const view = sitView(this.seat.s, this.heightCm, this.seat.before);
+      this.seat.view = view;
+      this.seat.body = walkBody(this.heightCm, this.seat.body.yaw, this.scene.state.avatar);
+      this.pos = { x: view.x, z: view.z };
+      this.eye = view.eye;
+    } else this.eye = eyeHeight(this.heightCm);
+    this.gap = gapStart(this.world, this.heightCm, this.scene.state.avatar, this.gapTarget);
+    if (!this.gap && this.gapTarget) {
+      this.gapTarget = null;
+      this.gap = gapStart(this.world, this.heightCm, this.scene.state.avatar);
+    }
     this.lastKey = null;
     const h = this.hold;
     if (h?.id && !this.world.items.some((i) => i.id === h.id)) {
@@ -201,7 +216,7 @@ export class WalkMode {
       // 장면이 가구를 다시 만든 뒤에 원래 자리의 모형을 다시 숨긴다.
       queueMicrotask(() => this.hold?.id && this.setHidden(this.hold.id, true));
     }
-    this.track();
+    this.apply();
   }
   releaseInputs() {
     this.held.clear();
@@ -228,14 +243,6 @@ export class WalkMode {
     )
       return;
     if (e.metaKey || e.ctrlKey || e.altKey || this.paused || isComposingKey(e)) return;
-    if (
-      down &&
-      !this.film &&
-      e.target?.closest?.('#walk-record') &&
-      ['ArrowUp', 'ArrowDown'].includes(e.key)
-    )
-      return;
-    if (down && document.querySelector('.walk-film [role="menu"]') && e.code !== 'KeyM') return;
     if (e.code === 'KeyM') {
       e.preventDefault();
       e.stopPropagation();
@@ -349,7 +356,7 @@ export class WalkMode {
     this.status();
   }
   turnTo(yaw) {
-    return turnBody(this.world, this.pos, this.body, this.heightCm, yaw);
+    return turnBody(this.world, this.pos, this.body, this.heightCm, yaw, this.scene.state.avatar);
   }
   toggleSide() {
     if (this.paused) return;
@@ -371,7 +378,7 @@ export class WalkMode {
         Math.cos(this.yaw) * d,
         this.body,
       );
-      next = turnBody(this.world, back, this.body, this.heightCm, yaw);
+      next = turnBody(this.world, back, this.body, this.heightCm, yaw, this.scene.state.avatar);
       if (next) this.pos = back;
     }
     if (!next) {
@@ -384,19 +391,34 @@ export class WalkMode {
     this.apply();
     this.status();
   }
-  tryGap() {
-    if (this.paused || this.seat || this.hold || !this.gap || this.film?.auto) return;
+  tryGap(target = this.gapTarget) {
+    if (this.paused || this.seat || this.hold || this.film?.auto) {
+      this.status(
+        this.seat
+          ? '일어선 뒤 틈 앞에 서 보세요.'
+          : '열어 둔 도구나 들고 있는 가구를 정리한 뒤 다시 눌러 주세요.',
+      );
+      return false;
+    }
+    const gap = gapStart(this.world, this.heightCm, this.scene.state.avatar, target);
+    if (!gap) {
+      this.status('이 틈 앞에는 몸을 돌려 설 빈자리가 없어요. 다른 통로를 골라 보세요.');
+      return false;
+    }
+    this.gap = gap;
+    this.gapTarget = target || null;
     if (!this.follow) this.toggleView();
     this.pos = { ...this.gap.pos };
     this.yaw = this.gap.yaw;
     this.pitch = -0.78;
     this.stuck = false;
     this.sideways = false;
-    this.body = walkBody(this.heightCm, this.yaw);
+    this.body = walkBody(this.heightCm, this.yaw, this.scene.state.avatar);
     this.releaseInputs();
     this.follow.tilt = 0.98;
     this.apply();
     this.status('W로 걸어 보세요.');
+    return true;
   }
   toggleSit() {
     if (this.hold) {
@@ -405,7 +427,7 @@ export class WalkMode {
     }
     if (this.seat) {
       const { view, before, body, sideways } = this.seat;
-      const front = walkBody(this.heightCm, this.yaw);
+      const front = walkBody(this.heightCm, this.yaw, this.scene.state.avatar);
       this.pos = standUp(this.world, view, before, front);
       this.eye = eyeHeight(this.heightCm);
       this.seat = null;
@@ -665,7 +687,7 @@ export class WalkMode {
             z0: wz - f.d / 2,
             z1: wz + f.d / 2,
           },
-          this.body.width / 200,
+          this.body,
         )
       )
         Object.assign(check, { status: 'player', reason: PLAYER_REASON });
@@ -776,6 +798,7 @@ export class WalkMode {
       third: !!this.follow,
       sideways: this.sideways && !this.seat,
       hasWalked: !!this.hasWalked,
+      height: this.heightCm,
       width: this.body.width,
       depth: this.body.depth,
       gap: this.gap && !this.seat && !this.hold ? { names: this.gap.names, cm: this.gap.cm } : null,

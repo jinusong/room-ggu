@@ -210,6 +210,17 @@ export function Thread({ focusRequest }) {
         const showTool = () => {
           const card = el.lastElementChild?.querySelector('[data-surface]');
           if (!card) return;
+          // 배치 점검에서 체형을 고르면 키 도구 안에서 다시 찾지 않도록 입력란까지 연다.
+          if (app.view.bodyRequest === latestId) {
+            app.view.bodyRequest = null;
+            const fields = card.querySelector('.avatar-body');
+            if (fields) {
+              fields.open = true;
+              fields.querySelector('input')?.focus({ preventScroll: true });
+              fields.scrollIntoView({ block: 'nearest' });
+              return;
+            }
+          }
           const offset = card.getBoundingClientRect().top - el.getBoundingClientRect().top;
           el.scrollTo({ top: el.scrollTop + offset - 16, behavior: 'auto' });
         };

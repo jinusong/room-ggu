@@ -38,7 +38,14 @@ import {
   windowZones,
   DEFAULT_SOURCE,
 } from '../data.js';
-import { defaultAvatar, POSES, poseAccepts, standAt, standSpot } from '../avatar.js';
+import {
+  defaultAvatar,
+  validateBodyProfile,
+  POSES,
+  poseAccepts,
+  standAt,
+  standSpot,
+} from '../avatar.js';
 import {
   normalizeFloorplan,
   roomBounds,
@@ -1101,10 +1108,11 @@ function neighbourRects(state) {
 export function setAvatar(state, patch = {}, selectedId = null) {
   const was = state.avatar,
     next = { ...defaultAvatar(), ...was, ...patch, roomId: state.roomId };
+  Object.assign(next, validateBodyProfile(next));
   // 새로 세우거나 다른 공간에서 데려올 때는 이 방 바깥의 기본 자리에 세운다. 그 뒤로는 끌어 둔 자리를 지킨다.
   const fresh = !was?.enabled || (was.roomId && was.roomId !== state.roomId);
   if (next.enabled && fresh && patch.x === undefined && patch.z === undefined) {
-    const spot = standSpot(state.room, next.height, neighbourRects(state));
+    const spot = standSpot(state.room, next.height, neighbourRects(state), next);
     next.x = Math.round(spot.x * 100) / 100;
     next.z = Math.round(spot.z * 100) / 100;
     next.angle = 0;

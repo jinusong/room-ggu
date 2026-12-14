@@ -1,0 +1,136 @@
+.share-dialog {
+  width: min(520px, calc(100vw - 48px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--rg-border);
+  border-radius: 20px;
+  background: var(--rg-surface);
+  color: var(--rg-text);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 18%);
+  font: inherit;
+}
+.share-dialog::backdrop {
+  background: rgb(0 0 0 / 34%);
+}
+.share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px 8px 24px;
+}
+.share-head h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+.share-head .icon-only {
+  min-width: 44px;
+  min-height: 44px;
+}
+.share-content {
+  padding: 0 24px 16px;
+}
+.share-content > p {
+  margin: 0 0 16px;
+  line-height: 1.55;
+}
+.share-content > p:first-child {
+  color: var(--rg-text-muted);
+  font-size: 14px;
+}
+.share-status:empty {
+  display: none;
+}
+.share-status {
+  padding: 24px 0;
+  color: var(--rg-text-muted);
+}
+.share-plan {
+  display: block;
+  width: 100%;
+  height: 232px;
+  margin: 4px 0 12px;
+  border: 1px solid var(--rg-border);
+  border-radius: 12px;
+  background: var(--rg-canvas);
+}
+.share-plan-room {
+  fill: var(--rg-surface);
+}
+.share-plan-item {
+  stroke: var(--rg-text-muted);
+  stroke-width: 0.018;
+  fill-opacity: 0.8;
+}
+.share-plan-wall {
+  stroke: var(--rg-text);
+  stroke-width: 0.07;
+}
+.share-plan-window {
+  stroke: var(--rg-focus);
+  stroke-width: 0.06;
+}
+.share-plan-name {
+  fill: var(--rg-text);
+  stroke: var(--rg-surface);
+  stroke-width: 0.04;
+  paint-order: stroke;
+  font-weight: 500;
+}
+.share-content .share-summary {
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+.share-summary > span {
+  margin: 0 4px;
+}
+.share-content .share-privacy {
+  color: var(--rg-text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.share-link-label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.share-link-label input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--rg-control-border);
+  border-radius: 8px;
+  background: var(--rg-surface);
+  color: var(--rg-text);
+  font: 12px var(--rg-mono);
+}
+.share-content .share-copy-status {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.share-copy-status:empty {
+  display: none;
+}
+.share-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 24px 24px;
+  border-top: 1px solid var(--rg-border);
+}
+@media (max-height: 760px) {
+  .share-plan {
+    height: 184px;
+  }
+  .share-head {
+    padding-top: 12px;
+  }
+  .share-actions {
+    padding-top: 12px;
+    padding-bottom: 16px;
+  }
+}

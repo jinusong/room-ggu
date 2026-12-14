@@ -1,9 +1,9 @@
 // 1인칭 걷기: 부딪힘·눈높이·앉을 자리. three.js 없이 순수 함수로 둔다(단위 m, 집 전체 좌표).
-// 몸은 반지름 RADIUS의 원으로 보고 벽과 가구 바닥 사각형에 부딪히게 한다. 실제 동선 분석이 아니다.
+// 몸은 설정한 폭·두께의 타원으로 보고 벽과 가구 바닥 사각형에 부딪히게 한다. RADIUS는 예전 호출의 기본값이다.
 import { houseLayout } from '../house-geometry.js';
 import { footprint } from '../data.js';
 import { seatSurface, lyingSurface } from '../seating.js';
-import { bodyBlocked } from './walk-body.js';
+import { bodyBlocked, bodyTouches } from './walk-body.js';
 
 export const RADIUS = 0.22;
 export const SPEED = { walk: 1.4, run: 2.8 };
@@ -129,7 +129,10 @@ export function blocked(world, x, z, r = RADIUS, ignore = null) {
 // 축을 나눠 움직여 벽을 따라 미끄러지게 한다. 얇은 몸으로도 벽을 건너뛰지 않게 쪼갠다.
 export function stepWalk(world, pos, dx, dz, body) {
   const stop = body ? (x, z) => bodyBlocked(world, x, z, body) : (x, z) => blocked(world, x, z);
-  const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (body ? body.depth / 400 : RADIUS * 0.5)));
+  const n = Math.max(
+    1,
+    Math.ceil(Math.hypot(dx, dz) / (body ? Math.min(body.width, body.depth) / 400 : RADIUS * 0.5)),
+  );
   let { x, z } = pos;
   for (let i = 0; i < n; i++) {
     if (!stop(x + dx / n, z)) x += dx / n;
@@ -311,6 +314,8 @@ export function holdSpot(world, pos, eye, yaw, pitch, reach = REACH, near = 2) {
 
 // 내려놓을 상자가 서 있는 사람 자리를 덮는지. 덮으면 그 자리에서 움직일 수 없게 된다.
 export const coversPlayer = (pos, b, r = RADIUS) =>
-  pos.x + r > b.x0 && pos.x - r < b.x1 && pos.z + r > b.z0 && pos.z - r < b.z1;
+  typeof r === 'object'
+    ? bodyTouches(r, pos.x, pos.z, b)
+    : pos.x + r > b.x0 && pos.x - r < b.x1 && pos.z + r > b.z0 && pos.z - r < b.z1;
 
 export const snap = (v, step = 0.05) => Math.round(v / step) * step;

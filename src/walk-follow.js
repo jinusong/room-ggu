@@ -34,10 +34,15 @@ export class WalkFollow {
     this.tilt = Math.max(0.42, Math.min(1.28, this.tilt + dy));
   }
   apply({ pos, yaw, seat, eye, body: shape }) {
-    if (!this.figure || this.seat !== seat) {
+    const profileKey = `${this.h}:${shape.width}:${shape.depth}`;
+    if (!this.figure || this.seat !== seat || this.profileKey !== profileKey) {
       this.clear();
       this.seat = seat;
-      this.figure = walkingFigure(this.h, seat?.s);
+      this.profileKey = profileKey;
+      this.figure = walkingFigure(this.h, seat?.s, {
+        shoulderCm: shape.width,
+        depthCm: shape.depth,
+      });
       this.scene.scene.add(this.figure.body);
     }
     const { body } = this.figure;

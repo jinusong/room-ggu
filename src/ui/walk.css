@@ -165,8 +165,7 @@
   gap: 12px;
 }
 .walk-bottom[hidden],
-.walk-hints:empty,
-.walk-screen:has(.walk-film [role='menu']) .walk-note {
+.walk-hints:empty {
   display: none;
 }
 .walk-hud:is(.is-consulting, .is-painting, .is-finding) .walk-status {
@@ -203,6 +202,12 @@
 .walk-status .walk-eye,
 .walk-gap strong {
   color: var(--rg-measure);
+}
+.walk-gap strong[data-fit='front'] {
+  color: #a5edc7;
+}
+.walk-gap strong[data-fit='blocked'] {
+  color: #ffc7b5;
 }
 .walk-context {
   min-width: 0;
@@ -710,12 +715,14 @@
   font-size: 11px;
 }
 
-.walk-film {
-  position: relative;
+.walk-tools .pop-row {
+  width: 100%;
+  margin-top: 8px;
+  justify-content: flex-start;
 }
-.walk-film .popover {
-  top: calc(100% + 6px);
-  right: 0;
+.walk-tools .pop-row span {
+  flex: 1;
+  text-align: left;
 }
 .walk-film .pop-row,
 #glb {

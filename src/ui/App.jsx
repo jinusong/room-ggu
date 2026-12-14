@@ -7,6 +7,8 @@ import { Stage } from './Stage.jsx';
 import { Sheet } from './Sheet.jsx';
 import { ModelIsland } from './ModelIsland.jsx';
 import { StartDialog } from './StartDialog.jsx';
+import { Inspection } from './Inspection.jsx';
+import { ShareDialog } from './Share.jsx';
 import { Icon } from './icons.js';
 import { isPhotoFile } from '../photo-input.js';
 import { DESKTOP_WIDTH, ITEM_DIRECTIONS, isComposingKey } from '../ui-input.js';
@@ -62,7 +64,8 @@ function useShortcuts() {
       if (
         app.view.film ||
         app.view.walk?.film ||
-        e.target?.closest?.('.walk-hud dialog') ||
+        e.target?.closest?.('dialog') ||
+        document.querySelector('dialog.inspection[open],dialog.share-dialog[open]') ||
         e.defaultPrevented ||
         isComposingKey(e)
       )
@@ -193,6 +196,29 @@ export function App() {
   const sheetRef = useRef(null);
   const photoRef = useRef(null);
   const [dragging, setDragging] = useState(false);
+  const [incoming, setIncoming] = useState(() =>
+    location.hash.startsWith('#layout=') ? location.hash : null,
+  );
+  useEffect(() => {
+    const changed = () => setIncoming(location.hash.startsWith('#layout=') ? location.hash : null);
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, []);
+  const sharing =
+    (incoming || app.view.sharing) &&
+    !app.view.start &&
+    !app.view.inspecting &&
+    !app.view.walk &&
+    !app.view.film &&
+    !app.view.modelAsk;
+  function closeShare() {
+    if (incoming) {
+      if (location.hash === incoming)
+        history.replaceState(history.state, '', location.pathname + location.search);
+      setIncoming(null);
+    }
+    store.shareLayout(false);
+  }
   useEffect(() => {
     store.registerPhotoInput(photoRef.current);
     store.persist();
@@ -231,6 +257,7 @@ export function App() {
       onDrop={(e) => {
         e.preventDefault();
         setDragging(false);
+        if (sharing || app.view.inspecting) return;
         const files = [...(e.dataTransfer?.files || [])];
         const f = files.find(isPhotoFile);
         if (f) store.attachPhoto(f);
@@ -252,7 +279,20 @@ export function App() {
       )}
       <ModelIsland />
       {app.view.start && <StartDialog />}
-      {app.view.intro && <Intro />}
+      {app.view.intro && !sharing && <Intro />}
+      {app.view.inspecting && <Inspection mobile={mobile} />}
+      {sharing && (
+        <ShareDialog
+          key={incoming || 'out'}
+          state={app.state}
+          hash={incoming}
+          onClose={closeShare}
+          onApply={(next) => {
+            store.applySharedLayout(next);
+            closeShare();
+          }}
+        />
+      )}
       <Toast />
       <input
         id="photo-file"

@@ -1,0 +1,75 @@
+.avatar-body {
+  margin: 12px 0;
+}
+.avatar-body > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 44px;
+}
+.avatar-body-meta {
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.avatar-body > summary > svg {
+  flex-shrink: 0;
+}
+.avatar-body[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.avatar-body form {
+  padding-top: 4px;
+}
+.avatar-body-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.avatar-body-fields > label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+.avatar-body-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  padding-right: 12px;
+}
+.avatar-body-input input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 8px 10px;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.avatar-body-input:has(input[aria-invalid='true']) {
+  border-color: var(--warn);
+}
+.avatar-body-input > span {
+  color: var(--ink-2);
+}
+.avatar-body-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.avatar-body-actions .btn {
+  min-height: 44px;
+}

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { app, stopWalk, walkHotbar, openWalkFinder, walkStatus, undo } from '../app/store.js';
-import { FilmButton } from './WalkFilm.jsx';
+import { FilmButton, FilmSetup } from './WalkFilm.jsx';
+import { passageFit } from '../app/passages.js';
 import { WalkPaint } from './WalkPaint.jsx';
 import { HOTBAR, slotPick, SLOT_COUNT } from '../app/walk-picks.js';
 import { TYPES } from '../catalog.js';
@@ -229,6 +230,17 @@ function Tools({ w, close }) {
           상담
         </button>
       </div>
+      <button
+        type="button"
+        class="pop-row"
+        disabled={!!w.hold}
+        aria-haspopup="dialog"
+        onClick={run(() => walkStatus({ record: true }))}
+      >
+        <Icon name="video" size={17} />
+        <span>동선 영상 녹화</span>
+        <kbd>M</kbd>
+      </button>
     </dialog>
   );
 }
@@ -268,7 +280,13 @@ function Status({ w }) {
       {sitting && <span>{w.seat || '자리'}에 앉아 보는 중</span>}
       {w.sideways && <span>옆걸음</span>}
       {w.third && !sitting ? (
-        <span title="키로 추정한 모형의 너비와 두께예요.">
+        <span
+          title={
+            app.state.avatar.shoulderCm
+              ? '직접 입력한 어깨너비와 몸통 두께예요.'
+              : '키로 추정한 모형의 너비와 두께예요.'
+          }
+        >
           <b class={!w.sideways ? 'walk-eye' : ''}>정면 {w.width}cm</b> ·{' '}
           <b class={w.sideways ? 'walk-eye' : ''}>옆면 {w.depth}cm</b>
         </span>
@@ -307,7 +325,13 @@ function WalkHints({ w }) {
 export function WalkHud() {
   const w = app.view.walk;
   const [popup, setPopup] = useState(null);
+  useLayoutEffect(() => {
+    if (!w?.width || !w.gapTarget) return;
+    walkStatus({ gapTarget: null });
+    walk()?.tryGap(w.gapTarget);
+  }, [w?.width, w?.gapTarget]);
   if (!w) return null;
+  const fit = w.gap && passageFit(w.gap.cm, w);
   const chat = w.chat && !w.film && !w.finder && !w.paint && !w.hold;
   const clear = !w.paint && !w.finder && !chat;
   const close = () => setPopup(null);
@@ -327,7 +351,7 @@ export function WalkHud() {
           )}
           {clear && (
             <div class="walk-actions">
-              {!!w.width && !w.hold && <FilmButton film={w.film} />}
+              {w.film && <FilmButton film={w.film} />}
               <button
                 class="walk-btn"
                 type="button"
@@ -358,12 +382,14 @@ export function WalkHud() {
                   class="walk-gap"
                   aria-keyshortcuts="G"
                   aria-label={w.third ? '틈 앞에 서기' : '틈 보기 · 3인칭'}
-                  aria-description={`${w.gap.names.join(' · ')} 사이 약 ${w.gap.cm}cm`}
+                  aria-description={`${w.gap.names.join(' · ')} 사이 약 ${w.gap.cm}cm · ${fit.label}`}
                   title="가구 사이로 이동해요. 간격은 도면 기준이에요."
                   onClick={() => walk()?.tryGap()}
                 >
                   <span>{w.gap.names.join(' · ')}</span>
-                  <strong>약 {w.gap.cm}cm</strong>
+                  <strong data-fit={fit.kind}>
+                    약 {w.gap.cm}cm · {fit.label}
+                  </strong>
                   <span>G {w.third ? '틈 앞에 서기' : '틈 보기'}</span>
                 </button>
               )}
@@ -372,6 +398,7 @@ export function WalkHud() {
             {!w.locked && !w.film && (
               <div class="walk-actions">
                 <button
+                  id="walk-tools"
                   class="walk-btn"
                   type="button"
                   aria-haspopup="dialog"
@@ -395,6 +422,7 @@ export function WalkHud() {
         )}
       </div>
       {popup === 'tools' && <Tools w={w} close={close} />}
+      {w.record && !!w.width && <FilmSetup close={() => walkStatus({ record: false })} />}
       {popup === 'help' && <Shortcuts close={close} />}
       {w.finder && <WalkFinder />}
       {w.paint && <WalkPaint />}

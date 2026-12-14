@@ -100,7 +100,8 @@ function syncThree(force = false) {
           }
         : null,
     );
-  if (sc.walkMode && (room !== last3d.room || items !== last3d.items)) sc.walkMode.refresh();
+  if (sc.walkMode && (room !== last3d.room || items !== last3d.items || avatar !== last3d.avatar))
+    sc.walkMode.refresh();
   if (fresh || room !== last3d.room) sc.renderRoom();
   if (fresh || room !== last3d.room || items !== last3d.items) {
     sc.sync();
@@ -201,7 +202,7 @@ function MoreMenu({ mobile }) {
     if (asking) cancel.current?.focus();
   }, [asking]);
   const run = (fn) => (event) => {
-    menuKeys.close(event.detail === 0);
+    menuKeys.close(event.detail === 0 || fn === store.shareLayout || fn === store.inspectLayout);
     fn();
   };
   const s = app.state;
@@ -255,6 +256,35 @@ function MoreMenu({ mobile }) {
           </button>
           <button
             role="menuitem"
+            class="pop-row"
+            aria-haspopup="dialog"
+            onClick={run(store.shareLayout)}
+          >
+            <Icon name="link" size={16} />
+            <span>배치 링크 공유</span>
+          </button>
+          {mobile ? (
+            <button
+              role="menuitem"
+              class="pop-row"
+              aria-haspopup="dialog"
+              onClick={run(store.inspectLayout)}
+            >
+              <Icon name="ruler" size={16} /> <span>배치 점검</span>
+            </button>
+          ) : (
+            <button
+              role="menuitem"
+              class="pop-row"
+              aria-haspopup="dialog"
+              onClick={run(() => store.startWalk({ record: true }))}
+            >
+              <Icon name="video" size={16} />
+              <span>동선 영상 녹화</span>
+            </button>
+          )}
+          <button
+            role="menuitem"
             id="glb"
             class="pop-row"
             onClick={run(store.exportGLB)}
@@ -286,7 +316,9 @@ function MoreMenu({ mobile }) {
           {asking ? (
             <div class="pop-confirm" role="group" aria-label="새로 시작 확인">
               <p>방, 가구, 대화를 모두 지우고 빈 방 하나로 시작할까요?</p>
-              <small>되돌릴 수 없어요. 필요하면 먼저 배치 파일로 저장하세요.</small>
+              <small>
+                비교용 A도 함께 지워요. 되돌릴 수 없으니 필요한 배치는 파일로 저장하세요.
+              </small>
               <div class="pop-confirm-actions">
                 <button ref={cancel} class="btn small" onClick={() => setAsking(false)}>
                   취소
@@ -1276,7 +1308,7 @@ export function Stage({ mobile, sheetRef }) {
               id="walk-start"
               aria-label="1인칭으로 걷기"
               title="내 키 눈높이로 집 안을 걸어 다니고 의자·소파·침대에 앉아 봐요"
-              onClick={store.startWalk}
+              onClick={() => store.startWalk()}
             >
               <Icon name="footprints" size={16} />
               <span class="walk-label-full">1인칭으로 걷기</span>
